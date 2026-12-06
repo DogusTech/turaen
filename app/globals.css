@@ -8,11 +8,12 @@
   --font-sans: 'Turaen Sans';
   --font-display: 'Turaen Sans';
   /* Legacy alias for the Tailwind `font-unnamed` utility. The sole custom face
-     ('Turaen Sans') loads from
-     /fonts/TuraenSans/Web-TT/TuraenSans.woff2 (with TuraenSans.woff fallback).
-     Its @font-face declares `font-weight: 400` (the face's single static weight)
-     + `font-synthesis-weight: none` so the browser never fake-bolds a weight the
-     static face does not carry. */
+     ('Turaen Sans') is a full variable font: it loads from
+     /fonts/TuraenSans/Web-TT/TuraenSans.woff2 (with TuraenSans.woff and the
+     OpenType-TT/TuraenSans.ttf TrueType source as fallbacks). Its @font-face
+     declares `font-weight: 100 900` + `font-synthesis-weight: none` so every
+     weight token (400 -> 500 -> 600 -> 700) renders at its native design weight
+     without any faked bold strokes. */
   --font-unnamed: 'Turaen Sans';
   /* Tailwind v4 preflight resolves `html` via --default-font-family and
      `code, kbd, samp, pre` via --default-mono-font-family. Point both at the
@@ -26,7 +27,10 @@
   --color-paper: #ffffff;
   --color-ash: #f1f1f1;
   --color-hairline: rgba(0, 0, 0, 0.12);
-  --font-weight-bold: 600;
+  /* Tailwind `font-bold` = 700 for hero display headlines. `font-semibold`
+     (600) stays the workhorse for modal titles, section headers and primary
+     action buttons; the full 100-900 variable axis makes both native. */
+  --font-weight-bold: 700;
   --font-heading: var(--font-display);
   --font-mono: 'Turaen Sans';
   --color-brand-blue: var(--brand-blue);
@@ -264,14 +268,18 @@
   }
   html {
     @apply font-sans;
-    /* Disable browser weight synthesis globally so 'Turaen Sans' (a static face
-       declared at its single real weight 400) is never artificially bolded for a
-       heavier request. */
+    /* Disable browser weight synthesis globally so 'Turaen Sans' (whose
+       @font-face now unlocks the full 100-900 variable axis) renders native
+       variable weights instead of being artificially bolded for heavier
+       requests. */
     font-synthesis-weight: none;
   }
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
+    /* Render the native 100-900 variable weights (no synthesized bold strokes)
+       in browsers and Electron. */
+    font-synthesis-weight: none;
     background-color: var(--background);
     color: var(--foreground);
   }
@@ -434,10 +442,9 @@
 .headline-display {
   font-family: var(--font-display);
   font-size: 48px;
-  /* 'Turaen Sans' is a single static weight (declared 400, no fvar axis), so
-     pin the display token to the face's real weight so every run renders
-     identically. */
-  font-weight: 400;
+  /* Hero display headline: 700 (Bold), now a native design weight on the full
+     100-900 variable axis. */
+  font-weight: 700;
   line-height: 1.4;
   letter-spacing: -0.03em;
 }

@@ -2,25 +2,27 @@
    Turaen — landing page styles (Light-mode Zero-State aesthetic)
    Scoped to the .turaen-landing root so nothing else in the app is affected.
 
-   Typography: 'Turaen Sans' Web-TT. The exported web build (woff2 + woff) only
-   carries the Latin subset (space, 0-9, A-Z, a-z). We keep 'Turaen Sans' FIRST
-   so every
-   Latin glyph renders in the brand face, and add a generic system stack ONLY
-   as a glyph-level fallback for the punctuation / accented / Turkish glyphs
-   the subset does not yet contain. Because the browser falls through per
-   glyph (not per run), the Turaen Sans look is preserved everywhere the face
-   has coverage.
+   Typography: 'Turaen Sans' now ships a full variable `wght` axis from 100
+   (Thin) to 900 (Black) in a single file. The web build serves the smallest
+   standard web formats first (Web-TT/TuraenSans.woff2 + .woff) with the
+   OpenType TrueType build (OpenType-TT/TuraenSans.ttf) as the desktop/Electron
+   TrueType source. We keep 'Turaen Sans' FIRST so every glyph renders in the
+   brand face, and add a generic system stack ONLY as a glyph-level fallback
+   for any punctuation / accented / Turkish glyph the subset does not contain.
+   Because the browser falls through per glyph (not per run), the Turaen Sans
+   look is preserved everywhere the face has coverage.
    ========================================================================== */
 
 @font-face {
   font-family: 'Turaen Sans';
-  font-style: normal;
-  font-weight: 400;
-  font-synthesis-weight: none;
-  font-display: swap;
   src:
     url('/fonts/TuraenSans/Web-TT/TuraenSans.woff2') format('woff2'),
-    url('/fonts/TuraenSans/Web-TT/TuraenSans.woff') format('woff');
+    url('/fonts/TuraenSans/Web-TT/TuraenSans.woff') format('woff'),
+    url('/fonts/TuraenSans/OpenType-TT/TuraenSans.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-synthesis-weight: none;
+  font-display: swap;
 }
 
 .turaen-landing {
@@ -248,7 +250,7 @@
   font-size: clamp(38px, 6.4vw, 62px);
   line-height: 1.04;
   letter-spacing: -0.035em;
-  font-weight: 500;
+  font-weight: 700;
   color: var(--tl-ink);
 }
 

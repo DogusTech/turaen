@@ -6,43 +6,35 @@
    ============================================================ */
 
 /* ---------- Turaen Sans (brand UI/display font) ----------
-   Bundled in the repo under public/fonts/TuraenSans/Web-TT/. The active source
-   is the exported web build: TuraenSans.woff2 (primary) with TuraenSans.woff
-   (fallback). Every engine we target -- Chromium/Electron, Safari and Firefox
-   -- reads these standard web formats directly without SVG-in-OpenType support.
-   The superseded builds (the root-level OpenType-TT/TuraenSans..ttf,
+   Bundled in the repo under public/fonts/TuraenSans/. The shipped face is now a
+   full variable font carrying the complete `wght` axis from 100 (Thin) to 900
+   (Black) in a single file. The web build serves the smallest standard web
+   formats first -- TuraenSans.woff2 (primary) with TuraenSans.woff (fallback)
+   from Web-TT/ -- and lists the OpenType TrueType build
+   (OpenType-TT/TuraenSans.ttf) last as the desktop/Electron TrueType source.
+
+   Every engine we target -- Chromium/Electron, Safari and Firefox -- reads
+   these standard formats directly without SVG-in-OpenType support. The
+   superseded static/legacy builds (the root-level OpenType-TT/TuraenSans..ttf,
    Unnamed-Regular.ttf / Unnamed-Regular-SVG.ttf, and the
    TuraenSansRegular/{Variable-TT,Web-TT,Web-PS} variants) are left on disk but
    are no longer referenced.
 
-   Coverage is intentionally narrow. The exported face only carries the Latin
-   subset:
-     * 65 codepoints: space, digits 0-9, and A-Z / a-z.
-     * No `fvar` table, i.e. it is a single static weight; the old
-       `truetype-variations` hint and the weight range previously declared below
-       were a false superset that made the UA attempt weight interpolation it
-       could not perform.
-     * It has NO punctuation, NO accents, and NO Turkish characters.
-   The face is valid but narrow: it MUST always be used as the sole family, so
-   'Turaen Sans' is the only font family declared anywhere in the app.
-   `font-weight: 400` declares the SINGLE static weight this file actually
-   carries; the earlier `400 500` (and before that `100 900`) advertised a
-   variable range the face does not have, so the UA tried to interpolate
-   weights it could not produce. Declaring the real single weight keeps every
-   run on the same face at the same weight. `font-synthesis-weight: none`
-   stops any faked bolder stroke for heavier requests, and `font-display: swap`
-   avoids invisible text (FOIT) while the file loads. The woff2 is listed first
-   so modern engines fetch the smallest file, with woff as the ordered
-   fallback. */
+   `font-weight: 100 900` unlocks the whole variable axis so every weight token
+   in the app (400 body -> 500 medium -> 600 semibold -> 700 bold) renders at
+   its native design weight instead of being clamped to a single static weight.
+   `font-synthesis-weight: none` stops any faked bolder stroke, and
+   `font-display: swap` avoids invisible text (FOIT) while the file loads. */
 @font-face {
   font-family: 'Turaen Sans';
-  font-style: normal;
-  font-weight: 400;
-  font-synthesis-weight: none;
-  font-display: swap;
   src:
     url('/fonts/TuraenSans/Web-TT/TuraenSans.woff2') format('woff2'),
-    url('/fonts/TuraenSans/Web-TT/TuraenSans.woff') format('woff');
+    url('/fonts/TuraenSans/Web-TT/TuraenSans.woff') format('woff'),
+    url('/fonts/TuraenSans/OpenType-TT/TuraenSans.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-synthesis-weight: none;
+  font-display: swap;
 }
 
 /* ---------- Turaen interface tokens (Light) ---------- */
@@ -180,10 +172,10 @@
 .turaen-interface h4,
 .turaen-interface .turaen-display {
   font-family: var(--font-google-sans-flex);
-  /* Real weight of the shipped 'Turaen Sans' static face. Requesting 500 here
-     split glyph runs of the welcome heading into a synthesised heavier stroke
-     for some letters (`W`) and the real weight for others. */
-  font-weight: 400;
+  /* Section/heading weight: 600 (Semibold). Now that 'Turaen Sans' ships the
+     full 100-900 variable axis this renders at its native design weight with no
+     synthesized heavier stroke. */
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--turaen-ink);
 }
