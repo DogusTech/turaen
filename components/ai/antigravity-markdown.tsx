@@ -5,7 +5,7 @@ import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { Brain, Check, CheckCircle2, ChevronDown, Circle, CircleDashed, Clipboard, FilePlus2, Terminal, Pencil, Search, BriefcaseBusiness } from "lucide-react"
 import { sanitizeAgentChatContent } from "@/lib/agent-reply"
-import { stripToolXml } from "@/lib/agent-tools"
+import { stripPartialTrailingToolTag, stripToolXml } from "@/lib/agent-tools"
 
 type ChunkType = 'text' | 'think' | 'modify' | 'new' | 'delete'
 
@@ -273,7 +273,17 @@ function parseAntigravityText(text: string): ParsedChunk[] {
     /(?:^|\n)Code\s*\n[\s\S]*?(?=\n(?:Mentor(?:'s)? Summary|Summary)\s*:|$)/gi,
     "\n"
   );
+  // Hide fenced implementation code from the chat, then neutralise any *open*
+  // fence still streaming in. An odd number of ``` fences means the last block
+  // has not closed yet; leaving it in lets react-markdown open an unterminated
+  // <pre> that swallows the surrounding prose and jumps the layout on every
+  // token. Complete blocks are removed; a trailing unclosed block is dropped from
+  // its opening fence to the end so nothing half-rendered flashes.
   text = text.replace(/```[\s\S]*?```/g, "\n");
+  const openFenceIndex = text.lastIndexOf("```");
+  if (openFenceIndex !== -1 && (text.match(/```/g)?.length ?? 0) % 2 === 1) {
+    text = text.slice(0, openFenceIndex);
+  }
 
   const chunks: ParsedChunk[] = []
   
@@ -454,14 +464,17 @@ export type AntigravityMessageMeta = {
   tokensPerSecond?: number
 }
 
-export function AntigravityMarkdown({ content, onApplyToFile, sanitize = false, elapsedSeconds, meta }: { content: string; onApplyToFile?: (code: string) => void; sanitize?: boolean; elapsedSeconds?: number; meta?: AntigravityMessageMeta }) {
+export function AntigravityMarkdown({ content, onApplyToFile, sanitize = false, elapsedSeconds, meta, streaming }: { content: string; onApplyToFile?: (code: string) => void; sanitize?: boolean; elapsedSeconds?: number; meta?: AntigravityMessageMeta; streaming?: boolean }) {
   // Agent replies are normalized at render time so raw JSON never reaches a
   // chat bubble, even for streams or messages persisted before this change.
   const sanitized = useMemo(() => (sanitize ? sanitizeAgentChatContent(content) : null), [content, sanitize])
-  const source = sanitized?.content ?? content
+  // Final streaming guard: strip a dangling partial tool tag (e.g. `<write_file`
+  // with no closing `>` yet) that a mid-token render could otherwise flash into
+  // the bubble before the next token completes it.
+  const source = stripPartialTrailingToolTag(sanitized?.content ?? content)
   const chunks = useMemo(() => parseAntigravityText(source), [source])
   const items = useMemo(() => buildRenderItems(chunks), [chunks])
-  const showLiveReasoning = Boolean(sanitized?.incomplete) && !chunks.some((chunk) => chunk.type === "think")
+  const showLiveReasoning = Boolean(streaming) && Boolean(sanitized?.incomplete) && !chunks.some((chunk) => chunk.type === "think")
   const footerDuration = formatElapsed(meta?.durationSeconds ?? sanitized?.durationSeconds ?? elapsedSeconds)
   const footerParts = [
     meta?.model,
@@ -490,7 +503,11 @@ export function AntigravityMarkdown({ content, onApplyToFile, sanitize = false, 
       {items.map((item, i) => {
         if (item.type === 'think') {
           stepNumber += 1
-          return <ThinkBlock key={i} step={stepNumber} content={item.content} isStreaming={item.isStreaming} />
+          // The blinking cursor only shows while the message is genuinely still
+          // streaming; a finished turn with an unclosed <think> collapses to a
+          // static "Thought process" row instead of a stuck cursor.
+          const thinkStreaming = Boolean(streaming) && Boolean(item.isStreaming)
+          return <ThinkBlock key={i} step={stepNumber} content={item.content} isStreaming={thinkStreaming} />
         }
         if (item.type === 'activity-group') {
           stepNumber += 1

@@ -6,6 +6,16 @@ import { auth } from "@/lib/firebase"
 import { signOut } from "firebase/auth"
 import { Loader2 } from "lucide-react"
 
+/** User-scoped Turaen keys cleared on sign-out so no session lingers. */
+const USER_SCOPED_TURAEN_KEYS = [
+  "turaen_api_key",
+  "turaen_openai_api_key",
+  "turaen_anthropic_api_key",
+  "turaen_google_api_key",
+  "turaen_openrouter_api_key",
+  "turaen_plan_state",
+]
+
 export default function LogoutPage() {
   useEffect(() => {
     async function performLogout() {
@@ -17,8 +27,15 @@ export default function LogoutPage() {
       } finally {
         if (typeof document !== 'undefined') {
           document.cookie = "session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+          document.cookie = "turaen_plan=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
         }
-        window.location.href = "/login"
+        try {
+          for (const key of USER_SCOPED_TURAEN_KEYS) window.localStorage.removeItem(key)
+          window.sessionStorage.removeItem("turaen_guest_mode")
+        } catch { /* storage unavailable */ }
+        // Return to the workspace; the Get Started gate reappears for the now
+        // signed-out session.
+        window.location.href = "/mac-test"
       }
     }
     performLogout()

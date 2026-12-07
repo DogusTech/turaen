@@ -24,6 +24,15 @@ export async function POST(req: Request) {
       sameSite: "lax",
       maxAge: 0,
     });
+    // Also clear the plan entitlement cookie so a signed-out user can never keep
+    // a stale Pro tier after logout.
+    response.cookies.set("turaen_plan", "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      sameSite: "lax",
+      maxAge: 0,
+    });
 
     return response;
 
@@ -31,6 +40,7 @@ export async function POST(req: Request) {
     console.error("Logout route error:", error);
     const response = NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
     response.cookies.delete("session");
+    response.cookies.delete("turaen_plan");
     return response;
   }
 }

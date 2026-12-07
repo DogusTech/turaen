@@ -278,14 +278,60 @@ HARD RULES:
 
 If a required integration or deployment is unavailable, say so plainly and stop at a concrete, verifiable plan.`
 
-/** Strip any leaked internal tool XML so raw tags never reach the chat surface. */
+/**
+ * Tool tags that are stripped wholesale. `<think>` is deliberately excluded: the
+ * chat renderer parses reasoning blocks into a dedicated ThinkBlock, and
+ * `sanitizeAgentChatContent` extracts the thought before display, so removing it
+ * here would erase the visible reasoning row. The markdown parser and
+ * `sanitizeAgentChatContent` are the guard for `<think>`, never this function.
+ */
+export const INTERNAL_TOOL_TAGS = [
+  "read_file",
+  "write_file",
+  "edit_file",
+  "patch_file",
+  "list_files",
+  "run_command",
+  "tool_result",
+  "plan_steps",
+] as const
+
+const TOOL_TAG_ALT = INTERNAL_TOOL_TAGS.join("|")
+// Full, balanced tag pair: <read_file …>…</read_file> (multi-line, lazy).
+const FULL_TAG_PAIR = new RegExp(`<(?:${TOOL_TAG_ALT})\\b[^>]*>[\\s\\S]*?(?:</(?:${TOOL_TAG_ALT})>|$)`, "gi")
+// A self-closing / bare opening tag: <read_file path="…" /> or <run_command …>.
+const OPEN_TAG = new RegExp(`</?(?:${TOOL_TAG_ALT})\\b[^>]*/?>`, "gi")
+// A dangling partial tag still streaming in, e.g. `<write_file path="` or `<thi`
+// with no closing `>` yet. Anchored to end-of-string so mid-text `<` in prose is
+// never stripped (only a genuinely incomplete trailing tag is).
+const PARTIAL_TRAILING_TAG = new RegExp(`</?(?:${TOOL_TAG_ALT})\\b[^>]*$`, "i")
+
+/**
+ * Strip leaked internal tool XML so raw tags never reach the chat surface.
+ *
+ * Handles three shapes: a complete balanced pair, a bare/self-closing opening
+ * tag, and — critically for streaming — a partial opening tag that is still
+ * arriving token by token (e.g. `<write_file path="`) so no half-rendered tag
+ * flashes in the bubble. Only horizontal whitespace runs of 3+ are collapsed so
+ * markdown indentation and table columns survive intact.
+ */
 export function stripToolXml(text: string): string {
-  return String(text ?? "")
-    .replace(/<tool_result[\s\S]*?(?:<\/tool_result>|$)/gi, " ")
-    .replace(/<(?:read_file|write_file|edit_file|patch_file|list_files|run_command)\b[^>]*>[\s\S]*?(?:<\/(?:read_file|write_file|edit_file|patch_file|list_files|run_command)>|$)/gi, " ")
-    .replace(/<(?:read_file|write_file|edit_file|patch_file|list_files|run_command)\b[^>]*\/?>/gi, " ")
-    .replace(/<plan_steps[\s\S]*?(?:<\/plan_steps>|$)/gi, " ")
-    .replace(/[ \t]{2,}/g, " ")
+  let value = String(text ?? "")
+    .replace(FULL_TAG_PAIR, " ")
+    .replace(OPEN_TAG, " ")
+  // Trailing partial tag mid-stream (no closing `>` yet).
+  value = value.replace(PARTIAL_TRAILING_TAG, "")
+  return value
+    .replace(/[ \t]{3,}/g, "  ")
     .replace(/\n{3,}/g, "\n\n")
     .trim()
+}
+
+/**
+ * Streaming-safe trim of a trailing partial tool tag only. Used on the live
+ * stream buffer so a tag that is still arriving does not leak, WITHOUT removing
+ * a tag that is fully formed and already handled by {@link stripToolXml}.
+ */
+export function stripPartialTrailingToolTag(text: string): string {
+  return String(text ?? "").replace(PARTIAL_TRAILING_TAG, "")
 }

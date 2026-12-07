@@ -29,6 +29,10 @@ type SettingsModalProps = {
   onUseModel?: (modelName: string) => void
   plan?: PlanState
   onPlanChange?: (next: PlanState) => void
+  /** True when a real (non-guest) user is signed in. */
+  isAuthenticated?: boolean
+  /** Signs the user out and returns to the Get Started gate. */
+  onLogout?: () => void | Promise<void>
 }
 
 const NAV: Array<{ id: SettingsTab; label: string }> = [
@@ -64,7 +68,7 @@ function resolveTab(tab: string): SettingsTab {
   return NAV.some((item) => item.id === tab) ? (tab as SettingsTab) : "general"
 }
 
-export function SettingsModal({ isOpen, onClose, initialTab = "general", userEmail, onUseModel, plan = { tier: "free", devPreview: false }, onPlanChange }: SettingsModalProps) {
+export function SettingsModal({ isOpen, onClose, initialTab = "general", userEmail, onUseModel, plan = { tier: "free", devPreview: false }, onPlanChange, isAuthenticated = false, onLogout }: SettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsTab>(resolveTab(initialTab))
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -561,7 +565,17 @@ export function SettingsModal({ isOpen, onClose, initialTab = "general", userEma
                   : "Dev preview is local-only and lets you test both tiers before connecting Stripe."}
               </p>
             </div>
-            <div className="rounded-[20px] border border-[#e5e7eb] p-4"><p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6b7280]">Current account</p><p className="mt-2 text-sm font-medium">{userEmail || currentUser?.email || (isGuest ? "Guest session" : "Signed in")}</p><p className="mt-1 text-xs text-[#6b7280]">{isGuest ? "Your guest session stays available on this device." : "Account linked to Turaen."}</p></div>
+            <div className="rounded-[20px] border border-[#e5e7eb] p-4"><p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6b7280]">Current account</p><p className="mt-2 text-sm font-medium">{userEmail || currentUser?.email || (isGuest ? "Guest session" : "Signed in")}</p><p className="mt-1 text-xs text-[#6b7280]">{isGuest ? "Your guest session stays available on this device." : "Account linked to Turaen."}</p>
+              {isAuthenticated && onLogout ? (
+                <button
+                  type="button"
+                  onClick={() => void onLogout()}
+                  className="mt-3 inline-flex h-9 items-center rounded-full border border-[#e5e7eb] px-4 text-xs font-medium text-[#b91c1c] transition-colors hover:bg-red-50"
+                >
+                  Log out
+                </button>
+              ) : null}
+            </div>
             {isGuest && <div className="space-y-3">
               <button type="button" onClick={() => void linkGoogle()} disabled={accountBusy || !currentUser} className="h-[36px] px-5 rounded-[40px] border border-[#e5e7eb] text-sm hover:bg-[#f8f9fa] disabled:opacity-50">Link Google account</button>
               <div className="flex min-w-0 flex-wrap gap-2">

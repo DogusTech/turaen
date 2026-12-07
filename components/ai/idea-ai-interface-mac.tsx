@@ -6,6 +6,7 @@ import { AntigravityMarkdown } from "./antigravity-markdown"
 import { AgentBridge, type WorkspaceEntry } from "@/app/utils/agent-bridge"
 import { onAuthStateChanged } from "firebase/auth"
 import { auth } from "@/lib/firebase"
+import { logout } from "@/lib/api/auth"
 import { SettingsModal } from "./settings-modal"
 import { SkillsModal } from "./skills-modal"
 import { FeedbackModal } from "./feedback-modal"
@@ -19,7 +20,7 @@ import { NightShiftPanel } from "./night-shift-panel"
 import { TuraenLogo } from "@/components/brand/turaen-logo"
 import { CommandPalette } from "./command-palette"
 import { UpgradeModal } from "./upgrade-modal"
-import { canAttachFiles, FREE_MONTHLY_QUOTA_UNITS, getPlanState, hasUnlimitedQuota, isPro, nextPlanName, requiresProForModel, requiresProForSlashCommand, requestQuotaCost, savePlanState, type PlanState } from "@/lib/plan-entitlements"
+import { canAttachFiles, FREE_MONTHLY_QUOTA_UNITS, getPlanState, hasUnlimitedQuota, isLocalDevEntitlementActive, isPro, nextPlanName, requiresProForModel, requiresProForSlashCommand, requestQuotaCost, savePlanState, type PlanState } from "@/lib/plan-entitlements"
 import { LOCAL_OLLAMA_LARGE_NUM_CTX, LOCAL_OLLAMA_NUM_CTX, packLocalConversation, truncateLocalText } from "@/lib/local-context"
 import { formatAgentReplyForChat, planActiveIndex, sanitizeAgentChatContent, toAgentModelReply, type AgentModelReply, type ParsedAgentReply } from "@/lib/agent-reply"
 import { stripToolXml } from "@/lib/agent-tools"
@@ -37,7 +38,7 @@ import {
 import { buildRepoMap, renderRepoMapSection, type RepoMap } from "@/lib/repo-map"
 import { getContextBudget, packConversationByTier, type ContextBudget } from "@/lib/context-budget"
 import { sanitizeToolMessageOrder } from "@/lib/tool-message-sanitizer"
-import { migrateLegacyStorage, readStorage, writeStorage } from "@/lib/storage-keys"
+import { migrateLegacyStorage, readStorage, removeStorage, writeStorage } from "@/lib/storage-keys"
 import { persistJsonSafe, sanitizeChatMessagesForStorage, setItemSafe } from "@/lib/chat-persistence"
 import { replaceAcrossLineEndings } from "@/lib/line-endings"
 
@@ -106,6 +107,10 @@ type ChatMessage = {
   model?: string
   durationSeconds?: number
   tokensPerSecond?: number
+  /** Thinking depth used for a user turn; drives the per-turn quota cost. */
+  thinkingDepth?: string
+  /** Quota units this user turn actually consumed (recorded at send time). */
+  quotaCost?: number
   /** Images attached to this turn; rendered inline and sent as vision parts. */
   attachments?: ChatImageAttachment[]
 }
@@ -257,6 +262,8 @@ const slashCommands = [
 const CHAT_HISTORY_KEY = "turaen_chat_history"
 const CURRENT_CHAT_KEY = "turaen_current_chat"
 const LAST_PROJECT_KEY = "turaen_last_active_project"
+/** Session flag: the user explicitly chose to continue without signing in. */
+const GUEST_MODE_KEY = "turaen_guest_mode"
 
 function readStoredJson<T>(key: string, fallback: T): T {
   // Canonical `turaen_*` key first, migrating any legacy `ideaai_*` value forward.
@@ -433,6 +440,13 @@ export function IdeaAIInterfaceMac() {
   /** Why the auth gate was opened (e.g. "run an AI task", "pay an invoice"). */
   const [authGateReason, setAuthGateReason] = useState<string | null>(null)
   /**
+   * True when the user has explicitly chosen "continue without signing in" for
+   * this session. While false and no real user is signed in (and local-dev
+   * entitlement is off), the full-screen Get Started gate is the primary
+   * surface, so the workspace is never shown to a fresh / logged-out visitor.
+   */
+  const [guestMode, setGuestMode] = useState(false)
+  /**
    * When true, the main area shows the fresh welcome/landing view (greeting +
    * quick starters) instead of jumping straight into the last conversation.
    * A fresh app launch starts here; opening a session or sending a prompt
@@ -564,6 +578,12 @@ export function IdeaAIInterfaceMac() {
   const newlineRunRef = useRef(0)
   const lastScrolledMessageIdRef = useRef<string | null>(null)
   const prevStatusRef = useRef<"ready" | "submitted" | "streaming" | "error">("ready")
+  /**
+   * True while the chat viewport is pinned to the bottom. Auto-follow only runs
+   * when this is true, so scrolling up mid-stream never fights the user; scrolling
+   * back to the bottom re-arms it.
+   */
+  const stickToBottomRef = useRef(true)
   const activeProject = projects.find((project) => project.name === selectedProject)
   const workspaceRoot = activeProject?.files[0] || ""
 
@@ -590,6 +610,22 @@ export function IdeaAIInterfaceMac() {
     Object.values(messageRefs.current).forEach((node) => { if (node) observer.observe(node) })
     return () => observer.disconnect()
   }, [messages.length])
+
+  // Track whether the user is pinned to the bottom. While they are, new tokens
+  // auto-follow; the moment they scroll up, auto-follow stops so the view is not
+  // yanked away mid-read, and re-arms when they scroll back to the bottom.
+  useEffect(() => {
+    const viewport = chatViewportRef.current
+    if (!viewport) return
+    const BOTTOM_THRESHOLD_PX = 64
+    const onScroll = () => {
+      const distanceFromBottom = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
+      stickToBottomRef.current = distanceFromBottom <= BOTTOM_THRESHOLD_PX
+    }
+    viewport.addEventListener("scroll", onScroll, { passive: true })
+    onScroll()
+    return () => viewport.removeEventListener("scroll", onScroll)
+  }, [messages.length > 0])
 
   const requestUpgrade = useCallback((reason: string) => {
     // Guest gate: purchasing a plan requires an authenticated account.
@@ -635,6 +671,8 @@ export function IdeaAIInterfaceMac() {
   /** Dismisses the gate and lets the user continue as a guest for this session. */
   const continueAsGuest = useCallback(() => {
     setAuthGateReason(null)
+    setGuestMode(true)
+    try { window.sessionStorage.setItem(GUEST_MODE_KEY, "1") } catch { /* storage unavailable */ }
   }, [])
 
   /** Marks the session authenticated after a successful gate sign-in. */
@@ -646,6 +684,45 @@ export function IdeaAIInterfaceMac() {
     setAuthGateReason(null)
     // Signed-in users are never bound by the 1-prompt guest limit.
     setGuestPromptCount(0)
+    setGuestMode(false)
+    try { window.sessionStorage.removeItem(GUEST_MODE_KEY) } catch { /* storage unavailable */ }
+  }, [])
+
+  /**
+   * Signs the user out completely: revokes the server session, clears the
+   * Firebase user, drops the local `turaen_*` session flags and profile state,
+   * then returns to the Get Started gate. The gate reappears immediately because
+   * `isAuthenticated` flips to false and `guestMode` is reset.
+   */
+  const handleLogout = useCallback(async () => {
+    // Stop any in-flight turn before tearing the session down.
+    try {
+      activeRunIdRef.current += 1
+      abortControllerRef.current?.abort()
+      void AgentBridge.abortLocalAI()
+      void AgentBridge.abortCloudAI()
+    } catch { /* nothing was running */ }
+    try { await logout() } catch { /* server session may already be gone */ }
+    try { const { signOut } = await import("firebase/auth"); await signOut(auth) } catch { /* offline sign-out */ }
+    // Clear user-scoped state so a stale profile never lingers behind the gate.
+    setUserEmail(null)
+    setUserName(null)
+    setIsAuthenticated(false)
+    setGuestMode(false)
+    setGuestPromptCount(0)
+    setAuthGateReason(null)
+    setPlan({ tier: "free", devPreview: false })
+    try { window.sessionStorage.removeItem(GUEST_MODE_KEY) } catch { /* storage unavailable */ }
+    try {
+      // Remove known Turaen session/profile keys; keep workspace prefs (theme,
+      // projects) that are not user-scoped.
+      const USER_SCOPED_KEYS = [
+        "turaen_api_key", "turaen_openai_api_key", "turaen_anthropic_api_key",
+        "turaen_google_api_key", "turaen_openrouter_api_key", "turaen_plan_state",
+      ]
+      for (const key of USER_SCOPED_KEYS) removeStorage(key)
+    } catch { /* storage unavailable */ }
+    setIsSettingsOpen(false)
   }, [])
 
   useEffect(() => {
@@ -2113,11 +2190,21 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
     const lastMessage = messages[messages.length - 1]
     const isNewUserTurn = lastMessage && lastMessage.role === "user" && lastMessage.id !== lastScrolledMessageIdRef.current
     const streamingJustEnded = prevStatusRef.current !== "ready" && status === "ready"
-    const shouldScroll = isNewUserTurn || streamingJustEnded
+    const isStreaming = status === "submitted" || status === "streaming"
+    // During streaming, keep following tokens while the user is at the bottom.
+    // A new user turn or a just-finished stream always snaps to the end.
+    const shouldScroll = isNewUserTurn || streamingJustEnded || (isStreaming && stickToBottomRef.current)
 
     if (shouldScroll && messagesEndRef.current) {
       lastScrolledMessageIdRef.current = lastMessage?.id ?? null
-      messagesEndRef.current.scrollIntoView({ behavior: "smooth", block: "end" })
+      // Smooth for discrete jumps; instant ("auto") during rapid token streaming
+      // so many back-to-back calls do not queue up competing animations.
+      if (isNewUserTurn || streamingJustEnded) {
+        messagesEndRef.current.scrollIntoView({ behavior: "smooth", block: "end" })
+      } else {
+        const viewport = chatViewportRef.current
+        if (viewport) viewport.scrollTop = viewport.scrollHeight
+      }
     }
 
     prevStatusRef.current = status
@@ -2166,8 +2253,12 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
         setUserName(currentUser.displayName || currentUser.email?.split("@")[0] || (anonymous ? "Guest" : "User"))
         const real = !anonymous && Boolean(currentUser.email)
         setIsAuthenticated(real)
-        // A real sign-in lifts the 1-prompt guest limit.
-        if (real) setGuestPromptCount(0)
+        // A real sign-in lifts the 1-prompt guest limit and closes the gate.
+        if (real) {
+          setGuestPromptCount(0)
+          setGuestMode(false)
+          try { window.sessionStorage.removeItem(GUEST_MODE_KEY) } catch { /* storage unavailable */ }
+        }
       } else {
         setUserEmail(null)
         setUserName(null)
@@ -2176,6 +2267,15 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
       setAuthLoading(false)
     })
     return () => unsubscribe()
+  }, [])
+
+  // Restore the "continue as guest" decision for this session so a reload while
+  // signed out does not bounce a returning guest back to the gate. Cleared by a
+  // real sign-in above.
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(GUEST_MODE_KEY) === "1") setGuestMode(true)
+    } catch { /* storage unavailable */ }
   }, [])
 
   // Desktop auth hand-off completion. When the web auth page hands control back
@@ -2206,6 +2306,8 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
         setIsAuthenticated(true)
         setAuthGateReason(null)
         setGuestPromptCount(0)
+        setGuestMode(false)
+        try { window.sessionStorage.removeItem(GUEST_MODE_KEY) } catch { /* storage unavailable */ }
         void getPlanState().then((state) => { if (isMounted) setPlan(state) })
       })
     })
@@ -2719,6 +2821,12 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
     if (!content.trim() && pastedImages.length === 0 && attachedFiles.length === 0 && workspaceMentions.length === 0) return
     // Guest gate: guests may send 1 prompt; the 2nd opens the Get Started gate.
     if (guardGuestPrompt()) return
+    // Free-plan monthly quota guard: once the quota units are exhausted, block the
+    // turn and route the user to the upgrade flow (never a dead-end message).
+    if (!isPro(plan) && !hasUnlimitedQuota(plan) && remainingQuotaUnits <= 0) {
+      requestUpgrade("Your monthly quota is exhausted. Upgrade to keep building.")
+      return
+    }
     if (!canAttachFiles(workspaceMentions.length + attachedFiles.length, plan)) { requestUpgrade("Free plans can attach up to 2 files per prompt."); return }
     const typedCommand = content.trim().match(/^\/\S+/)?.[0]
     if (typedCommand && requiresProForSlashCommand(typedCommand, plan)) { requestUpgrade(`${typedCommand} is included with Turaen Pro.`); return }
@@ -2754,6 +2862,11 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
       ]
         .filter(Boolean)
         .join("\n\n"),
+      // Record the model + depth used for THIS turn so the quota meter computes
+      // from what was actually spent, not the currently-selected model.
+      model: selectedModel,
+      thinkingDepth,
+      quotaCost: requestQuotaCost(selectedModel, provider, thinkingDepth),
       // Images travel as real vision attachments, not Markdown placeholders, so
       // every transport (Foundry, local Ollama, /api/chat) receives the pixels.
       attachments: pastedImages.length ? pastedImages : undefined,
@@ -3131,6 +3244,13 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
    * local-dev entitlement bypasses the gate entirely.
    */
   const showAuthGate = Boolean(authGateReason) && !authLoading && !isAuthenticated && !plan.localEntitlement
+  /**
+   * True when the Get Started gate must be the PRIMARY surface: a signed-out
+   * visitor who has not chosen to continue as a guest and whose runtime has no
+   * local-dev entitlement. Rendered full-screen (not as an overlay over a
+   * flashed workspace) once hydration and auth resolution settle.
+   */
+  const showStartupGate = hasHydrated && !authLoading && !isAuthenticated && !guestMode && !plan.localEntitlement && !isLocalDevEntitlementActive()
   /** Pro Plan GPU usage percentage shown in the sidebar meter. */
   const gpuUsagePercentValue = plan.localEntitlement
     ? 100
@@ -3144,13 +3264,24 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
      below drive the Free-plan sidebar meters and the "next request" preview. */
   const activeRequestCost = requestQuotaCost(selectedModel, provider, thinkingDepth)
   const monthlyQuotaLimit = FREE_MONTHLY_QUOTA_UNITS
-  /** Total quota consumed this month (approximated from the guest + turn log). */
+  /**
+   * Total quota consumed this month, summed from each user turn's recorded cost
+   * (falling back to recomputing from that turn's stored model + depth). Recording
+   * the cost on the turn is what keeps the meter stable across model switches and
+   * accurate across reloads — and it is derived from user turns, so a multi-step
+   * agent tool loop within one prompt never double-decrements.
+   */
   const consumedQuotaUnits = useMemo(() => {
     let total = 0
     for (const message of messages) {
       if (message.role !== "user") continue
-      total += requestQuotaCost(message.model || selectedModel, provider, thinkingDepth)
+      const recorded = typeof message.quotaCost === "number" && Number.isFinite(message.quotaCost)
+        ? message.quotaCost
+        : requestQuotaCost(message.model || selectedModel, provider, message.thinkingDepth ?? thinkingDepth)
+      if (Number.isFinite(recorded) && recorded > 0) total += recorded
     }
+    // Never NaN, never negative, rounded to one decimal for display stability.
+    if (!Number.isFinite(total) || total < 0) return 0
     return Math.round(total * 10) / 10
   }, [messages, selectedModel, provider, thinkingDepth])
   const remainingQuotaUnits = Math.max(0, Math.round((monthlyQuotaLimit - consumedQuotaUnits) * 10) / 10)
@@ -3463,6 +3594,36 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
     if (status === "submitted") return "Thinking…"
     return "Working…"
   }, [runningStep?.title, gpuWaking, status])
+
+  // --- Fresh / logged-out startup gate ---------------------------------------
+  // A visitor with no resolved session, no local-dev entitlement and no explicit
+  // "continue as guest" choice sees the Get Started surface as the whole app
+  // frame. This prevents the workspace from flashing before auth resolves and
+  // guarantees the gate reappears the instant a user signs out.
+  if (showStartupGate) {
+    return (
+      <div data-research-lab className="turaen-shell turaen-shell--edge relative h-screen w-full overflow-hidden">
+        <div className="turaen-interface ideaai-workspace-frame flex h-full w-full flex-col overflow-hidden">
+          <DesktopTitlebar
+            projectName={null}
+            inspectorOpen={false}
+            onToggleSidebar={() => { /* no sidebar before sign-in */ }}
+            onToggleInspector={() => { /* no inspector before sign-in */ }}
+            onOpenCommandPalette={() => { /* no palette before sign-in */ }}
+            isPro={false}
+          />
+          <div className="relative flex min-h-0 flex-1 items-center justify-center">
+            <GetStartedGate
+              onAuthenticated={handleGateAuthenticated}
+              onContinueAsGuest={continueAsGuest}
+              onViewPlans={() => { setSettingsTab("provider-account"); setIsSettingsOpen(true) }}
+              reason={null}
+            />
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div
@@ -3972,6 +4133,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
                               content={message.content}
                               onApplyToFile={applyCodeToFile}
                               sanitize={message.role === "assistant"}
+                              streaming={message.role === "assistant" && index === renderedMessages.length - 1 && (status === "submitted" || status === "streaming")}
                               elapsedSeconds={(status === "submitted" || status === "streaming") && index === renderedMessages.length - 1 ? thinkingSeconds : undefined}
                               meta={message.role === "assistant" ? {
                                 model: message.model || (index === renderedMessages.length - 1 && (status === "submitted" || status === "streaming") ? selectedModel : undefined),
@@ -4198,6 +4360,8 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
         onUseModel={selectLocalModel}
         plan={plan}
         onPlanChange={updatePlan}
+        isAuthenticated={isAuthenticated}
+        onLogout={handleLogout}
       />
 
       <SkillsModal
