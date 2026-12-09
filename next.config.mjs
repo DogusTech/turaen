@@ -12,7 +12,24 @@ const nextConfig = {
     // İsmi Vercel'in otomatik kurallarla ezemeyeceği bir kelimeye çevirdik
     const baseUrl = (process.env.TOGETLINK_BACKEND_URL || 'https://togetlink-ui-production.up.railway.app').replace(/\/$/, '');
 
+    // Firebase passes its OAuth/email handlers under `__/auth/*`. When the app
+    // is served from a custom domain (e.g. turaen.com) we proxy those paths to
+    // the managed `firebaseapp.com` handler so `signInWithPopup` and the email
+    // flows never fall back to `auth/permission-denied-on-the-service`.
+    const firebaseProjectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'togetlink-7beaf';
+    const firebaseAuthOrigin = `https://${firebaseProjectId}.firebaseapp.com`;
+
     return {
+      beforeFiles: [
+        {
+          source: '/__/auth/:path*',
+          destination: `${firebaseAuthOrigin}/__/auth/:path*`,
+        },
+        {
+          source: '/__/firebase/:path*',
+          destination: `${firebaseAuthOrigin}/__/firebase/:path*`,
+        },
+      ],
       fallback: [
         {
           source: '/.well-known/api-catalog',

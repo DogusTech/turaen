@@ -1,5 +1,5 @@
-﻿import type { Metadata } from "next"
-import { TuraenAuthShell } from "@/components/auth/turaen-auth-shell"
+import type { Metadata } from "next"
+import { SplitCardShell } from "@/components/auth/turaen-auth-shell"
 import { TuraenAuthPanel } from "@/components/auth/turaen-auth-panel"
 
 export const metadata: Metadata = {
@@ -10,21 +10,18 @@ export const metadata: Metadata = {
 }
 
 /**
- * turaen.com/register — hosted Turaen auth page.
- *
- * On the Turaen domain, `/register` is rewritten here (see proxy.ts). The
- * Electron desktop app opens this page externally with `?desktop_auth=1`, and a
- * successful sign-up returns to the app via the `turaen://auth-callback` deep
- * link handled by TuraenAuthPanel.
+ * turaen.com/register — hosted Turaen auth page (rewritten here by proxy.ts).
+ * Mirror of app/register/page.tsx.
  */
 export default function TuraenRegisterPage() {
   return (
-    <TuraenAuthShell
-      eyebrow="Free account"
-      title="Create your Turaen account"
-      subtitle="Free to start. Sign up to unlock Overnight Cloud, cloud models and cross-device sync — local mode never needs an account."
+    <SplitCardShell
+      title="Create an account"
+      switchText="Already have an account?"
+      switchHref="/login"
+      switchLabel="Log in"
     >
-      <TuraenAuthPanel initialMode="signup" />
-    </TuraenAuthShell>
+      <TuraenAuthPanel mode="signup" />
+    </SplitCardShell>
   )
 }

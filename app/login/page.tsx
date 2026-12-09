@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { TuraenAuthShell } from "@/components/auth/turaen-auth-shell"
+import { SplitCardShell } from "@/components/auth/turaen-auth-shell"
 import { TuraenAuthPanel } from "@/components/auth/turaen-auth-panel"
 
 export const metadata: Metadata = {
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * Log in — hosted Turaen auth page.
+ * Log in — hosted Turaen auth page (Reference Image 1 split card).
  *
  * Opened directly on the web, or externally by the Electron desktop app with
  * `?desktop_auth=1`, in which case a successful sign-in returns to the app via
@@ -18,12 +18,13 @@ export const metadata: Metadata = {
  */
 export default function LoginPage() {
   return (
-    <TuraenAuthShell
-      eyebrow="Welcome back"
+    <SplitCardShell
       title="Log in to Turaen"
-      subtitle="Pick up your workspace, cloud runs and overnight handoffs where you left off."
+      switchText="Don’t have an account?"
+      switchHref="/register"
+      switchLabel="Create an account"
     >
-      <TuraenAuthPanel initialMode="login" />
-    </TuraenAuthShell>
+      <TuraenAuthPanel mode="login" />
+    </SplitCardShell>
   )
 }

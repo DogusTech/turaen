@@ -1,6 +1,5 @@
 import type { Metadata } from "next"
-import { TuraenAuthShell } from "@/components/auth/turaen-auth-shell"
-import { TuraenAuthPanel } from "@/components/auth/turaen-auth-panel"
+import { GetStartedClient } from "@/components/auth/get-started-client"
 
 export const metadata: Metadata = {
   title: "Get started — Turaen",
@@ -10,21 +9,11 @@ export const metadata: Metadata = {
 }
 
 /**
- * Get Started — the three-path entry into Turaen.
- *
+ * Get Started — the three-path entry into Turaen (Reference Image 2 card):
  * Sign Up (free account for Overnight Cloud & sync) · Log In · Continue as
- * Guest (Local Mode, zero account). Served on turaen.com via the rewrite in
- * proxy.ts, and used as the auth entry the desktop app opens externally.
+ * Guest (Local Mode, zero account). Used as the auth entry the desktop app
+ * opens externally, returning through the `turaen://auth-callback` deep link.
  */
 export default function GetStartedPage() {
-  return (
-    <TuraenAuthShell
-      showMark
-      eyebrow="Three ways to start"
-      title="Start with Turaen"
-      subtitle="Run fully local with no account, or sign in to unlock the overnight cloud and cross-device sync."
-    >
-      <TuraenAuthPanel initialMode="choose" />
-    </TuraenAuthShell>
-  )
+  return <GetStartedClient />
 }
