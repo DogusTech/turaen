@@ -1,0 +1,93 @@
+{
+ "flowDetail": {
+  "svg": {
+   "w": 16,
+   "h": 16
+  },
+  "container": {
+   "w": 1112,
+   "h": 106
+  },
+  "computed": {
+   "width": "16px",
+   "height": "16px",
+   "maxHeight": "100%",
+   "display": "block"
+  },
+  "expectedFromChecklist": {
+   "w": 1066,
+   "h": 308
+  },
+  "appliedRules": [
+   {
+    "sel": ".turaen-landing *, .turaen-landing ::before, .turaen-landing ::after",
+    "css": ".turaen-landing *, .turaen-landing ::before, .turaen-landing ::after { box-sizing: border-box; }"
+   },
+   {
+    "sel": ".turaen-landing svg",
+    "css": ".turaen-landing svg { display: block; width: 1em; height: 1em; max-width: 100%; max-height: 100%; flex-shrink: 0; }"
+   },
+   {
+    "sel": ".tl-flow__svg",
+    "css": ".tl-flow__svg { width: 100%; height: auto; display: block; }"
+   }
+  ]
+ },
+ "pipelineArrows": [
+  {
+   "w": 16,
+   "h": 16
+  },
+  {
+   "w": 16,
+   "h": 16
+  },
+  {
+   "w": 16,
+   "h": 16
+  },
+  {
+   "w": 16,
+   "h": 16
+  }
+ ],
+ "shotFlowArea": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\70-flow-area.png",
+ "scrollY": 2588,
+ "composerFinal": {
+  "iconW": 13.06,
+  "iconH": 13.13,
+  "iconOverflowsInput": false,
+  "iconOutsideComposer": false,
+  "kids": [
+   {
+    "cls": "tl-modeltoggle",
+    "x": 412.5,
+    "y": -1078.2,
+    "w": 161.4,
+    "h": 35.7
+   },
+   {
+    "cls": "tl-modelhint",
+    "x": 586.2,
+    "y": -1069.4,
+    "w": 301.3,
+    "h": 18.1
+   },
+   {
+    "cls": "tl-composer__input",
+    "x": 899.6,
+    "y": -1078.2,
+    "w": 308,
+    "h": 35.7
+   },
+   {
+    "cls": "tl-composer__send",
+    "x": 1219.1,
+    "y": -1076.1,
+    "w": 31.9,
+    "h": 31.5
+   }
+  ],
+  "overlaps": []
+ }
+}

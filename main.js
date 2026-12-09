@@ -20,9 +20,27 @@ const fs = require('fs').promises;
 const os = require('os');
 const { exec, execFile, spawn } = require('child_process');
 const https = require('https');
-const waitOn = require('wait-on');
 const { promisify } = require('util');
 const execFileAsync = promisify(execFile);
+// NOTE: `wait-on` is a development-only helper (it waits for the local Next dev
+// server on http://localhost:3000). It lives in devDependencies and is pruned
+// from the packaged app, so it must NEVER be required at module top level -
+// doing so crashed every packaged (MSIX/nsis) build with
+// "Error: Cannot find module 'wait-on'" before the window could open.
+// It is required lazily from the `!app.isPackaged` branch in createWindow().
+let waitOn = null;
+function loadWaitOn() {
+  if (waitOn) return waitOn;
+  // Defensive: only ever resolve this in development. Packaged builds skip it.
+  if (app.isPackaged) return null;
+  try {
+    waitOn = require('wait-on');
+  } catch (error) {
+    console.warn('[electron] wait-on is unavailable (dev server readiness check disabled):', error && error.message ? error.message : error);
+    waitOn = null;
+  }
+  return waitOn;
+}
 // Disable Chromium disk cache to avoid permission issues
 app.commandLine.appendSwitch('disable-http-cache');
 app.commandLine.appendSwitch('disable-application-cache');
@@ -257,20 +275,20 @@ async function registerNightshiftSchedule(schedule) {
     return { success: true, platform: 'windows', taskName: 'Turaen Night Shift' };
   }
   if (process.platform === 'darwin') {
-    const plistPath = path.join(os.homedir(), 'Library', 'LaunchAgents', 'com.ideaai.nightshift.plist');
+    const plistPath = path.join(os.homedir(), 'Library', 'LaunchAgents', 'com.turaen.nightshift.plist');
     await fs.mkdir(path.dirname(plistPath), { recursive: true });
-    const plist = `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>Label</key><string>com.ideaai.nightshift</string><key>ProgramArguments</key><array><string>${nodeCommand}</string><string>${nightshiftDaemonPath}</string><string>--scheduled</string><string>--state</string><string>${nightshiftStatePath}</string></array><key>StartCalendarInterval</key><dict><key>Hour</key><integer>${hour}</integer><key>Minute</key><integer>${minute}</integer></dict><key>RunAtLoad</key><false/><key>StandardOutPath</key><string>${path.join(userDataPath, 'nightshift-launchd.log')}</string><key>StandardErrorPath</key><string>${path.join(userDataPath, 'nightshift-launchd.error.log')}</string></dict></plist>`;
+    const plist = `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>Label</key><string>com.turaen.nightshift</string><key>ProgramArguments</key><array><string>${nodeCommand}</string><string>${nightshiftDaemonPath}</string><string>--scheduled</string><string>--state</string><string>${nightshiftStatePath}</string></array><key>StartCalendarInterval</key><dict><key>Hour</key><integer>${hour}</integer><key>Minute</key><integer>${minute}</integer></dict><key>RunAtLoad</key><false/><key>StandardOutPath</key><string>${path.join(userDataPath, 'nightshift-launchd.log')}</string><key>StandardErrorPath</key><string>${path.join(userDataPath, 'nightshift-launchd.error.log')}</string></dict></plist>`;
     await fs.writeFile(plistPath, plist, 'utf8');
     await execFileAsync('launchctl', ['load', '-w', plistPath], { timeout: 15_000 }).catch(() => undefined);
     return { success: true, platform: 'macos', taskName: plistPath };
   }
   const systemdDir = path.join(os.homedir(), '.config', 'systemd', 'user');
   await fs.mkdir(systemdDir, { recursive: true });
-  await fs.writeFile(path.join(systemdDir, 'ideaai-nightshift.service'), `[Unit]\nDescription=Turaen Night Shift daemon\n[Service]\nType=oneshot\nExecStart=${nodeCommand} ${nightshiftDaemonPath} --scheduled --state ${nightshiftStatePath}\n`, 'utf8');
-  await fs.writeFile(path.join(systemdDir, 'ideaai-nightshift.timer'), `[Unit]\nDescription=Turaen Night Shift timer\n[Timer]\nOnCalendar=*-*-* ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00\nPersistent=true\nWakeSystem=true\n[Install]\nWantedBy=timers.target\n`, 'utf8');
+  await fs.writeFile(path.join(systemdDir, 'turaen-nightshift.service'), `[Unit]\nDescription=Turaen Night Shift daemon\n[Service]\nType=oneshot\nExecStart=${nodeCommand} ${nightshiftDaemonPath} --scheduled --state ${nightshiftStatePath}\n`, 'utf8');
+  await fs.writeFile(path.join(systemdDir, 'turaen-nightshift.timer'), `[Unit]\nDescription=Turaen Night Shift timer\n[Timer]\nOnCalendar=*-*-* ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00\nPersistent=true\nWakeSystem=true\n[Install]\nWantedBy=timers.target\n`, 'utf8');
   await execFileAsync('systemctl', ['--user', 'daemon-reload'], { timeout: 15_000 }).catch(() => undefined);
-  await execFileAsync('systemctl', ['--user', 'enable', '--now', 'ideaai-nightshift.timer'], { timeout: 15_000 }).catch(() => undefined);
-  return { success: true, platform: 'linux', taskName: 'ideaai-nightshift.timer' };
+  await execFileAsync('systemctl', ['--user', 'enable', '--now', 'turaen-nightshift.timer'], { timeout: 15_000 }).catch(() => undefined);
+  return { success: true, platform: 'linux', taskName: 'turaen-nightshift.timer' };
 }
 
 const isDev = !app.isPackaged;
@@ -2233,6 +2251,10 @@ function createWindow() {
     height: 800,
     title: 'Turaen',
     icon: resolvedAppIconPath,
+    // Match the Turaen dark surface token (--turaen-canvas: #0b0d10) so the very
+    // first painted frame is the product colour and there is zero white flash
+    // while Chromium spins up and the remote document begins loading.
+    backgroundColor: '#0b0d10',
     // Frameless desktop surface with a native taskbar icon: the renderer draws
     // its own top-right window controls (−/□/×) that drive the window:* IPC
     // channels, so the workspace can fill the frame edge-to-edge.
@@ -2306,12 +2328,19 @@ function createWindow() {
   });
 
 
-  // Wait for Next dev server to be ready
+  // Wait for the Next dev server to be ready. This only applies to local
+  // development (`pnpm dev:electron`): the packaged app loads the hosted web
+  // surface directly, so `wait-on` is never touched in production.
   (async () => {
-    try {
-      await waitOn({ resources: ['http://localhost:3000'], timeout: 20000, interval: 500 });
-    } catch (e) {
-      console.warn('[electron] Next dev server not reachable after wait, proceeding anyway');
+    if (isDev) {
+      const waitOnDev = loadWaitOn();
+      if (waitOnDev) {
+        try {
+          await waitOnDev({ resources: ['http://localhost:3000'], timeout: 20000, interval: 500 });
+        } catch (e) {
+          console.warn('[electron] Next dev server not reachable after wait, proceeding anyway');
+        }
+      }
     }
     const startUrl = isDev
       ? (process.env.TURAEN_ELECTRON_URL || 'http://localhost:3000/mac-test')
@@ -2338,6 +2367,110 @@ function createWindow() {
     showMainWindow();
   });
 
+  // -------------------------------------------------------------------------
+  // Offline / outage resilience. A main-frame load failure (offline network,
+  // DNS error, or a temporary server outage) must never leave the user staring
+  // at a blank frame or a raw Chromium error page. We render a self-contained,
+  // styled dark-mode fallback with a working Retry button. The page re-invokes
+  // the original navigation target, so Retry boots straight back into Turaen
+  // once connectivity returns.
+  // -------------------------------------------------------------------------
+  const PACKAGED_FALLBACK_URL = 'https://turaen.com/mac-test';
+  const renderLoadFailureScreen = (failedUrl, errorCode, errorDescription) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const target = failedUrl && /^https?:\/\//i.test(failedUrl) ? failedUrl : PACKAGED_FALLBACK_URL;
+    const safeTarget = JSON.stringify(target);
+    const safeReason = JSON.stringify(String(errorDescription || 'Network unavailable'));
+    const safeCode = JSON.stringify(String(errorCode ?? ''));
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Turaen - Connection lost</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid; place-items: center;
+    background-color: #0b0d10; color: #f3f4f6;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Turaen Sans', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  .card {
+    width: min(420px, calc(100vw - 48px));
+    padding: 40px 36px; text-align: center;
+    background-color: #0f1115; border: 1px solid #262a31; border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .mark {
+    width: 52px; height: 52px; margin: 0 auto 22px;
+    display: grid; place-items: center; border-radius: 14px;
+    background-color: #16181d; border: 1px solid #262a31;
+  }
+  .mark svg { width: 26px; height: 26px; stroke: #9ca3af; }
+  h1 { margin: 0 0 10px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; color: #fafafa; }
+  p { margin: 0 0 26px; font-size: 14px; line-height: 1.6; color: #9ca3af; }
+  button {
+    -webkit-app-region: no-drag;
+    width: 100%; padding: 11px 18px; font-size: 14px; font-weight: 500;
+    color: #0b0d10; background-color: #f3f4f6; border: 1px solid #f3f4f6;
+    border-radius: 10px; cursor: pointer; font-family: inherit;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  button:hover { background-color: #ffffff; border-color: #ffffff; }
+  button:focus-visible { outline: 2px solid #9ca3af; outline-offset: 2px; }
+  .detail { margin: 18px 0 0; font-size: 11.5px; color: #6b7280; word-break: break-word; }
+</style></head>
+<body>
+  <div class="card">
+    <div class="mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v9" /><path d="M12 17.5h.01" />
+        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+      </svg>
+    </div>
+    <h1>Connection lost</h1>
+    <p>Turaen could not reach its servers. Check your network connection, then try again.</p>
+    <button id="retry" autofocus>Retry</button>
+    <p class="detail" id="detail"></p>
+  </div>
+  <script>
+    (function () {
+      var target = ${safeTarget};
+      var reason = ${safeReason};
+      var code = ${safeCode};
+      document.getElementById('detail').textContent = code ? ('Error ' + code + ' - ' + reason) : reason;
+      function retry() { window.location.href = target; }
+      document.getElementById('retry').addEventListener('click', retry);
+      window.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); retry(); }
+      });
+    })();
+  </script>
+</body></html>`;
+    const dataUrl = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+    mainWindow.loadURL(dataUrl).catch(() => { /* window is tearing down */ });
+  };
+
+  // Navigation guard: keep internal Turaen/auth routes inside the app, hand
+  // external links to the user's default browser, and let the Retry fallback
+  // (a `data:` URL) reload freely. A `turaen://` deep link is dispatched to the
+  // renderer instead of being loaded as a page.
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url.startsWith('data:text/html')) return;
+    if (url.startsWith(`${TURAEN_PROTOCOL}://`)) {
+      event.preventDefault();
+      dispatchProtocolUrl(url);
+      return;
+    }
+    let host = '';
+    try { host = new URL(url).host; } catch { host = ''; }
+    const allowedHosts = new Set(['turaen.com', 'www.turaen.com', 'pay.turaen.com', 'localhost', '127.0.0.1']);
+    if (!allowedHosts.has(host)) {
+      event.preventDefault();
+      void openPreferredExternalBrowser(url);
+    }
+  });
+
   mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
     console.error(`[electron] did-fail-load (${errorCode}): ${errorDescription} for ${validatedURL}`);
     // Ignore benign sub-frame aborts (e.g. a cancelled navigation / -3 ERR_ABORTED).
@@ -2353,10 +2486,21 @@ function createWindow() {
         try { await mainWindow.webContents.session.clearCache(); } catch { /* cache may already be empty */ }
         try { mainWindow.webContents.reloadIgnoringCache(); } catch { /* window may be tearing down */ }
       })();
+      return;
     }
 
     clearTimeout(showFallbackTimer);
     showMainWindow();
+
+    // Packaged builds: replace the blank frame / raw Chromium error page with
+    // the styled dark-mode Retry screen so an offline launch still looks like
+    // Turaen. Dev keeps the reloading behaviour above for fast iteration.
+    if (!isDev && mainWindow && !mainWindow.isDestroyed()) {
+      // Never trap the user in a fallback loop if it is the fallback itself that
+      // failed to render (data: URLs do not emit network failures - defensive).
+      if (typeof validatedURL === 'string' && validatedURL.startsWith('data:text/html')) return;
+      renderLoadFailureScreen(validatedURL, errorCode, errorDescription);
+    }
   });
 
   mainWindow.on('closed', () => {
@@ -2395,17 +2539,58 @@ app.whenReady().then(() => {
   });
 });
 
-app.on('before-quit', () => {
-  for (const session of terminalSessions.values()) session.child.kill();
+// ---------------------------------------------------------------------------
+// Process cleanup on quit. A single, idempotent teardown so no orphan child
+// processes survive after Turaen closes: every PTY/piped terminal session, any
+// in-flight run-command child, the pending-command resolvers, the Night Shift
+// daemon (and its log pump), and the active Ollama model pulls are all released.
+// ---------------------------------------------------------------------------
+let teardownComplete = false;
+function cleanupChildProcesses() {
+  if (teardownComplete) return;
+  teardownComplete = true;
+
+  // Terminal sessions (node-pty or piped shell children).
+  for (const session of terminalSessions.values()) {
+    try { session.kill(); } catch { /* already gone */ }
+  }
   terminalSessions.clear();
   activeTerminalIds.clear();
+  activeShells.clear();
+
+  // Resolve any command still waiting on its done-marker so its promise settles
+  // instead of hanging the event loop.
   for (const pending of pendingTerminalCommands.values()) {
     clearTimeout(pending.timer);
     pending.resolve({ success: false, stdout: '', stderr: '', error: 'Application is closing.' });
   }
   pendingTerminalCommands.clear();
-});
+
+  // Night Shift daemon + log pump.
+  if (nightshiftLogPump) {
+    clearInterval(nightshiftLogPump);
+    nightshiftLogPump = null;
+  }
+  if (nightshiftDaemonPid) {
+    try { process.kill(nightshiftDaemonPid); } catch { /* already exited */ }
+    nightshiftDaemonPid = null;
+  }
+
+  // Abort any in-flight Ollama pull/chat requests so their sockets release.
+  for (const controller of activeOllamaControllers.values()) {
+    try { controller.abort(); } catch { /* already aborted */ }
+  }
+  activeOllamaControllers.clear();
+}
+
+app.on('before-quit', cleanupChildProcesses);
+app.on('will-quit', cleanupChildProcesses);
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
+  // On non-macOS every window closed means the app is done: clean up children
+  // and quit. macOS keeps the process alive in the dock until Cmd+Q.
+  if (process.platform !== 'darwin') {
+    cleanupChildProcesses();
+    app.quit();
+  }
 });

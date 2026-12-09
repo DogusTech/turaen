@@ -1,0 +1,70 @@
+{
+  "title": "Turaen — The autonomous engineer that works the night shift | IdeaAI",
+  "bodyBg": "rgb(25, 25, 25)",
+  "bodyColor": "rgb(245, 245, 245)",
+  "bodyFont": "\"Turaen Sans\"",
+  "bodyMargin": "0px",
+  "docHeight": 5414,
+  "docWidth": 1425,
+  "viewport": {
+    "w": 1440,
+    "h": 900
+  },
+  "styleSheetCount": 3,
+  "ruleCount": 564,
+  "links": [
+    "http://localhost:3123/_next/static/css/app/layout.css?v=1796679984843",
+    "http://localhost:3123/_next/static/css/app/turaen/page.css?v=1796679984843"
+  ],
+  "inlineStyles": [
+    {
+      "len": 1364,
+      "braces": "4/4"
+    }
+  ],
+  "allCssBraces": "4353/4353",
+  "hasTuraenNav": true,
+  "h1s": [
+    {
+      "text": "The autonomous engineer that works your hours and the night shift.",
+      "fs": "68px",
+      "fw": "700",
+      "ff": "\"Turaen Sans\", -apple-system, BlinkMacSy"
+    }
+  ],
+  "h2s": [
+    "Everything a desktop engineer needs",
+    "One engine, two seamless modes",
+    "See how Turaen breaks work down",
+    "Bring an autonomous engineer to your desktop."
+  ],
+  "btnTexts": [
+    "Web App",
+    "Sign In",
+    "Get Started",
+    "Download for Windows",
+    "Launch Web Workspace",
+    "Thought process",
+    "Local",
+    "Cloud",
+    "qwen2.5-coder:14bLocal",
+    "llama3.3:70bLocal",
+    "turaen-sonnetCloud",
+    "Fix the failing auth test",
+    "Refactor the API route",
+    "Run the overnight migration",
+    "Add tests for the billing webhook",
+    "Get Turaen on Microsoft Store",
+    "Launch Web Workspace"
+  ],
+  "bodyFirstChildClasses": "",
+  "scripts": 7,
+  "nextError": true,
+  "svgStats": [
+    {
+      "w": 1066,
+      "h": 308,
+      "cls": "tl-flow__svg"
+    }
+  ]
+}

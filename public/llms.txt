@@ -1,21 +1,44 @@
-# IdeaAI - Autonomous AI Coding Agent
+# Turaen — Local-First Windows AI Coding Workspace
 
-> IdeaAI is a native desktop autonomous AI coding agent that helps developers build, debug, and refactor code directly within their local environment using Zero-State Architecture.
+> Turaen is a local-first autonomous engineering workspace for Windows 11, built by Aeternexus, Inc. It edits real files, runs real terminal commands and executes local open models through Ollama with zero egress, then hands eligible long-running tasks to an overnight cloud control plane.
 
-## Key Features
-- **Zero-State Architecture:** Operates without requiring the user to copy-paste context from browsers.
-- **Native OS Execution:** Executes terminal commands, reads local file systems, and runs tests natively via an Electron IPC bridge.
-- **Next-Gen Agentic Velocity:** Iterates autonomously until the build is perfectly green.
+## What Turaen is
+- A native Windows desktop application (distributed as an MSIX on the Microsoft Store) — not a browser-only chatbot.
+- A local-first AI coding agent: by default everything runs on the user's own machine and nothing leaves the device.
+- A hybrid engine: probabilistic local planning and coding by day, deterministic cloud execution by night.
 
-## Use Cases
-- Generating full stack web applications.
-- Debugging local Node.js or Python server environments.
-- Automating repository refactoring and module upgrades.
+## Core capabilities
+- **Local Ollama execution (zero egress):** run open models such as qwen2.5-coder and llama3.3 locally. No account and no API key are required to start local work.
+- **Real workspace tools:** inspect, read, write and validate files inside a user-selected workspace, run PowerShell terminal commands, and react to real stdout/stderr.
+- **Explainable diffs:** every change is shown line by line with plain-language notes explaining why.
+- **Overnight cloud handoff:** eligible tasks continue on the cloud control plane while the computer is asleep or off, opening branches and pull requests for morning review.
+- **Multi-model flexibility:** local open models for private work; frontier cloud models opt-in per task.
+- **Native Windows integration:** a native titlebar, a real PowerShell terminal and the `turaen://` deep link, installed once from the Microsoft Store.
+
+## Local privacy architecture
+- In Local mode there is zero egress: prompts, code and files never leave the device.
+- Cloud features (overnight handoff, frontier cloud models, cross-device sync) are strictly opt-in per action and require a free account.
+- No account is required for local Ollama mode.
+
+## Frequently asked for facts
+- **Is Turaen free?** Local usage is free — no account needed. Cloud features use an optional paid plan.
+- **Does it work offline?** Yes; local Ollama workflows operate without network access once the model is installed.
+- **Which OS?** Windows 11 (native MSIX app, available on the Microsoft Store).
+- **Who makes it?** Aeternexus, Inc. (Delaware, USA).
+
+## Key links
+- **Website:** https://turaen.com
+- **Get started (3 paths):** https://turaen.com/get-started
+- **Log in:** https://turaen.com/login · **Sign up:** https://turaen.com/register
+- **Web workspace:** https://turaen.com/mac-test
+- **Microsoft Store:** https://apps.microsoft.com/store/detail/9P9SFWQGBSK7?cid=DevShareMCLPCS
+- **Documentation:** https://turaen.com/docs
+- **Security model:** https://turaen.com/security
+- **Support:** https://turaen.com/support
 
 ## Company
-- **Developer:** Aeternexus Inc. (TogetLink)
-- **Website:** https://ideaai.togetlink.com
-- **RSS feed:** https://ideaai.togetlink.com/feed.xml
-- **Pricing:** Free tier available for early adopters.
+- **Developer / publisher:** Aeternexus, Inc.
+- **Contact:** agents@togetlink.com
 
 For full technical specifications and API context, refer to [/llms-full.txt](/llms-full.txt).
+

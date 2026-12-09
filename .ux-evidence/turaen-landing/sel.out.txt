@@ -1,0 +1,58 @@
+{
+ "found": {
+  "turaen-landing__wrap": [
+   {
+    "sheet": "page.css?v=1796679333568",
+    "sel": ".turaen-landing__wrap",
+    "hasDecl": true
+   }
+  ],
+  "tl-nav": [
+   {
+    "sheet": "page.css?v=1796679333568",
+    "sel": ".tl-nav",
+    "hasDecl": true
+   },
+   {
+    "sheet": "page.css?v=1796679333568",
+    "sel": ".tl-nav__inner",
+    "hasDecl": true
+   },
+   {
+    "sheet": "page.css?v=1796679333568",
+    "sel": ".tl-nav__links",
+    "hasDecl": true
+   },
+   {
+    "sheet": "page.css?v=1796679333568",
+    "sel": ".tl-nav__link",
+    "hasDecl": true
+   },
+   {
+    "sheet": "page.css?v=1796679333568",
+    "sel": ".tl-nav__link:hover",
+    "hasDecl": true
+   },
+   {
+    "sheet": "page.css?v=1796679333568",
+    "sel": ".tl-nav__actions",
+    "hasDecl": true
+   },
+   {
+    "sheet": "page.css?v=1796679333568",
+    "sel": ".tl-nav__divider",
+    "hasDecl": true
+   }
+  ]
+ },
+ "rootHas": true,
+ "matchesScoped": true,
+ "h1ParentChain": [
+  "H1.tl-hero__title",
+  "DIV.turaen-landing__wrap.tl-hero__inner",
+  "SECTION.tl-hero",
+  "MAIN.",
+  "DIV.turaen-landing",
+  "BODY.font-sans.antialiased"
+ ]
+}

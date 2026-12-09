@@ -1,0 +1,23 @@
+{
+ "ampersandHits": [
+  {
+   "path": [
+    "page.css?v=1796679431864",
+    ".tl-nav__divider",
+    "& .tl-hero__title"
+   ],
+   "depth": 3,
+   "text": "& .tl-hero__title { max-width: 880px; margin: 26px auto 0px; font-size: clamp(38px, 6.2vw, 68px); font-weight: 700; line-height: 1.03; letter-spacing: -0.04em; color: var(--tl-ink-strong); text-wrap: balance; }"
+  }
+ ],
+ "flatTop": [
+  {
+   "sel": ".tl-nav",
+   "depth": 2,
+   "path": [
+    "page.css?v=1796679431864",
+    ".tl-nav"
+   ]
+  }
+ ]
+}

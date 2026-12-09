@@ -1,0 +1,10 @@
+2026/12/08-01:12:44.891 4188 Creating DB C:\Users\dogus\Downloads\togetlinkk\.ux-evidence\turaen-flow-fix\chrome-profile\Default\IndexedDB\http_localhost_3123.indexeddb.leveldb since it was missing.
+2026/12/08-01:12:44.903 4188 Reusing MANIFEST C:\Users\dogus\Downloads\togetlinkk\.ux-evidence\turaen-flow-fix\chrome-profile\Default\IndexedDB\http_localhost_3123.indexeddb.leveldb/MANIFEST-000001
+2026/12/08-01:12:44.971 6a08 Level-0 table #5: started
+2026/12/08-01:12:44.975 6a08 Level-0 table #5: 1264 bytes OK
+2026/12/08-01:12:44.977 6a08 Delete type=0 #3
+2026/12/08-01:12:44.978 4188 Manual compaction at level-0 from '\x00\x01\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x02\x00\x00\x00' @ 0 : 0; will stop at (end)
+2026/12/08-01:12:49.835 6a08 Level-0 table #7: started
+2026/12/08-01:12:49.840 6a08 Level-0 table #7: 1936 bytes OK
+2026/12/08-01:12:49.842 6a08 Delete type=0 #4
+2026/12/08-01:12:49.844 4188 Manual compaction at level-0 from '\x00\x04\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x05\x00\x00\x00' @ 0 : 0; will stop at (end)

@@ -1,0 +1,100 @@
+{
+ "hero": {
+  "bodyBg": "rgb(25, 25, 25)",
+  "h1Text": "The autonomous engineer that works your hours and the night shift.",
+  "h1Style": {
+   "font": "16px",
+   "weight": "400",
+   "radius": "0px",
+   "border": "0px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "pad": "0px",
+   "w": 1112,
+   "h": 24,
+   "display": "block"
+  },
+  "eyebrow": {
+   "text": "Local-first · Overnight cloud · Native Windows",
+   "style": {
+    "font": "16px",
+    "weight": "400",
+    "radius": "0px",
+    "border": "0px",
+    "bg": "rgba(0, 0, 0, 0)",
+    "pad": "0px",
+    "w": 332,
+    "h": 19,
+    "display": "inline"
+   }
+  },
+  "lead": {
+   "text": "Turaen is a local-first autonomous engineering workspace. It edits real files, runs real terminal commands and keeps wor",
+   "style": {
+    "font": "16px",
+    "weight": "400",
+    "radius": "0px",
+    "border": "0px",
+    "bg": "rgba(0, 0, 0, 0)",
+    "pad": "0px",
+    "w": 1112,
+    "h": 48,
+    "display": "block"
+   }
+  },
+  "downloadBtn": true,
+  "launchBtn": true,
+  "docHeight": 54532,
+  "shot": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-landing\\hero.png"
+ },
+ "nav": {
+  "navExists": true,
+  "position": "sticky",
+  "brandText": "Turaen",
+  "brandOnLeft": true,
+  "links": [
+   "Turaen",
+   "Features",
+   "Local & Cloud",
+   "Workflow",
+   "Web App",
+   "Sign In",
+   "Get Started"
+  ],
+  "actions": [
+   "Web App",
+   "Sign In",
+   "Get Started"
+  ],
+  "linearOnPage": 0,
+  "shot": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-landing\\nav.png"
+ },
+ "navscroll": {
+  "before": 0,
+  "afterFeatures": {
+   "y": 26942,
+   "featTop": 0
+  },
+  "afterArch": {
+   "y": 31267,
+   "archTop": 0
+  },
+  "shots": [
+   "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-landing\\navscroll-features.png",
+   "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-landing\\navscroll-architecture.png"
+  ]
+ },
+ "showcase": {
+  "windowEl": "tl-showcase",
+  "hasThoughtProcess": true,
+  "hasBadges": {
+   "VIEW": true,
+   "EDIT": true,
+   "RUN": true
+  },
+  "hasDiff": true,
+  "hasTerminal": true,
+  "bigSvgs": 48,
+  "docHeight": 54532,
+  "shot": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-landing\\showcase.png"
+ }
+}

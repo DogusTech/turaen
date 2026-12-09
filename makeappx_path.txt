@@ -1,0 +1,1 @@
+C:\Users\dogus\AppData\Local\electron-builder\Cache\winCodeSign-2.6.0\winCodeSign-2.6.0-5puky\windows-10\x64\makeappx.exe

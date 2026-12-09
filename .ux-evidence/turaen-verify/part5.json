@@ -1,0 +1,170 @@
+{
+ "windowAncestry": [
+  {
+   "tag": "DIV",
+   "cls": "tl-composer",
+   "x": 395.8,
+   "y": 1497.2,
+   "w": 872.1,
+   "h": 59.9,
+   "display": "flex",
+   "overflow": "visible",
+   "maxHeight": "none",
+   "height": "57px",
+   "minHeight": "auto"
+  },
+  {
+   "tag": "DIV",
+   "cls": "tl-canvas",
+   "x": 395.8,
+   "y": 737.9,
+   "w": 872.1,
+   "h": 819.2,
+   "display": "flex",
+   "overflow": "visible",
+   "maxHeight": "none",
+   "height": "811.672px",
+   "minHeight": "auto"
+  },
+  {
+   "tag": "DIV",
+   "cls": "tl-window__body",
+   "x": 172.1,
+   "y": 737.9,
+   "w": 1095.9,
+   "h": 819.2,
+   "display": "grid",
+   "overflow": "visible",
+   "maxHeight": "none",
+   "height": "811.672px",
+   "minHeight": "460px"
+  },
+  {
+   "tag": "DIV",
+   "cls": "tl-window tl-reveal",
+   "x": 171,
+   "y": 696.4,
+   "w": 1098,
+   "h": 861.7,
+   "display": "block",
+   "overflow": "hidden",
+   "maxHeight": "none",
+   "height": "855.672px",
+   "minHeight": "0px"
+  },
+  {
+   "tag": "DIV",
+   "cls": "tl-showcase",
+   "x": 190,
+   "y": 696.4,
+   "w": 1060,
+   "h": 855.7,
+   "display": "block",
+   "overflow": "visible",
+   "maxHeight": "none",
+   "height": "855.672px",
+   "minHeight": "0px"
+  },
+  {
+   "tag": "DIV",
+   "cls": "turaen-landing__wrap tl-hero__inner",
+   "x": 140,
+   "y": 149,
+   "w": 1160,
+   "h": 1403.1,
+   "display": "block",
+   "overflow": "visible",
+   "maxHeight": "none",
+   "height": "1403.11px",
+   "minHeight": "0px"
+  },
+  {
+   "tag": "SECTION",
+   "cls": "tl-hero",
+   "x": 0,
+   "y": 65,
+   "w": 1440,
+   "h": 1495.1,
+   "display": "block",
+   "overflow": "hidden",
+   "maxHeight": "none",
+   "height": "1495.11px",
+   "minHeight": "0px"
+  },
+  {
+   "tag": "MAIN",
+   "cls": "",
+   "x": 0,
+   "y": 65,
+   "w": 1440,
+   "h": 4844.2,
+   "display": "block",
+   "overflow": "visible",
+   "maxHeight": "none",
+   "height": "4844.2px",
+   "minHeight": "0px"
+  },
+  {
+   "tag": "DIV",
+   "cls": "turaen-landing",
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 5122.5,
+   "display": "block",
+   "overflow": "visible",
+   "maxHeight": "none",
+   "height": "5122.45px",
+   "minHeight": "0px"
+  }
+ ],
+ "showcase": {
+  "scInfo": {
+   "cls": "tl-showcase",
+   "y": 696.4,
+   "h": 855.7,
+   "display": "block",
+   "overflow": "visible",
+   "maxHeight": "none"
+  },
+  "windows": [
+   {
+    "cls": "tl-window tl-reveal",
+    "y": 696.4,
+    "w": 1098,
+    "h": 861.7,
+    "display": "block",
+    "overflow": "hidden",
+    "maxHeight": "none"
+   },
+   {
+    "cls": "tl-window__body",
+    "y": 737.9,
+    "w": 1095.9,
+    "h": 819.2,
+    "display": "grid",
+    "overflow": "visible",
+    "maxHeight": "none"
+   }
+  ],
+  "diff": {
+   "cls": "tl-diff",
+   "w": 811.1,
+   "h": 233.5
+  },
+  "terminal": {
+   "w": 823.1,
+   "h": 269.6,
+   "visible": true
+  }
+ },
+ "winClip": {
+  "absY": 696.4375,
+  "cls": "tl-window tl-reveal",
+  "x": 154.99337768554688,
+  "width": 1130.01318359375,
+  "height": 901.6826171875
+ },
+ "shotWindowTight": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\08-hero-window-tight.png",
+ "shotComposerTight": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\09-composer-row-tight.png"
+}

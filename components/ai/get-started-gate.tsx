@@ -115,10 +115,12 @@ export function GetStartedGate({
         </div>
 
         <div className="flex flex-col gap-2">
-          <h1 className="headline-display tracking-tight text-[var(--turaen-ink)]">Get started with Turaen</h1>
+          <h1 className="headline-display tracking-tight text-[var(--turaen-ink)]">
+            {reason ? "Sign in for cloud" : "Get started with Turaen"}
+          </h1>
           <p className="body-md text-[var(--turaen-ink-muted)]">
             {reason
-              ? `Sign in to ${reason}.`
+              ? `Turaen runs fully offline in a Guest / Local Workspace — no account needed. Sign in only to ${reason}.`
               : "The autonomous engineering workspace. Local-first, cloud-optional."}
           </p>
         </div>
@@ -158,8 +160,11 @@ export function GetStartedGate({
               onClick={onContinueAsGuest}
               className="turaen-hover-pill mt-1 h-9 w-full rounded-2xl text-xs font-medium text-[var(--turaen-ink-muted)]"
             >
-              Continue without signing in
+              Continue in Guest / Local Workspace
             </button>
+            <p className="text-[11px] leading-4 text-[var(--turaen-ink-subtle)]">
+              No account required for local Ollama mode.
+            </p>
             {error && <p role="alert" className="text-xs text-[var(--turaen-danger-ink)]">{error}</p>}
           </div>
         ) : (

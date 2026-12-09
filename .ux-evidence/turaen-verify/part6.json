@@ -1,0 +1,25 @@
+{
+ "winClip": {
+  "x": 160.99337768554688,
+  "y": 66.4375,
+  "width": 1118.01318359375,
+  "height": 881.6826171875
+ },
+ "shotWindow": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\10-window-whole.png",
+ "scroll2": 1077,
+ "composerClip": {
+  "x": 379.7928771972656,
+  "y": 406.19830322265625,
+  "width": 904.1483154296875,
+  "height": 87.86822509765625
+ },
+ "shotComposerRow": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\11-composer-row.png",
+ "shotComposerCtx": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\12-composer-context.png",
+ "flowClip": {
+  "x": 144,
+  "y": 0,
+  "width": 1152,
+  "height": 320
+ },
+ "shotFlowCtx": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\13-flow-diagram-context.png"
+}

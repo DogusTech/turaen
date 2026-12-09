@@ -1,0 +1,68 @@
+{
+ "env": {
+  "url": "http://localhost:3123/turaen",
+  "title": "Turaen — The autonomous engineer that works the night shift | IdeaAI",
+  "readyState": "complete",
+  "landing": true,
+  "viewport": {
+   "w": 1440,
+   "h": 900
+  },
+  "dpr": 1,
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "navType": "reload"
+ },
+ "baseSvgRule": [
+  ".turaen-landing svg { display: block; width: 1em; height: 1em; max-width: 100%; max-height: 100%; flex-shrink: 0; }"
+ ],
+ "composer": {
+  "found": true,
+  "svg": {
+   "x": 915.23,
+   "y": 1521.05,
+   "w": 13.06,
+   "h": 13.13,
+   "bottom": 1534.18,
+   "right": 928.29
+  },
+  "input": {
+   "x": 899.61,
+   "y": 1509.77,
+   "w": 307.96,
+   "h": 35.71,
+   "bottom": 1545.48,
+   "right": 1207.57
+  },
+  "composer": {
+   "x": 395.79,
+   "y": 1497.2,
+   "w": 872.15,
+   "h": 59.87
+  },
+  "svgComputed": {
+   "width": "12.5px",
+   "height": "12.5px",
+   "display": "block",
+   "flexShrink": "0",
+   "maxWidth": "100%",
+   "maxHeight": "100%"
+  },
+  "inputFontSize": "12.5px",
+  "inputScroll": {
+   "sw": 295,
+   "cw": 295,
+   "sh": 35,
+   "ch": 32
+  },
+  "insideInput": true,
+  "displayText": "Ask Turaen to change, run or explain anything",
+  "inputChildren": [
+   {
+    "tag": "svg",
+    "cls": "",
+    "w": 13.1,
+    "h": 13.1
+   }
+  ]
+ }
+}

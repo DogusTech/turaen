@@ -1,28 +1,29 @@
 import type { Metadata } from "next"
-import Link from "next/link"
-import { AuthShell } from "@/components/auth/auth-shell"
-import { LoginForm } from "@/components/auth/login-form"
+import { TuraenAuthShell } from "@/components/auth/turaen-auth-shell"
+import { TuraenAuthPanel } from "@/components/auth/turaen-auth-panel"
 
 export const metadata: Metadata = {
-  title: "Login — togetlink",
-  description: "Access your TogetLink professional workspace.",
+  title: "Log in — Turaen",
+  description:
+    "Sign in to your Turaen account to unlock Overnight Cloud, frontier cloud models and cross-device sync. Local Ollama mode stays account-free.",
+  robots: { index: true, follow: true },
 }
 
+/**
+ * Log in — hosted Turaen auth page.
+ *
+ * Opened directly on the web, or externally by the Electron desktop app with
+ * `?desktop_auth=1`, in which case a successful sign-in returns to the app via
+ * the `turaen://auth-callback` deep link.
+ */
 export default function LoginPage() {
   return (
-    <AuthShell
-      title="Welcome back"
-      subtitle="Access your TogetLink professional workspace."
-      footer={
-        <>
-          Don&apos;t have an account?{" "}
-          <Link href="/register" className="font-semibold text-brand-blue hover:underline">
-            Create one
-          </Link>
-        </>
-      }
+    <TuraenAuthShell
+      eyebrow="Welcome back"
+      title="Log in to Turaen"
+      subtitle="Pick up your workspace, cloud runs and overnight handoffs where you left off."
     >
-      <LoginForm />
-    </AuthShell>
+      <TuraenAuthPanel initialMode="login" />
+    </TuraenAuthShell>
   )
 }

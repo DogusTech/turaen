@@ -651,24 +651,45 @@ export function IdeaAIInterfaceMac() {
   }, [isAuthenticated, plan.localEntitlement])
 
   /**
-   * Guest prompt gate. Guests (`guest` / unauthenticated) may send exactly ONE
-   * prompt per session. On the 2nd attempt this blocks execution and opens the
-   * Get Started gate. Authenticated and local-dev users are never limited.
+   * Just-in-time sign-in for cloud-dependent actions only.
    *
-   * Returns true when the caller should STOP (blocked) and false when the
-   * prompt may proceed.
+   * Local work — inspecting the workspace, running local Ollama tasks and
+   * previewing diffs — never requires an account. Only actions that genuinely
+   * need the cloud (Overnight Cloud handoff, frontier cloud models,
+   * cross-device sync, saving cloud history, paid billing) call this, and it
+   * opens the contextual Get Started gate with a reason that explains *why*.
+   *
+   * Returns true when the caller should STOP and wait for sign-in; false when
+   * the action may proceed (already signed in, or a local-dev entitlement is
+   * active so nothing is gated).
+   */
+  const requireCloudAuth = useCallback((reason: string): boolean => {
+    if (isAuthenticated || plan.localEntitlement || isLocalDevEntitlementActive()) return false
+    setAuthGateReason(reason)
+    return true
+  }, [isAuthenticated, plan.localEntitlement])
+
+  /**
+   * Guest prompt gate.
+   *
+   * Local-first onboarding means guests are NOT blocked from building: a guest
+   * session runs local prompts freely. The old "one prompt then a wall" limit is
+   * gone. We only track the count so the header pill can nudge a gentle,
+   * non-intrusive sign-in prompt; execution always proceeds.
+   *
+   * Always returns false (never blocks a prompt).
    */
   const guardGuestPrompt = useCallback((): boolean => {
     if (isAuthenticated || plan.localEntitlement) return false
-    if (guestPromptCount >= 1) {
-      setAuthGateReason("keep building — create a free account to continue")
-      return true
-    }
     setGuestPromptCount((count) => count + 1)
     return false
-  }, [isAuthenticated, plan.localEntitlement, guestPromptCount])
+  }, [isAuthenticated, plan.localEntitlement])
 
-  /** Dismisses the gate and lets the user continue as a guest for this session. */
+  /**
+   * Dismisses the gate and keeps the user in the local `Guest / Local Workspace`
+   * session for this browser session. Called both by the explicit
+   * "continue as guest" action and when a fresh visitor opens cloud-only UI.
+   */
   const continueAsGuest = useCallback(() => {
     setAuthGateReason(null)
     setGuestMode(true)
@@ -2269,13 +2290,21 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
     return () => unsubscribe()
   }, [])
 
-  // Restore the "continue as guest" decision for this session so a reload while
-  // signed out does not bounce a returning guest back to the gate. Cleared by a
-  // real sign-in above.
+  // Local-first onboarding: restore the "continue as guest" decision for this
+  // session, and default a brand-new visitor straight into a Guest / Local
+  // Workspace session so the workspace (not a login wall) is the first surface.
+  // Cleared by a real sign-in above. Local-dev runtimes are already ungated.
   useEffect(() => {
-    try {
-      if (window.sessionStorage.getItem(GUEST_MODE_KEY) === "1") setGuestMode(true)
-    } catch { /* storage unavailable */ }
+    let restored = false
+    try { restored = window.sessionStorage.getItem(GUEST_MODE_KEY) === "1" } catch { /* storage unavailable */ }
+    if (restored || isLocalDevEntitlementActive()) {
+      setGuestMode(true)
+      return
+    }
+    // Fresh visitor: enter guest mode automatically. Cloud-only actions still
+    // raise the contextual gate via `requireCloudAuth`.
+    setGuestMode(true)
+    try { window.sessionStorage.setItem(GUEST_MODE_KEY, "1") } catch { /* storage unavailable */ }
   }, [])
 
   // Desktop auth hand-off completion. When the web auth page hands control back
@@ -2819,7 +2848,11 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
     if (status === "submitted" || status === "streaming") return
     const content = contentOverride ?? localInput
     if (!content.trim() && pastedImages.length === 0 && attachedFiles.length === 0 && workspaceMentions.length === 0) return
-    // Guest gate: guests may send 1 prompt; the 2nd opens the Get Started gate.
+    // Local work never requires an account. Only a cloud-routed turn does — so a
+    // guest who still has a cloud provider selected is asked to sign in *here*,
+    // contextually, rather than at the door.
+    if (provider !== "Local (Ollama)" && provider !== "Offline" && requireCloudAuth("run frontier cloud models")) return
+    // Guest activity counter (never blocks execution; drives the soft nudge pill).
     if (guardGuestPrompt()) return
     // Free-plan monthly quota guard: once the quota units are exhausted, block the
     // turn and route the user to the upgrade flow (never a dead-end message).
@@ -3245,12 +3278,14 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
    */
   const showAuthGate = Boolean(authGateReason) && !authLoading && !isAuthenticated && !plan.localEntitlement
   /**
-   * True when the Get Started gate must be the PRIMARY surface: a signed-out
-   * visitor who has not chosen to continue as a guest and whose runtime has no
-   * local-dev entitlement. Rendered full-screen (not as an overlay over a
-   * flashed workspace) once hydration and auth resolution settle.
+   * The full-screen startup gate is deliberately disabled: local-first
+   * onboarding drops every visitor straight into an interactive
+   * `Guest / Local Workspace` session instead of a premature login wall.
+   * Sign-in is requested later, and only contextually — when the user triggers
+   * a cloud-dependent action (see `requireCloudAuth`). Kept as a named `false`
+   * so the render branch remains self-documenting and the intent is explicit.
    */
-  const showStartupGate = hasHydrated && !authLoading && !isAuthenticated && !guestMode && !plan.localEntitlement && !isLocalDevEntitlementActive()
+  const showStartupGate: boolean = false
   /** Pro Plan GPU usage percentage shown in the sidebar meter. */
   const gpuUsagePercentValue = plan.localEntitlement
     ? 100
@@ -3293,6 +3328,11 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
     const separator = value.indexOf("::")
     const nextProvider = value.slice(0, separator)
     const nextModel = value.slice(separator + 2)
+    // Just-in-time cloud gate: local Ollama stays frictionless, but frontier
+    // cloud models / BYOK / Cloud GPU need an account (they run in the cloud).
+    const isCloudChoice =
+      nextProvider !== "Local (Ollama)" && nextProvider !== "Offline"
+    if (isCloudChoice && requireCloudAuth("use frontier cloud models")) return
     if (requiresProForModel(nextProvider, nextModel, plan)) { requestUpgrade(nextProvider === "BYOK" ? "BYOK cloud providers are included with Turaen Pro." : "This model is a Pro model."); return }
     setProvider(nextProvider)
     setSelectedModel(nextModel)
@@ -3648,6 +3688,8 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
         onToggleInspector={() => setInspectorOpen((open) => !open)}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         isPro={isPro(plan)}
+        showSignInPill={!isAuthenticated && !plan.localEntitlement}
+        onSignIn={() => setAuthGateReason("sync your work, run cloud models and hand off overnight tasks")}
       />
 
       <div className="ideaai-workspace-frame relative flex min-h-0 flex-1">

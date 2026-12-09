@@ -42,9 +42,20 @@ function consumedQuotaUnits(messages: Array<{ role: string; model?: string; thin
   return Math.round(total * 10) / 10
 }
 
-/** Mirrors the interface's showStartupGate predicate. */
-function showStartupGate(input: { hasHydrated: boolean; authLoading: boolean; isAuthenticated: boolean; guestMode: boolean; localEntitlement: boolean; localDev: boolean }): boolean {
-  return input.hasHydrated && !input.authLoading && !input.isAuthenticated && !input.guestMode && !input.localEntitlement && !input.localDev
+/**
+ * Mirrors the interface's startup-wall predicate. Local-first onboarding means
+ * the full-screen login wall is disabled: no visitor state can force it.
+ */
+function showStartupGate(_input: { hasHydrated: boolean; authLoading: boolean; isAuthenticated: boolean; guestMode: boolean; localEntitlement: boolean; localDev: boolean }): boolean {
+  return false
+}
+
+/**
+ * Mirrors the interface's contextual cloud gate. Local work never trips it;
+ * only a cloud-dependent action on a signed-out (non-local-dev) workspace does.
+ */
+function showCloudGate(input: { reason: boolean; isAuthenticated: boolean; localEntitlement: boolean; localDev: boolean }): boolean {
+  return input.reason && !input.isAuthenticated && !input.localEntitlement && !input.localDev
 }
 
 console.log("\n=== (a) Quota / limit decrementing ===")
@@ -84,30 +95,21 @@ console.log("\n=== (a) Quota / limit decrementing ===")
   check("modelQuotaWeight finite for empty model", Number.isFinite(modelQuotaWeight("")))
 }
 
-console.log("\n=== (b) Get Started gate visibility ===")
+console.log("\n=== (b) Local-first onboarding & contextual cloud gate ===")
 {
+  // Local-first: the full-screen login wall NEVER shows, for any visitor state.
   const fresh = showStartupGate({ hasHydrated: true, authLoading: false, isAuthenticated: false, guestMode: false, localEntitlement: false, localDev: false })
-  check("fresh install (no user, no guest) SHOWS gate", fresh === true)
+  check("fresh install lands in the workspace (no login wall)", fresh === false)
+  const signedInStartup = showStartupGate({ hasHydrated: true, authLoading: false, isAuthenticated: true, guestMode: false, localEntitlement: false, localDev: false })
+  check("signed-in user has no startup wall", signedInStartup === false)
+  const loggedOutStartup = showStartupGate({ hasHydrated: true, authLoading: false, isAuthenticated: false, guestMode: false, localEntitlement: false, localDev: false })
+  check("post-logout has no startup wall (guests keep building locally)", loggedOutStartup === false)
 
-  const duringLoad = showStartupGate({ hasHydrated: true, authLoading: true, isAuthenticated: false, guestMode: false, localEntitlement: false, localDev: false })
-  check("during auth resolution gate is HIDDEN (no blank flash)", duringLoad === false)
-
-  const preHydration = showStartupGate({ hasHydrated: false, authLoading: false, isAuthenticated: false, guestMode: false, localEntitlement: false, localDev: false })
-  check("pre-hydration gate is HIDDEN", preHydration === false)
-
-  const signedIn = showStartupGate({ hasHydrated: true, authLoading: false, isAuthenticated: true, guestMode: false, localEntitlement: false, localDev: false })
-  check("signed-in user HIDES gate", signedIn === false)
-
-  const guest = showStartupGate({ hasHydrated: true, authLoading: false, isAuthenticated: false, guestMode: true, localEntitlement: false, localDev: false })
-  check("continue-as-guest HIDES gate", guest === false)
-
-  // After logout: the interface resets isAuthenticated=false and guestMode=false,
-  // so the gate must reappear.
-  const loggedOut = showStartupGate({ hasHydrated: true, authLoading: false, isAuthenticated: false, guestMode: false, localEntitlement: false, localDev: false })
-  check("post-logout SHOWS gate again", loggedOut === true)
-
-  const localDev = showStartupGate({ hasHydrated: true, authLoading: false, isAuthenticated: false, guestMode: false, localEntitlement: true, localDev: true })
-  check("local-dev entitlement HIDES gate", localDev === false)
+  // Contextual cloud gate: only fires on a cloud action for a signed-out user.
+  check("no reason => no cloud gate", showCloudGate({ reason: false, isAuthenticated: false, localEntitlement: false, localDev: false }) === false)
+  check("cloud action while signed out => cloud gate", showCloudGate({ reason: true, isAuthenticated: false, localEntitlement: false, localDev: false }) === true)
+  check("cloud action while signed in => no cloud gate", showCloudGate({ reason: true, isAuthenticated: true, localEntitlement: false, localDev: false }) === false)
+  check("cloud action with local-dev entitlement => no cloud gate", showCloudGate({ reason: true, isAuthenticated: false, localEntitlement: false, localDev: true }) === false)
 
   // isLocalDevEntitlementActive: production host is never local-dev.
   check("turaen.com is NOT local-dev", isLocalDevEntitlementActive("turaen.com") === false)

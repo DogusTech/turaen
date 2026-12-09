@@ -1,0 +1,9 @@
+file:///C:/Users/dogus/Downloads/togetlinkk/.ux-evidence/turaen-landing/cdp.mjs:154
+  if (r.exceptionDetails) throw new Error('eval error: ' + JSON.stringify(r.exceptionDetails.exception?.description || r.exceptionDetails));
+                                ^
+
+Error: eval error: "ReferenceError: W is not defined\n    at <anonymous>:15:22\n    at <anonymous>:16:4"
+    at evaluate (file:///C:/Users/dogus/Downloads/togetlinkk/.ux-evidence/turaen-landing/cdp.mjs:154:33)
+    at async file:///C:/Users/dogus/Downloads/togetlinkk/.ux-evidence/turaen-landing/diag2.mjs:13:11
+
+Node.js v24.16.0

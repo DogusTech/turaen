@@ -11,6 +11,14 @@ type Props = {
   onOpenCommandPalette?: () => void
   /** Whether the active account holds a Pro entitlement (renders the badge). */
   isPro?: boolean
+  /**
+   * True when the workspace is a signed-out Guest / Local session. Renders the
+   * quiet "Sign in for Cloud & Overnight Sync" pill so the visitor always knows
+   * they can sign in for cloud features without it ever blocking local work.
+   */
+  showSignInPill?: boolean
+  /** Opens the contextual sign-in gate when the pill is clicked. */
+  onSignIn?: () => void
 }
 
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
@@ -72,7 +80,7 @@ function WindowActionButtons() {
   )
 }
 
-export function DesktopTitlebar({ projectName, inspectorOpen, onToggleSidebar, onToggleInspector, onOpenCommandPalette, isPro = false }: Props) {
+export function DesktopTitlebar({ projectName, inspectorOpen, onToggleSidebar, onToggleInspector, onOpenCommandPalette, isPro = false, showSignInPill = false, onSignIn }: Props) {
   return <header className="desktop-titlebar flex h-[40px] shrink-0 items-center gap-2 border-b border-[var(--turaen-hairline)] bg-[var(--turaen-frame)] pl-2 pr-1 text-[12px] text-[var(--turaen-sidebar-ink-muted)]">
     <button type="button" onClick={onToggleSidebar} className="titlebar-control" aria-label="Toggle sidebar" title="Toggle sidebar"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="2.5" y="3" width="15" height="14" rx="3"/><path d="M7 3v14"/></svg></button>
     {/* Vertical hairline aligned with the sidebar toggle's right edge: the left
@@ -96,6 +104,23 @@ export function DesktopTitlebar({ projectName, inspectorOpen, onToggleSidebar, o
         <kbd className="turaen-kbd shrink-0">{IS_MAC ? "⌘ K" : "Ctrl K"}</kbd>
       </button>
     </div>
+    {/* Quiet, non-intrusive cloud sign-in pill: signed-out visitors are never
+        blocked locally, but always know they can unlock cloud + overnight sync. */}
+    {showSignInPill && (
+      <button
+        type="button"
+        onClick={onSignIn}
+        className="turaen-hover-pill mr-1 hidden h-7 shrink-0 items-center gap-1.5 rounded-full border border-[var(--turaen-hairline)] bg-[var(--turaen-surface)] px-3 text-[11.5px] font-medium text-[var(--turaen-ink-muted)] transition-colors sm:inline-flex"
+        aria-label="Sign in for Cloud and Overnight Sync"
+        title="Sign in for Cloud & Overnight Sync"
+      >
+        <svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path d="M6.5 7.5a3.5 3.5 0 1 1 7 0c0 1.6-.9 2.2-1.6 3.1-.6.8-.9 1.4-.9 2.4" strokeLinecap="round" />
+          <circle cx="10" cy="16" r="0.9" fill="currentColor" stroke="none" />
+        </svg>
+        Sign in for Cloud &amp; Overnight Sync
+      </button>
+    )}
     {/* Single vertical three-dot menu replaces the avatar, inspector grid, and window controls. */}
     <button type="button" onClick={onToggleInspector} className={`titlebar-control ${inspectorOpen ? "bg-[var(--turaen-hover)]" : ""}`} aria-label="Toggle inspector" title="Toggle inspector">
       <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true">

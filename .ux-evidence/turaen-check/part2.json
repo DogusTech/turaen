@@ -1,0 +1,40 @@
+[
+ {
+  "id": "thought-before",
+  "data": {
+   "headExists": true,
+   "bodyExists": true,
+   "bodyH": 82,
+   "bodyCS": {
+    "h": "82px",
+    "of": "visible",
+    "op": "1",
+    "d": "grid",
+    "maxH": "none",
+    "tr": "grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1)"
+   },
+   "headY": 435,
+   "expanded": "true",
+   "thoughtCls": "tl-thought",
+   "winH": 856
+  }
+ },
+ {
+  "id": "thought-after-click1",
+  "data": {
+   "bodyH": 0,
+   "thoughtCls": "tl-thought",
+   "expanded": "false",
+   "winH": 774
+  }
+ },
+ {
+  "id": "thought-after-click2",
+  "data": {
+   "bodyH": 82,
+   "thoughtCls": "tl-thought",
+   "expanded": "true",
+   "winH": 856
+  }
+ }
+]

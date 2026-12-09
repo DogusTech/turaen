@@ -1,0 +1,43 @@
+{
+ "scroll": 1077,
+ "composerViewportBox": {
+  "x": 396,
+  "y": 420,
+  "w": 872,
+  "h": 60
+ },
+ "shotPlainViewport": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\40-viewport-composer.png",
+ "viewportClip": {
+  "x": 375.7928771972656,
+  "y": 390.19830322265625,
+  "width": 912.1483154296875,
+  "height": 119.86822509765625,
+  "scale": 1
+ },
+ "shotViewportClip": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\41-viewport-composer-clip.png",
+ "windowViewportClip": {
+  "x": 162.99337768554688,
+  "y": 0.4375,
+  "width": 1114.01318359375,
+  "height": 861.6826171875,
+  "scale": 1
+ },
+ "shotWindowViewport": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\42-viewport-window.png",
+ "shotActivityViewport": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\43-viewport-activity.png",
+ "activityClip": {
+  "x": 420.1616516113281,
+  "y": 379.4224548339844,
+  "width": 848.4794921875,
+  "height": 141.71859741210938,
+  "scale": 1
+ },
+ "shotFlowViewport": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\44-viewport-flow.png",
+ "flowClip": {
+  "x": 134,
+  "y": 247.453125,
+  "width": 1172,
+  "height": 406,
+  "scale": 1
+ },
+ "shotTerminalViewport": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\45-viewport-terminal.png"
+}

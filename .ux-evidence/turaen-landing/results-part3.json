@@ -1,0 +1,223 @@
+{
+ "features": {
+  "sectionText": "FEATURES\nEverything a desktop engineer needs\n\nA single, quiet surface for the full engineering loop — inspect, plan, edit, run and verify — backed by visuals you can actually read.\n\nInspect\nPlan\nEdit\nTest\nVerify\nAutonomous agent loop\nInspect → Plan → Edit → Test → Verify\n\nTuraen runs a closed loop against your real repository — it reads code, drafts a plan, lands edits, runs your tests and verifies the result before it reports back.\n\nsrc/auth/session.ts+28-6\nif (req.cookies.session) Checked presence, not validity\nconst token = req.cookies.sessionRead the raw token first\nif (!token) return nullGuard on a missing token\nconst claims = await verifyJwt(token, SECRET)Verify signature + expiry\nretu",
+  "heads": [
+   "Everything a desktop engineer needs",
+   "Inspect → Plan → Edit → Test → Verify",
+   "Every change, line by line",
+   "Local open models, frontier cloud models",
+   "Built for Windows 11"
+  ],
+  "hasPipeline": true,
+  "hasDiff": true,
+  "hasModelSwitcher": true,
+  "hasStore": true,
+  "hasDeepLink": true,
+  "cards": [
+   {
+    "cls": "tl-bento tl-reveal is-visible",
+    "w": 1112,
+    "h": 4185,
+    "radius": "0px",
+    "border": "0px"
+   },
+   {
+    "cls": "tl-card tl-card--span3",
+    "w": 1112,
+    "h": 172,
+    "radius": "0px",
+    "border": "0px"
+   },
+   {
+    "cls": "tl-card__visual",
+    "w": 1112,
+    "h": 78,
+    "radius": "0px",
+    "border": "0px"
+   },
+   {
+    "cls": "tl-card__kicker",
+    "w": 174,
+    "h": 19,
+    "radius": "0px",
+    "border": "0px"
+   },
+   {
+    "cls": "tl-card__text",
+    "w": 1112,
+    "h": 48,
+    "radius": "0px",
+    "border": "0px"
+   },
+   {
+    "cls": "tl-card tl-card--span3",
+    "w": 1112,
+    "h": 1350,
+    "radius": "0px",
+    "border": "0px"
+   },
+   {
+    "cls": "tl-card__visual",
+    "w": 1112,
+    "h": 1280,
+    "radius": "0px",
+    "border": "0px"
+   },
+   {
+    "cls": "tl-card__kicker",
+    "w": 120,
+    "h": 19,
+    "radius": "0px",
+    "border": "0px"
+   },
+   {
+    "cls": "tl-card__text",
+    "w": 1112,
+    "h": 24,
+    "radius": "0px",
+    "border": "0px"
+   },
+   {
+    "cls": "tl-card tl-card--span3",
+    "w": 1112,
+    "h": 298,
+    "radius": "0px",
+    "border": "0px"
+   }
+  ],
+  "distinctWidths": [
+   1112,
+   174,
+   120,
+   156,
+   0,
+   149
+  ],
+  "shot": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-landing\\features.png"
+ },
+ "modelswitcher": {
+  "before": [
+   {
+    "t": "qwen2.5-coder:14bRuns on your machine · zero egres",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-modelhint"
+   },
+   {
+    "t": "qwen2.5-coder:14bLocal llama3.3:70bLocal turaen-so",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models"
+   },
+   {
+    "t": "qwen2.5-coder:14bLocal",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models__row"
+   },
+   {
+    "t": "qwen2.5-coder:14b",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models__name"
+   },
+   {
+    "t": "llama3.3:70bLocal",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models__row"
+   },
+   {
+    "t": "llama3.3:70b",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models__name"
+   },
+   {
+    "t": "turaen-sonnetCloud",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models__row"
+   },
+   {
+    "t": "turaen-sonnet",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models__name"
+   }
+  ],
+  "targetRow": {
+   "ok": true,
+   "x": 720,
+   "y": 450.0703125,
+   "txt": "qwen2.5-coder:14bLocal llama3.3:70bLocal turaen-sonnetCloud"
+  },
+  "after": [
+   {
+    "t": "qwen2.5-coder:14bRuns on your machine · zero egres",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-modelhint"
+   },
+   {
+    "t": "qwen2.5-coder:14bLocal llama3.3:70bLocal turaen-so",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models"
+   },
+   {
+    "t": "qwen2.5-coder:14bLocal",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models__row"
+   },
+   {
+    "t": "qwen2.5-coder:14b",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models__name"
+   },
+   {
+    "t": "llama3.3:70bLocal",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models__row"
+   },
+   {
+    "t": "llama3.3:70b",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models__name"
+   },
+   {
+    "t": "turaen-sonnetCloud",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models__row"
+   },
+   {
+    "t": "turaen-sonnet",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgb(61, 61, 61)",
+    "borderW": "0px",
+    "cls": "tl-models__name"
+   }
+  ],
+  "shot": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-landing\\modelswitcher.png"
+ }
+}

@@ -1,0 +1,212 @@
+{
+ "revealCheck": [
+  {
+   "cls": "tl-window tl-reveal",
+   "opacity": "1",
+   "transform": "matrix3d(0.99, 0, 0, 0, 0, 0.984577, 0.103483, 0, 0, -0.104528, 0.994522, 0, 0, 0, 0, 1)"
+  },
+  {
+   "cls": "tl-bento tl-reveal",
+   "opacity": "1",
+   "transform": "none"
+  },
+  {
+   "cls": "tl-playground tl-reveal",
+   "opacity": "1",
+   "transform": "none"
+  }
+ ],
+ "windowOpacity": {
+  "opacity": "1",
+  "transform": "matrix3d(0.99, 0, 0, 0, 0, 0.984577, 0.103483, 0, 0, -0.104528, 0.994522, 0, 0, 0, 0, 1)",
+  "cls": "tl-window tl-reveal"
+ },
+ "composer": {
+  "svg": {
+   "w": 13.06,
+   "h": 13.13,
+   "x": 915.23,
+   "y": 1521.05,
+   "bottom": 1534.18,
+   "right": 928.29
+  },
+  "input": {
+   "x": 899.61,
+   "y": 1509.77,
+   "w": 307.96,
+   "h": 35.71,
+   "bottom": 1545.48,
+   "right": 1207.57
+  },
+  "computed": {
+   "width": "12.5px",
+   "height": "12.5px"
+  },
+  "insideInput": true,
+  "displayText": "Ask Turaen to change, run or explain anything"
+ },
+ "svgSweep": {
+  "total": 71,
+  "oversize": [],
+  "top": [
+   {
+    "i": 70,
+    "w": 18,
+    "h": 18,
+    "cls": "",
+    "parentCls": "tl-footer__brand",
+    "viewBox": "0 0 512 512",
+    "computedW": "18px",
+    "computedH": "18px",
+    "opacity": "1",
+    "visibility": "visible"
+   },
+   {
+    "i": 10,
+    "w": 17.33,
+    "h": 16.48,
+    "cls": "",
+    "parentCls": "tl-side__brand",
+    "viewBox": "0 0 512 512",
+    "computedW": "17px",
+    "computedH": "17px",
+    "opacity": "1",
+    "visibility": "visible"
+   },
+   {
+    "i": 0,
+    "w": 16,
+    "h": 16,
+    "cls": "tl-brand__mark",
+    "parentCls": "tl-brand",
+    "viewBox": "0 0 512 512",
+    "computedW": "16px",
+    "computedH": "16px",
+    "opacity": "1",
+    "visibility": "visible"
+   },
+   {
+    "i": 31,
+    "w": 16,
+    "h": 16,
+    "cls": "tl-pipeline__arrow",
+    "parentCls": "",
+    "viewBox": "0 0 20 20",
+    "computedW": "16px",
+    "computedH": "16px",
+    "opacity": "1",
+    "visibility": "visible"
+   },
+   {
+    "i": 33,
+    "w": 16,
+    "h": 16,
+    "cls": "tl-pipeline__arrow",
+    "parentCls": "",
+    "viewBox": "0 0 20 20",
+    "computedW": "16px",
+    "computedH": "16px",
+    "opacity": "1",
+    "visibility": "visible"
+   },
+   {
+    "i": 35,
+    "w": 16,
+    "h": 16,
+    "cls": "tl-pipeline__arrow",
+    "parentCls": "",
+    "viewBox": "0 0 20 20",
+    "computedW": "16px",
+    "computedH": "16px",
+    "opacity": "1",
+    "visibility": "visible"
+   }
+  ]
+ },
+ "shotHero": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\30-hero-top.png",
+ "composerRow": {
+  "path": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\31-composer-row.png",
+  "clip": {
+   "x": 379.7928771972656,
+   "y": 0.1982421875,
+   "width": 904.1483154296875,
+   "height": 259.8682861328125,
+   "scale": 1
+  },
+  "scrollY": 1397,
+  "box": {
+   "docTop": 1497.1982421875,
+   "docLeft": 395.7928771972656,
+   "w": 872.1483154296875,
+   "h": 59.8682861328125
+  }
+ },
+ "windowTop": {
+  "path": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\32-window-top.png",
+  "clip": {
+   "x": 154.99337768554688,
+   "y": 0.4375,
+   "width": 1130.01318359375,
+   "height": 900,
+   "scale": 1
+  },
+  "scrollY": 676,
+  "box": {
+   "docTop": 696.4375,
+   "docLeft": 170.99337768554688,
+   "w": 1098.01318359375,
+   "h": 861.6826171875
+  }
+ },
+ "activity": {
+  "path": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\33-activity-badges.png",
+  "clip": {
+   "x": 444.1616516113281,
+   "y": 0.422454833984375,
+   "width": 800.4794921875,
+   "height": 171.71859741210938,
+   "scale": 1
+  },
+  "scrollY": 813,
+  "box": {
+   "docTop": 923.4224548339844,
+   "docLeft": 460.1616516113281,
+   "w": 768.4794921875,
+   "h": 21.718597412109375
+  }
+ },
+ "terminal": {
+  "path": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\34-terminal.png",
+  "clip": {
+   "x": 403.83184814453125,
+   "y": 0,
+   "width": 855.1415405273438,
+   "height": 449.59991455078125,
+   "scale": 1
+  },
+  "scrollY": 1117,
+  "box": {
+   "docTop": 1206.67919921875,
+   "docLeft": 419.83184814453125,
+   "w": 823.1415405273438,
+   "h": 269.59991455078125
+  }
+ },
+ "flow": {
+  "path": "C:\\Users\\dogus\\Downloads\\togetlinkk\\.ux-evidence\\turaen-verify\\35-flow-diagram.png",
+  "clip": {
+   "x": 148,
+   "y": 0.453125,
+   "width": 1144,
+   "height": 366,
+   "scale": 1
+  },
+  "scrollY": 2855,
+  "box": {
+   "docTop": 2985.453125,
+   "docLeft": 164,
+   "w": 1112,
+   "h": 106
+  }
+ }
+}

@@ -1,0 +1,579 @@
+/* ============================================================================
+   Turaen — hosted auth surfaces (/login, /register, /get-started)
+
+   A dark, minimal Linear-grade aesthetic: deep obsidian canvas, a single
+   crisp 1px hairline frame, one restrained ambient glow and zero template
+   clutter. Scoped to the `.turaen-auth` root so the studio landing page and
+   the web workspace are never affected.
+
+   Typography: 'Turaen Sans' (full 100-900 variable wght axis). Weight usage:
+   700 display titles, 600 primary actions, 500 pills/nav, 400 body copy.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Turaen Sans';
+  src:
+    url('/fonts/TuraenSans/Web-TT/TuraenSans.woff2') format('woff2'),
+    url('/fonts/TuraenSans/Web-TT/TuraenSans.woff') format('woff'),
+    url('/fonts/TuraenSans/OpenType-TT/TuraenSans.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-synthesis-weight: none;
+  font-display: swap;
+}
+
+.turaen-auth {
+  --ta-font: 'Turaen Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+
+  /* Obsidian surfaces (match the landing page tokens) */
+  --ta-canvas: #0a0a0a;
+  --ta-obsidian: #08090a;
+  --ta-surface: #101112;
+  --ta-surface-2: #141517;
+  --ta-elevated: #17181b;
+
+  /* Crisp hairlines */
+  --ta-hairline: rgba(255, 255, 255, 0.09);
+  --ta-hairline-soft: rgba(255, 255, 255, 0.06);
+  --ta-hairline-strong: rgba(255, 255, 255, 0.14);
+
+  /* Ink */
+  --ta-ink: #f7f8f8;
+  --ta-ink-strong: #ffffff;
+  --ta-muted: #8a8f98;
+  --ta-subtle: #62666d;
+  --ta-faint: #3d4147;
+
+  /* Accent — restrained cyan-on-obsidian signal colour */
+  --ta-accent: #6ea8fe;
+  --ta-accent-strong: #8bb9ff;
+  --ta-accent-soft: rgba(110, 168, 254, 0.12);
+  --ta-danger: #f87171;
+  --ta-ok: #4ade80;
+
+  /* Radii */
+  --ta-r-sm: 10px;
+  --ta-r-md: 14px;
+  --ta-r-lg: 18px;
+  --ta-r-xl: 24px;
+
+  /* Ambient light + depth */
+  --ta-glow: radial-gradient(60% 120% at 50% 0%, rgba(110, 168, 254, 0.16), transparent 68%);
+  --ta-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 40px 100px rgba(0, 0, 0, 0.65);
+
+  position: relative;
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px 40px;
+  font-family: var(--ta-font);
+  color: var(--ta-ink);
+  background-color: var(--ta-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-synthesis-weight: none;
+  color-scheme: dark;
+  overflow: hidden;
+}
+
+.turaen-auth *,
+.turaen-auth *::before,
+.turaen-auth *::after {
+  box-sizing: border-box;
+}
+
+/* Single ambient glow behind the card — the only decorative element. */
+.turaen-auth__glow {
+  position: absolute;
+  inset: 0;
+  background: var(--ta-glow);
+  pointer-events: none;
+}
+
+/* SVG guardrail: inline icons default to 1em and inherit currentColor so a
+   glyph can never balloon to the replaced-element default size. */
+.turaen-auth svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+  max-width: 100%;
+  max-height: 100%;
+  flex-shrink: 0;
+}
+
+.turaen-auth__stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 428px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+/* ---------------------------------------------------------------- Brand row */
+.ta-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ta-ink-strong);
+  text-decoration: none;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ta-brand__mark {
+  width: 24px;
+  height: 24px;
+  color: var(--ta-accent);
+}
+
+.ta-brand__word {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------- Card */
+.ta-card {
+  width: 100%;
+  border: 1px solid var(--ta-hairline);
+  border-radius: var(--ta-r-xl);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0.006)),
+    var(--ta-obsidian);
+  box-shadow: var(--ta-shadow);
+  padding: 32px 30px 30px;
+}
+
+.ta-card__head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+  align-items: center;
+}
+
+.ta-card__mark {
+  width: 40px;
+  height: 40px;
+  color: var(--ta-ink-strong);
+}
+
+.ta-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--ta-ink-strong);
+  text-wrap: balance;
+}
+
+.ta-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--ta-muted);
+  text-wrap: pretty;
+}
+
+.ta-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ta-accent-strong);
+}
+
+/* --------------------------------------------------------------- Buttons */
+.ta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: var(--ta-r-md);
+  border: 1px solid transparent;
+  font-family: var(--ta-font);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease,
+    color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.ta-btn:active {
+  transform: translateY(0.5px) scale(0.99);
+}
+
+.ta-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ta-btn__icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Primary: light-on-obsidian, identical to the landing page primary CTA. */
+.ta-btn--primary {
+  background: #f3f4f6;
+  color: #08090a;
+  border-color: #f3f4f6;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.ta-btn--primary:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+/* Ghost: quiet surface action (Log In / Google / Guest). */
+.ta-btn--ghost {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ta-ink);
+  border-color: var(--ta-hairline);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}
+
+.ta-btn--ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--ta-hairline-strong);
+  color: var(--ta-ink-strong);
+}
+
+/* Quiet link button for the guest escape hatch. */
+.ta-btn--quiet {
+  height: 40px;
+  background: transparent;
+  color: var(--ta-muted);
+  font-weight: 500;
+  border-color: transparent;
+}
+
+.ta-btn--quiet:hover:not(:disabled) {
+  color: var(--ta-ink-strong);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.ta-btn--sm {
+  height: 40px;
+  font-size: 13.5px;
+}
+
+/* Keyboard focus parity. */
+.turaen-auth a:focus-visible,
+.turaen-auth button:focus-visible,
+.turaen-auth input:focus-visible {
+  outline: 2px solid var(--ta-accent);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------ Choice list (3 paths) */
+.ta-paths {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.ta-path {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 14px 15px;
+  border-radius: var(--ta-r-md);
+  border: 1px solid var(--ta-hairline);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--ta-ink);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.ta-path:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--ta-hairline-strong);
+}
+
+.ta-path:active {
+  transform: translateY(0.5px) scale(0.995);
+}
+
+.ta-path--primary {
+  border-color: rgba(110, 168, 254, 0.32);
+  background: linear-gradient(180deg, rgba(110, 168, 254, 0.12), rgba(110, 168, 254, 0.04));
+}
+
+.ta-path--primary:hover {
+  border-color: rgba(110, 168, 254, 0.5);
+  background: linear-gradient(180deg, rgba(110, 168, 254, 0.18), rgba(110, 168, 254, 0.07));
+}
+
+.ta-path__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--ta-r-sm);
+  border: 1px solid var(--ta-hairline);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ta-ink-strong);
+}
+
+.ta-path__icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.ta-path__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ta-path__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ta-ink-strong);
+}
+
+.ta-path__desc {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--ta-muted);
+}
+
+.ta-path__chevron {
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  color: var(--ta-subtle);
+  flex-shrink: 0;
+}
+
+/* ----------------------------------------------------------------- Form */
+.ta-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.ta-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ta-field__label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ta-muted);
+}
+
+.ta-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 13px;
+  border-radius: var(--ta-r-sm);
+  border: 1px solid var(--ta-hairline);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--ta-ink-strong);
+  font-family: var(--ta-font);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.ta-input::placeholder {
+  color: var(--ta-faint);
+}
+
+.ta-input:focus {
+  border-color: rgba(110, 168, 254, 0.5);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.ta-error {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ta-danger);
+}
+
+.ta-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ta-subtle);
+}
+
+.ta-divider__line {
+  height: 1px;
+  flex: 1;
+  background: var(--ta-hairline);
+}
+
+.ta-inline-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.ta-link {
+  color: var(--ta-muted);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.ta-link:hover {
+  color: var(--ta-ink-strong);
+}
+
+.ta-link--accent {
+  color: var(--ta-accent-strong);
+  font-weight: 600;
+}
+
+.ta-link--accent:hover {
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------- Notices / states */
+.ta-notice {
+  border: 1px solid var(--ta-hairline);
+  border-radius: var(--ta-r-md);
+  background: rgba(255, 255, 255, 0.03);
+  padding: 16px;
+  text-align: center;
+}
+
+.ta-notice__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ta-ink-strong);
+}
+
+.ta-notice__text {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ta-muted);
+}
+
+.ta-notice--ok {
+  border-color: rgba(74, 222, 128, 0.35);
+  background: rgba(74, 222, 128, 0.08);
+}
+
+.ta-notice--ok .ta-notice__title {
+  color: var(--ta-ok);
+}
+
+/* Reassurance strip under the card — the "no account for local" promise. */
+.ta-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  text-align: center;
+}
+
+.ta-foot__promise {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--ta-hairline-soft);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ta-muted);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.ta-foot__promise svg {
+  width: 13px;
+  height: 13px;
+  color: var(--ta-accent);
+}
+
+.ta-foot__legal {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--ta-subtle);
+  max-width: 360px;
+}
+
+.ta-foot__legal a {
+  color: var(--ta-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ta-foot__legal a:hover {
+  color: var(--ta-ink-strong);
+}
+
+.ta-pagefoot {
+  margin-top: 30px;
+  font-size: 11.5px;
+  color: var(--ta-faint);
+}
+
+.ta-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: currentColor;
+  animation: ta-spin 700ms linear infinite;
+}
+
+@keyframes ta-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 480px) {
+  .ta-card {
+    padding: 26px 20px 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ta-btn,
+  .ta-path,
+  .ta-spinner {
+    transition: none;
+    animation: none;
+  }
+}

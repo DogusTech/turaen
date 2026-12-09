@@ -1,24 +1,33 @@
-# Agent Authentication for IdeaAI
+# Authentication for Turaen
 
-To interact with IdeaAI's protected APIs programmatically, AI agents must register and authenticate using OAuth 2.0 Client Credentials or OpenID Connect (OIDC).
+Turaen is local-first. **No account is required for local Ollama mode** — a guest
+can open the workspace, edit real files and run local models with zero login.
 
-## Registration
-Currently, agent registration is manual. Please email agents@togetlink.com to request an API key and OAuth Client Credentials.
+An account is only needed for the cloud-side features: Overnight Cloud handoff,
+frontier cloud models and cross-device sync.
 
-## Authentication
-Use the `client_credentials` grant type to obtain an access token:
+## Human sign-in flow (web)
+1. `/get-started` presents three paths: **Sign Up**, **Log In** and
+   **Continue as Guest — Local Mode**.
+2. **Sign Up** (`/register`) and **Log In** (`/login`) authenticate with Firebase
+   Auth (email/password or Google).
+3. On success the web session is established via a server-side session cookie and
+   the user is returned to the Turaen workspace.
 
-```bash
-POST https://ideaai.togetlink.com/oauth/token
-Content-Type: application/x-www-form-urlencoded
+## Desktop hand-off (Electron → browser → app)
+When the user starts sign-in from inside the Turaen desktop app, the app opens
+the hosted auth page in the system browser with `?desktop_auth=1`:
 
-grant_type=client_credentials&client_id=YOUR_CLIENT_ID&client_secret=YOUR_CLIENT_SECRET
+```text
+https://turaen.com/login?desktop_auth=1
+https://turaen.com/register?desktop_auth=1
 ```
 
-## Scopes Supported
-- `agent:read` - Read local repository context
-- `agent:execute` - Execute terminal commands natively
-- `repo:write` - Write files to the local file system
+After the web session is established, the browser returns the signed-in user to
+the app through the `turaen://auth-callback` deep link. No credentials are ever
+typed inside the app frame.
 
-## Endpoints
-See `/.well-known/openid-configuration` and `/.well-known/oauth-protected-resource` for discovery endpoints.
+## Agent / programmatic access
+Programmatic API access for agents is not publicly self-serve yet. To request an
+integration or an API key, contact us at agents@togetlink.com.
+
