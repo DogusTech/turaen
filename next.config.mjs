@@ -1,7 +1,20 @@
 /** @type {import('next').NextConfig} */
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const projectRoot = dirname(fileURLToPath(import.meta.url));
+
 const nextConfig = {
   reactStrictMode: false,
   devIndicators: false,
+  // Pin the workspace root so a stray lockfile in a parent directory can never
+  // make Next.js infer the wrong root (and warn) on build. Builds also respect
+  // NEXT_DIST_DIR so a `next build` can run alongside a live `next dev` without
+  // contending for the same `.next` directory.
+  turbopack: {
+    root: projectRoot,
+  },
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   typescript: {
     ignoreBuildErrors: false,
   },
