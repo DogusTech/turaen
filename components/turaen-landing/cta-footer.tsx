@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { FOOTER_LINKS, ROUTES } from "./data"
+import { COMPANY, FOOTER_LINKS, ROUTES } from "./data"
 import { ArrowRight, TuraenMark } from "./icons"
 import { StoreButton } from "./navbar"
 
@@ -28,10 +28,13 @@ export function SiteFooter() {
   return (
     <footer className="tl-footer">
       <div className="turaen-landing__wrap tl-footer__inner">
-        <span className="tl-footer__brand">
-          <TuraenMark />
-          Turaen
-        </span>
+        <div className="tl-footer__col">
+          <span className="tl-footer__brand">
+            <TuraenMark />
+            Turaen
+          </span>
+          <p className="tl-footer__addr">{COMPANY.address}</p>
+        </div>
 
         <nav className="tl-footer__links" aria-label="Footer">
           {FOOTER_LINKS.map((link) => (
@@ -41,7 +44,7 @@ export function SiteFooter() {
           ))}
         </nav>
 
-        <span className="tl-footer__meta">© 2026 Aeternexus, Inc. All rights reserved.</span>
+        <span className="tl-footer__meta">{COMPANY.copyright}</span>
       </div>
     </footer>
   )

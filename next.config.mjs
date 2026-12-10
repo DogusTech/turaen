@@ -25,10 +25,21 @@ const nextConfig = {
     // İsmi Vercel'in otomatik kurallarla ezemeyeceği bir kelimeye çevirdik
     const baseUrl = (process.env.TOGETLINK_BACKEND_URL || 'https://togetlink-ui-production.up.railway.app').replace(/\/$/, '');
 
-    // Firebase passes its OAuth/email handlers under `__/auth/*`. When the app
-    // is served from a custom domain (e.g. turaen.com) we proxy those paths to
-    // the managed `firebaseapp.com` handler so `signInWithPopup` and the email
-    // flows never fall back to `auth/permission-denied-on-the-service`.
+    // Firebase serves its OAuth/email handlers under `__/auth/*` and the SDK
+    // init scripts under `__/firebase/*`. When the app sets a custom
+    // `authDomain` (e.g. turaen.com) the browser loads those resources from the
+    // custom origin, so we transparently proxy BOTH trees to the managed
+    // `togetlink-7beaf.firebaseapp.com` handler. Without this, `signInWithPopup`
+    // (and the email flows) fall back to the raw
+    // `auth/permission-denied-on-the-service` error and the popup leaks the
+    // `.firebaseapp.com` host — proxying keeps the sign-in surface on turaen.com.
+    //
+    // IMPORTANT: the destination intentionally has NO query string. Next.js
+    // forwards the original query for these paths (apiKey, continueUrl, mode,
+    // oobCode, authType/signInViaRedirect, etc.), which Firebase's handler
+    // depends on — "The requested action is invalid." is the error you get when
+    // that state is dropped. Do NOT add a `?...` segment here; it would override
+    // the forwarded query and break OAuth.
     const firebaseProjectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'togetlink-7beaf';
     const firebaseAuthOrigin = `https://${firebaseProjectId}.firebaseapp.com`;
 

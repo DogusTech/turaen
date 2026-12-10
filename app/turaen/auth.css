@@ -72,11 +72,11 @@
 
   position: relative;
   display: flex;
-  min-height: 100vh;
+  min-height: 100dvh;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px 20px;
+  padding: clamp(12px, 2.4vw, 32px);
   font-family: var(--ta-font);
   color: var(--ta-ink);
   background-color: var(--ta-canvas);
@@ -84,7 +84,7 @@
   -moz-osx-font-smoothing: grayscale;
   font-synthesis-weight: none;
   color-scheme: dark;
-  overflow: hidden;
+  overflow-x: hidden;
 }
 
 /* ---- LIGHT MODE overrides (Reference Image 1 adapted to light) ---- */
@@ -142,6 +142,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   width: 100%;
+  min-height: min(680px, calc(100dvh - 100px));
   border: 1px solid var(--ta-card-border);
   border-radius: var(--ta-r-xl);
   background: var(--ta-card);
@@ -155,8 +156,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 560px;
-  padding: 22px;
+  min-height: 100%;
+  padding: 26px;
   background: var(--ta-showcase);
   color: #ffffff;
   overflow: hidden;
@@ -363,15 +364,17 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 428px;
+  max-width: 440px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 18px;
+  gap: 14px;
+  margin: auto 0;
 }
 
 .turaen-auth__stage--wide {
-  max-width: 940px;
+  max-width: 1180px;
+  width: 100%;
 }
 
 /* ------------------------------------------------------- Right form panel */
@@ -379,8 +382,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 18px;
-  padding: 44px 46px;
+  gap: 16px;
+  padding: 40px 44px;
   background: var(--ta-card);
 }
 
@@ -713,11 +716,16 @@
   overflow: hidden;
 }
 
+/* Wider stage for the two-column workspace mock so it never floats small. */
+.turaen-auth__stage--onboard {
+  max-width: 560px;
+}
+
 /* Top visual stage (~48% height) — animated miniature workspace preview. */
 .ta-onboard__stage {
   position: relative;
-  min-height: 300px;
-  padding: 26px;
+  min-height: 260px;
+  padding: 24px;
   background: linear-gradient(155deg, #4b3888 0%, #2a2050 55%, #1e1a29 100%);
   overflow: hidden;
 }
@@ -873,8 +881,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 34px 40px 36px;
+  gap: 12px;
+  padding: 28px 32px 30px;
   text-align: center;
 }
 
@@ -1037,15 +1045,179 @@
   to { transform: rotate(360deg); }
 }
 
+/* ======================================================================
+   Forgot password — 3-step, 6-digit email verification flow
+   ====================================================================== */
+.ta-fp {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Compact progress rail: Email → Verify code → New password. */
+.ta-fp__steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ta-fp__step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ta-fp__step:not(:last-child)::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  min-width: 10px;
+  margin-left: 2px;
+  background: var(--ta-hairline);
+}
+
+.ta-fp__step-dot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--ta-hairline);
+  background: var(--ta-panel-surface);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ta-ink-muted);
+}
+
+.ta-fp__step--active .ta-fp__step-dot {
+  border-color: var(--ta-primary);
+  background: var(--ta-primary);
+  color: var(--ta-primary-ink);
+}
+
+.ta-fp__step--done .ta-fp__step-dot {
+  border-color: var(--ta-primary);
+  color: var(--ta-primary);
+}
+
+.ta-fp__step-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ta-ink-muted);
+}
+
+.ta-fp__step--active .ta-fp__step-label,
+.ta-fp__step--done .ta-fp__step-label {
+  color: var(--ta-ink);
+}
+
+.ta-fp__hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ta-ink-secondary);
+  text-wrap: pretty;
+}
+
+.ta-fp__hint strong {
+  color: var(--ta-ink);
+  font-weight: 600;
+}
+
+.ta-fp__info {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ta-ink-muted);
+}
+
+/* Six evenly spaced, fixed-width digits. */
+.ta-otp {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.ta-otp__cell {
+  width: 100%;
+  height: 52px;
+  padding: 0;
+  text-align: center;
+  border-radius: var(--ta-r-sm);
+  border: 1px solid var(--ta-input-border);
+  background: var(--ta-input-bg);
+  color: var(--ta-input-text);
+  font-family: var(--ta-font);
+  font-size: 20px;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ta-otp__cell:focus {
+  border-color: var(--ta-focus-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ta-focus-ring) 28%, transparent);
+}
+
+.ta-fp__actions {
+  margin-top: 2px;
+}
+
+.ta-fp__foot {
+  margin: 2px 0 0;
+  text-align: center;
+}
+
+.ta-fp-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.ta-fp-done__cta {
+  width: auto;
+  padding: 0 22px;
+}
+
+
 /* ------------------------------------------------------------ Responsive */
-@media (max-width: 860px) {
-  .ta-split {
-    grid-template-columns: 1fr;
+@media (max-width: 900px) {
+  /* Collapse into a single tight column: no floating box, no dead space. */
+  .turaen-auth {
+    justify-content: flex-start;
+    padding: 0;
   }
 
+  .turaen-auth__stage,
+  .turaen-auth__stage--wide {
+    max-width: 100%;
+    gap: 0;
+    margin: 0;
+  }
+
+  .ta-split {
+    grid-template-columns: 1fr;
+    min-height: 100dvh;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* Compact brand bar at the top of the single-column layout. */
   .ta-showcase {
-    min-height: 240px;
-    padding: 18px;
+    min-height: 0;
+    padding: 16px;
+    gap: 14px;
   }
 
   .ta-showcase__slides {
@@ -1053,25 +1225,60 @@
   }
 
   .ta-showcase__headline {
-    font-size: 22px;
+    font-size: 20px;
+  }
+
+  .ta-showcase__caption {
+    margin-top: 4px;
+    font-size: 12.5px;
   }
 
   .ta-showcase__frame {
     display: none;
   }
 
+  .ta-showcase__bars {
+    display: none;
+  }
+
   .ta-formpanel {
-    padding: 32px 24px;
+    gap: 14px;
+    padding: 20px 16px 28px;
+  }
+
+  .ta-formpanel__title {
+    font-size: 23px;
+  }
+
+  .ta-pagefoot {
+    margin: 12px 0 20px;
+  }
+
+  /* Onboarding card collapses edge-to-edge too. */
+  .ta-onboard {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .ta-onboard__stage {
+    min-height: 220px;
+    padding: 20px 16px;
+  }
+
+  .tl-mock__grid {
+    grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 480px) {
   .ta-formpanel {
-    padding: 28px 20px;
+    gap: 12px;
+    padding: 18px 16px 24px;
   }
 
   .ta-onboard__body {
-    padding: 28px 20px 30px;
+    padding: 24px 16px 26px;
   }
 
   .ta-onboard__cta-row {
@@ -1080,6 +1287,19 @@
 
   .ta-row2 {
     grid-template-columns: 1fr;
+  }
+
+  .ta-otp {
+    gap: 6px;
+  }
+
+  .ta-otp__cell {
+    height: 46px;
+    font-size: 18px;
+  }
+
+  .ta-fp__step-label {
+    display: none;
   }
 }
 

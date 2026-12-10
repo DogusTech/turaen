@@ -1,60 +1,187 @@
+import type { Metadata } from "next"
 import Link from "next/link"
-import { Mail, ArrowLeft, MessageCircle, ShieldCheck, BookOpen } from "lucide-react"
+import { SupportRequestForm } from "./support-request-form"
+import "./support.css"
 
-export const metadata = {
-  title: "Support — IdeaAI",
-  description: "Get help with IdeaAI authentication, local execution, and the autonomous workspace.",
+export const metadata: Metadata = {
+  title: "Support — Turaen",
+  description:
+    "Get help with Turaen accounts, sign-in and OAuth, local Ollama models, overnight cloud continuity and billing. Contact support@turaen.com or send us a message.",
+  robots: { index: true, follow: true },
 }
 
-const topics = [
+const SUPPORT_EMAIL = "support@turaen.com"
+
+const CHANNELS = [
   {
-    icon: ShieldCheck,
-    title: "Sign-in and verification",
-    text: "Troubleshoot password sign-in, Google and GitHub authentication, or email verification codes.",
+    label: "Email us",
+    value: SUPPORT_EMAIL,
+    href: `mailto:${SUPPORT_EMAIL}`,
+    detail: "We reply to every request, usually within one business day.",
   },
   {
-    icon: BookOpen,
-    title: "Using the workspace",
-    text: "Learn how IdeaAI handles local files, terminal commands, projects, and activity history.",
+    label: "Response time",
+    value: "1 business day",
+    href: null,
+    detail: "Pro and Enterprise accounts are prioritised.",
   },
   {
-    icon: MessageCircle,
-    title: "Night Shift",
-    text: "Get help with local engine settings and autonomous engineering workflow configuration.",
+    label: "Status",
+    value: "turaen.com/status",
+    href: "https://turaen.com/status",
+    detail: "Live incidents for the web app and cloud control plane.",
   },
-]
+] as const
+
+const SECTIONS = [
+  {
+    id: "account",
+    title: "Account & Login",
+    body: "Sign in with email or Google and GitHub OAuth, reset a forgotten password, or create a new account.",
+    links: [
+      { label: "Log in", href: "/login" },
+      { label: "Create an account", href: "/register" },
+      { label: "Reset your password", href: "/forgot-password" },
+    ],
+  },
+  {
+    id: "local",
+    title: "Local Ollama Models",
+    body: "Run private, zero-egress sessions against a locally installed Ollama model — qwen2.5-coder, llama3.3 and more.",
+    links: [
+      { label: "Download the app", href: "https://apps.microsoft.com/store/detail/9P9SFWQGBSK7" },
+      { label: "Ollama setup", href: "https://ollama.com/download" },
+    ],
+  },
+  {
+    id: "cloud",
+    title: "Cloud Continuity",
+    body: "Hand eligible long-running work to the cloud control plane so branches and pull requests are ready by morning.",
+    links: [
+      { label: "Launch web workspace", href: "/mac-test" },
+      { label: "Documentation", href: "/docs" },
+    ],
+  },
+  {
+    id: "billing",
+    title: "General & Billing",
+    body: "Plan questions, invoices, receipts, redemption codes and everything else about your subscription.",
+    links: [
+      { label: "Pricing", href: "/pricing" },
+      { label: "Redeem a code", href: "/redeem" },
+    ],
+  },
+] as const
+
+const COMPANY_ADDRESS =
+  "Aeternexus, Inc., 131 Continental Dr, Suite 305, Newark, DE, United States, 19713"
+
+/** Arrow glyph used on links (inline SVG, no icon dependency). */
+function Arrow() {
+  return (
+    <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" />
+    </svg>
+  )
+}
+
 
 export default function SupportPage() {
   return (
-    <main className="min-h-screen bg-white px-6 py-12 text-zinc-900">
-      <div className="mx-auto max-w-3xl">
-        <Link href="/login" className="inline-flex items-center gap-2 text-sm text-zinc-500 hover:text-zinc-900">
-          <ArrowLeft size={16} /> Back to sign in
-        </Link>
-        <div className="mt-16 max-w-2xl">
-          <p className="text-sm font-medium uppercase tracking-[0.18em] text-blue-600">IdeaAI Support</p>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight">How can we help?</h1>
-          <p className="mt-4 text-lg leading-8 text-zinc-500">
-            Find guidance for your account, authentication, and autonomous engineering workspace.
+    <main className="tsupport">
+      <div className="tsupport__wrap">
+        <header className="tsupport__head">
+          <Link className="tsupport__brand" href="/" aria-label="Turaen home">
+            <svg viewBox="0 0 512 512" width="20" height="20" fill="none" aria-hidden="true">
+              <path d="M112 348C138 282 163 168 256 168s118 114 144 180" stroke="currentColor" strokeWidth="76" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Turaen
+          </Link>
+          <p className="tsupport__eyebrow">Support</p>
+          <h1 className="tsupport__title">How can we help?</h1>
+          <p className="tsupport__lead">
+            Guidance for your account, authentication, local models and cloud continuity. Reach the team directly at{" "}
+            <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
           </p>
-        </div>
-        <div className="mt-12 grid gap-4 sm:grid-cols-3">
-          {topics.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="rounded-2xl border border-zinc-200 p-5">
-              <Icon size={20} className="text-blue-600" />
-              <h2 className="mt-5 font-medium">{title}</h2>
-              <p className="mt-2 text-sm leading-6 text-zinc-500">{text}</p>
+        </header>
+
+        <section className="tsupport__channels" aria-label="Support channels">
+          {CHANNELS.map((c) => (
+            <div key={c.label} className="tsupport__channel">
+              <span className="tsupport__channel-label">{c.label}</span>
+              {c.href ? (
+                <a className="tsupport__channel-value" href={c.href}>{c.value}</a>
+              ) : (
+                <span className="tsupport__channel-value">{c.value}</span>
+              )}
+              <span className="tsupport__channel-detail">{c.detail}</span>
             </div>
           ))}
-        </div>
-        <div className="mt-10 rounded-2xl bg-zinc-50 p-6">
-          <h2 className="text-lg font-medium">Still need help?</h2>
-          <p className="mt-2 text-sm leading-6 text-zinc-500">Send our team a message and include the email address associated with your IdeaAI account.</p>
-          <a href="mailto:support@togetlink.com" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-800">
-            <Mail size={16} /> Contact Support
-          </a>
-        </div>
+        </section>
+
+        <section className="tsupport__quick" aria-label="Quick help">
+          <h2 className="tsupport__section-title">Quick help</h2>
+          <div className="tsupport__grid">
+            {SECTIONS.map((s) => (
+              <article key={s.id} id={s.id} className="tsupport__card">
+                <h3 className="tsupport__card-title">{s.title}</h3>
+                <p className="tsupport__card-body">{s.body}</p>
+                <ul className="tsupport__card-links">
+                  {s.links.map((l) => {
+                    const external = l.href.startsWith("http")
+                    return (
+                      <li key={l.href}>
+                        {external ? (
+                          <a href={l.href} target="_blank" rel="noopener noreferrer">
+                            {l.label} <Arrow />
+                          </a>
+                        ) : (
+                          <Link href={l.href}>
+                            {l.label} <Arrow />
+                          </Link>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="tsupport__contact" id="contact" aria-label="Contact support">
+          <div className="tsupport__contact-grid">
+            <div className="tsupport__contact-copy">
+              <h2 className="tsupport__section-title">Still need help?</h2>
+              <p className="tsupport__card-body">
+                Send our team a message and include the email address associated with your Turaen account.
+                We read every request.
+              </p>
+              <dl className="tsupport__meta">
+                <div>
+                  <dt>Email</dt>
+                  <dd><a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></dd>
+                </div>
+                <div>
+                  <dt>Address</dt>
+                  <dd>{COMPANY_ADDRESS}</dd>
+                </div>
+              </dl>
+            </div>
+            <SupportRequestForm />
+          </div>
+        </section>
+
+        <footer className="tsupport__foot">
+          <p>© 2026 Aeternexus, Inc. All rights reserved.</p>
+          <nav aria-label="Legal">
+            <Link href="/support">Support</Link>
+            <Link href="/privacy-policy">Privacy Policy</Link>
+            <Link href="/terms-of-service">Terms of Service</Link>
+          </nav>
+        </footer>
       </div>
     </main>
   )
 }
+

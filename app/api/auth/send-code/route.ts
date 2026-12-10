@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
-import { Resend } from 'resend';
 import { SignJWT } from 'jose';
 import { cookies } from 'next/headers';
+import { getResendClient, resolveFromEmail } from '@/lib/email/mailer';
 
 export const runtime = 'nodejs';
 
-const resend = new Resend(process.env.RESEND_API_KEY || 're_mock_key');
 const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret-for-otp';
 
 export async function POST(req: Request) {
@@ -88,23 +87,22 @@ export async function POST(req: Request) {
     const response = NextResponse.json({ success: true, message: 'OTP sent successfully' });
 
     // Send email via Resend
-    if (process.env.RESEND_API_KEY && !process.env.RESEND_API_KEY.includes('re_mock_key')) {
-      const resendResult = await resend.emails.send({
-        from: process.env.RESEND_FROM_EMAIL || 'IdeaAI Security <noreply@togetlink.com>',
-        to: email,
-        subject: 'Your IdeaAI verification code',
-        html: `
-          <div style="font-family: 'Turaen Sans'; max-width: 400px; margin: 0 auto;">
-            <h2>Verify your IdeaAI account</h2>
-            <p>Your verification code is:</p>
-            <h1 style="font-size: 32px; letter-spacing: 4px; padding: 12px; background: #f4f4f5; border-radius: 8px; text-align: center;">
-              ${code}
-            </h1>
-            <p style="color: #666; font-size: 14px;">This code will expire in 10 minutes.</p>
-          </div>
-        `
+    const resend = getResendClient();
+    if (resend) {
+      const { verificationEmail } = await import('@/lib/email/verification-email');
+      const { subject, html, text } = verificationEmail({
+        code,
+        title: 'Email Verification',
+        preheader: 'Use this 6-digit code to verify your email address.',
       });
-      
+      const resendResult = await resend.emails.send({
+        from: resolveFromEmail(),
+        to: email,
+        subject,
+        html,
+        text,
+      });
+
       if (resendResult.error) {
         console.error('Resend Error:', resendResult.error);
         return NextResponse.json({ error: resendResult.error.message || 'Email sending failed' }, { status: 400 });

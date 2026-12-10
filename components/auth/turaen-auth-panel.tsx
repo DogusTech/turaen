@@ -1,19 +1,27 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   createUserWithEmailAndPassword,
+  getRedirectResult,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   updateProfile,
   type User,
 } from "firebase/auth"
 import { auth } from "@/lib/firebase"
-import { buildSocialProvider, describeAuthError, type SocialProviderId } from "@/lib/auth-providers"
+import {
+  buildSocialProvider,
+  describeAuthError,
+  preferRedirectSignIn,
+  type SocialProviderId,
+} from "@/lib/auth-providers"
 import { createSession } from "@/lib/api/auth"
 import { fetchApi } from "@/lib/api/client"
+import { isRunningInDesktopApp } from "@/lib/external-browser"
 import { DesktopAuthRedirect, resolvePostAuthDestination } from "./desktop-auth-redirect"
 import {
   EyeGlyph,
@@ -78,16 +86,62 @@ export function TuraenAuthPanel({
   const handleSocial = async (provider: SocialProviderId) => {
     setBusy(provider); setError("")
     try {
+      // On desktop browsers the popup keeps the surrounding auth page intact and
+      // completes in place. Where popups are unreliable (in-app webviews, iOS
+      // Safari) we fall back to a full-page redirect and finish on return.
+      if (preferRedirectSignIn() && !isRunningInDesktopApp()) {
+        await signInWithRedirect(auth, buildSocialProvider(provider))
+        return
+      }
       const result = await signInWithPopup(auth, buildSocialProvider(provider))
       const idToken = await result.user.getIdToken()
       await createSession(idToken).catch((err) => console.warn("session exchange failed", err))
       await complete(result.user)
     } catch (err) {
+      const code = (err as { code?: string } | null)?.code ?? ""
+      // A blocked or unusable popup is recoverable via a redirect.
+      if (
+        code === "auth/popup-blocked" ||
+        code === "auth/operation-not-supported-in-this-environment" ||
+        code === "auth/cancelled-popup-request"
+      ) {
+        try {
+          await signInWithRedirect(auth, buildSocialProvider(provider))
+          return
+        } catch (redirectErr) {
+          console.error(`${provider} redirect sign-in failed:`, redirectErr)
+          setError(describeAuthError(redirectErr))
+          setBusy(null)
+          return
+        }
+      }
       console.error(`${provider} sign-in failed:`, err)
       setError(describeAuthError(err))
       setBusy(null)
     }
   }
+
+  // Complete a social redirect sign-in when the browser returns to this page.
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      try {
+        const result = await getRedirectResult(auth)
+        if (!result || !active) return
+        const idToken = await result.user.getIdToken()
+        await createSession(idToken).catch((err) => console.warn("session exchange failed", err))
+        await complete(result.user)
+      } catch (err) {
+        console.error("social redirect sign-in failed:", err)
+        if (active) setError(describeAuthError(err))
+      }
+    })()
+    return () => {
+      active = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
 
   const handleEmail = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -209,7 +263,7 @@ export function TuraenAuthPanel({
         ) : (
           <div className="ta-actions-between">
             <span />
-            <Link className="ta-textlink" href="/get-started">
+            <Link className="ta-textlink" href="/forgot-password">
               Forgot password?
             </Link>
           </div>

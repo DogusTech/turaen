@@ -17,6 +17,16 @@ export const ROUTES = {
   support: "/support",
   docs: "/docs",
   security: "/security",
+  privacyPolicy: "/privacy-policy",
+  terms: "/terms-of-service",
+} as const
+
+/** Official corporate identity — single source of truth for legal/enrichment. */
+export const COMPANY = {
+  legalName: "Aeternexus, Inc.",
+  address: "131 Continental Dr, Suite 305, Newark, DE, United States, 19713",
+  supportEmail: "support@turaen.com",
+  copyright: "© 2026 Aeternexus, Inc. All rights reserved.",
 } as const
 
 export const NAV_LINKS = [
@@ -471,6 +481,8 @@ export const FOOTER_LINKS = [
   { label: "Sign In", href: ROUTES.signIn },
   { label: "Create Account", href: ROUTES.register },
   { label: "Support", href: ROUTES.support },
+  { label: "Privacy Policy", href: ROUTES.privacyPolicy },
+  { label: "Terms of Service", href: ROUTES.terms },
 ] as const
 
 /**

@@ -43,6 +43,24 @@ export function buildSocialProvider(id: SocialProviderId): AuthProvider {
   return id === "github" ? buildGithubProvider() : buildGoogleProvider()
 }
 
+/**
+ * Whether the current browser is one where `signInWithPopup` is unreliable and
+ * `signInWithRedirect` should be preferred: in-app webviews (Facebook, Instagram,
+ * some Electron shells), iOS Safari with third-party storage blocked, and any
+ * environment that cannot open a popup window.
+ *
+ * `signInWithPopup` stays the default on desktop browsers where it gives the
+ * smoothest experience and never loses the surrounding page state.
+ */
+export function preferRedirectSignIn(): boolean {
+  if (typeof window === "undefined" || typeof navigator === "undefined") return false
+  const ua = navigator.userAgent || ""
+  const inAppWebview = /FBAN|FBAV|Instagram|Line\/|Twitter|Electron|; wv\)/i.test(ua)
+  const iosSafari =
+    /iP(hone|ad|od)/.test(ua) && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua)
+  return inAppWebview || iosSafari
+}
+
 /* ----------------------------------------------------------------- errors */
 
 /**
@@ -97,6 +115,17 @@ export function describeAuthError(error: unknown): string {
     case "auth/network-request-failed":
       return "Network error while contacting Firebase. Check your connection and try again."
     default:
+      // Firebase surfaces "The requested action is invalid." for a stale or
+      // mismatched OAuth request — most often a misconfigured `authDomain` or an
+      // origin missing from Authorized domains. Map it to actionable guidance.
+      if (/requested action is invalid/i.test(rawMessage)) {
+        return (
+          "Google / GitHub sign-in could not complete because this domain isn’t " +
+          "authorised. Add the site origin (for example turaen.com) under Firebase → " +
+          "Authentication → Settings → Authorized domains, confirm " +
+          "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN is <project>.firebaseapp.com, and retry."
+        )
+      }
       return rawMessage || "Something went wrong. Please try again."
   }
 }
