@@ -36,7 +36,6 @@ export function GetStartedClient({ defaultRedirect = "/mac-test" }: { defaultRed
 
   return (
     <div className="turaen-auth turaen-auth--onboard">
-      <span className="turaen-auth__glow" aria-hidden="true" />
       <div className="turaen-auth__stage turaen-auth__stage--onboard">
         <TuraenOnboardingCard
           onSignUp={intercept("signup")}

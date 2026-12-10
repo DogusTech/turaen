@@ -1,42 +1,55 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { type ReactNode } from "react"
 import Link from "next/link"
 import { TuraenMark, ArrowRight } from "./ta-icons"
+import { TuraenMascot } from "./turaen-mascot"
 import "@/app/turaen/auth.css"
 
 /**
- * The cycling brand showcase shown on the left of the split auth card
- * (Reference Image 1). Three slides auto-cycle every 5.5s and can be selected
- * with the indicator bars at the bottom.
+ * High-signal Turaen capability list shown on the left indigo/violet panel —
+ * a crisp check-icon list in the spirit of GitHub's "What's included".
  */
-const SLIDES = [
+const HIGHLIGHTS = [
   {
-    headline: "Local-First AI Engineering",
-    caption: "Edit real files and run real terminal commands on your own machine.",
+    title: "Local-First Ollama Execution",
+    caption: "Run coding agents offline on your own hardware.",
   },
   {
-    headline: "Zero Code Egress",
-    caption: "Local Ollama execution keeps your source code on your device.",
+    title: "Zero Code Egress",
+    caption: "Source files never leave your machine in Local Mode.",
   },
   {
-    headline: "Overnight Cloud Continuity",
-    caption: "Hand eligible long-running work to the cloud while you sleep.",
+    title: "Autonomous Multi-File Edits",
+    caption: "Plan, refactor, and verify across entire repos.",
+  },
+  {
+    title: "Overnight Cloud Continuity",
+    caption: "Hand off heavy long-running tasks while you sleep.",
   },
 ] as const
 
+/**
+ * CheckGlyph — the small inline check used by the feature-highlight list. Kept
+ * local to the shell so it is not exported into the shared icon kit, and drawn
+ * on a soft translucent chip so it reads on the twilight panel.
+ */
+function CheckChip() {
+  return (
+    <span className="ta-showcase__check" aria-hidden="true">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+      </svg>
+    </span>
+  )
+}
+
+/**
+ * AuthShowcase — the left brand panel of the split auth layout: the Turaen
+ * header bar, the concise feature-highlight list, the animated 3D robot mascot
+ * as the focal point, and a subtle in-panel legal footer.
+ */
 export function AuthShowcase() {
-  const [index, setIndex] = useState(0)
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setIndex((i) => (i + 1) % SLIDES.length)
-    }, 5500)
-    return () => window.clearInterval(timer)
-  }, [])
-
-  const slide = SLIDES[index]
-
   return (
     <div className="ta-showcase">
       <span className="ta-showcase__wave" aria-hidden="true" />
@@ -53,40 +66,32 @@ export function AuthShowcase() {
         </Link>
       </div>
 
-      <div className="ta-showcase__frame" aria-hidden="true">
-        <span className="ta-showcase__frame-title">agent / reasoning</span>
-        <span className="ta-showcase__line ta-showcase__line--w80" />
-        <span className="ta-showcase__line ta-showcase__line--w60" />
-        <span className="ta-showcase__line ta-showcase__line--w40" />
-      </div>
+      <ul className="ta-showcase__features">
+        {HIGHLIGHTS.map((item) => (
+          <li key={item.title} className="ta-showcase__feature">
+            <CheckChip />
+            <span className="ta-showcase__feature-text">
+              <strong>{item.title}</strong>
+              <em>{item.caption}</em>
+            </span>
+          </li>
+        ))}
+      </ul>
 
-      <div className="ta-showcase__bottom">
-        <div className="ta-showcase__slides">
-          <h2 key={index} className="ta-showcase__headline">{slide.headline}</h2>
-          <p key={`c-${index}`} className="ta-showcase__caption">{slide.caption}</p>
-        </div>
-        <div className="ta-showcase__bars" role="tablist" aria-label="Brand highlights">
-          {SLIDES.map((s, i) => (
-            <button
-              key={s.headline}
-              type="button"
-              role="tab"
-              aria-selected={i === index}
-              aria-label={s.headline}
-              className={`ta-showcase__bar${i === index ? " ta-showcase__bar--active" : ""}`}
-              onClick={() => setIndex(i)}
-            />
-          ))}
-        </div>
-      </div>
+      <TuraenMascot />
+
+      <p className="ta-showcase__foot">© 2026 Aeternexus, Inc. · turaen.com</p>
     </div>
   )
 }
 
 /**
- * SplitCardShell — the Reference Image 1 split layout used by `/login` and
- * `/register`: the twilight showcase panel on the left, the form panel on the
- * right. Theming is fully adaptive (see app/turaen/auth.css).
+ * SplitCardShell — the full-bleed edge-to-edge split layout used by `/login`,
+ * `/register` and `/forgot-password`: the twilight brand panel on the left, the
+ * form panel on the right. The layout fills the viewport with zero outer
+ * padding, background frame, or rounded outer corners (matching GitHub's
+ * 50/50 full-bleed sign-in), and collapses to a single column on mobile.
+ * Theming is fully adaptive (see app/turaen/auth.css).
  */
 export function SplitCardShell({
   title,
@@ -102,12 +107,11 @@ export function SplitCardShell({
   children: ReactNode
 }) {
   return (
-    <div className="turaen-auth">
-      <span className="turaen-auth__glow" aria-hidden="true" />
-      <div className="turaen-auth__stage turaen-auth__stage--wide">
-        <div className="ta-split">
-          <AuthShowcase />
-          <div className="ta-formpanel">
+    <div className="turaen-auth turaen-auth--split">
+      <div className="ta-split">
+        <AuthShowcase />
+        <div className="ta-formpanel">
+          <div className="ta-formpanel__inner">
             <div className="ta-formpanel__head">
               <h1 className="ta-formpanel__title">{title}</h1>
               <p className="ta-formpanel__switch">
@@ -118,7 +122,6 @@ export function SplitCardShell({
             {children}
           </div>
         </div>
-        <p className="ta-pagefoot">Aeternexus, Inc. · turaen.com</p>
       </div>
     </div>
   )

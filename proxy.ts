@@ -3,6 +3,24 @@ import type { NextRequest } from 'next/server'
 
 export function proxy(request: NextRequest) {
   const url = request.nextUrl
+
+  // Firebase Auth reserved trees MUST pass through untouched, before ANY
+  // host-based rewrite runs.
+  //
+  // When the app uses a custom `authDomain` (e.g. turaen.com) the browser loads
+  // the OAuth / email / iframe handler from `/<origin>/__/auth/*` and the SDK
+  // init scripts from `/<origin>/__/firebase/*`. Those trees are NOT part of the
+  // turaen.com app routes — `next.config.mjs` proxies them straight to
+  // `https://<project>.firebaseapp.com`. If the host-based rewrite below were
+  // allowed to run first, `/__/auth/handler` would be rewritten to
+  // `/ai-landing-page/__/auth/handler` and the OAuth popup would receive
+  // Turaen's own 404 page. Bypassing here (with the full query string —
+  // apiKey, mode, continueUrl, oobCode, …) is the root-cause fix for the OAuth
+  // popup 404.
+  if (url.pathname.startsWith('/__/auth') || url.pathname.startsWith('/__/firebase')) {
+    return NextResponse.next()
+  }
+
   const rawHost = request.headers.get('host') || ''
   const hostname = rawHost.split(':')[0].toLowerCase()
   const port = rawHost.includes(':') ? `:${rawHost.split(':')[1]}` : ''
@@ -158,7 +176,11 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
+  // Exclude the Firebase reserved trees (`/__/auth*`, `/__/firebase*`) from the
+  // proxy entirely so they are forwarded to `next.config.mjs`'s rewrites with
+  // the original query string (apiKey, mode, continueUrl, …) intact. `api` and
+  // the Next.js static routes are excluded as before.
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+    '/((?!api|__/auth|__/firebase|_next/static|_next/image|favicon.ico).*)',
   ],
 }

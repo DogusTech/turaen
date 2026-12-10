@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -63,6 +63,57 @@ export function TuraenAuthPanel({
   const [done, setDone] = useState(false)
   const [desktopCallbackUrl, setDesktopCallbackUrl] = useState<string | null>(null)
 
+  // While an OAuth popup is pending we keep a short safety net so the button can
+  // NEVER be stuck in a permanent loading state: a 20s hard timeout plus a
+  // `window` focus listener that resets the spinner 1.5s after the user returns
+  // to the tab (a cancelled/closed popup that the browser never reported).
+  const popupCleanupRef = useRef<(() => void) | null>(null)
+  const providerRef = useRef<SocialProviderId | null>(null)
+
+  const clearOAuthWatchdog = () => {
+    popupCleanupRef.current?.()
+    popupCleanupRef.current = null
+  }
+
+  /** Resets an OAuth button back to idle without forcing a page refresh. */
+  const resetOAuth = () => {
+    clearOAuthWatchdog()
+    providerRef.current = null
+    setBusy(null)
+  }
+
+  /**
+   * Arms the popup watchdog. When `window` regains focus (the popup closed) we
+   * wait 1.5s for Firebase's own rejection to land; if nothing has resolved by
+   * then the spinner resets silently. A 20s ceiling covers the case where the
+   * browser swallows the popup-close event entirely.
+   */
+  const armOAuthWatchdog = (provider: SocialProviderId) => {
+    clearOAuthWatchdog()
+    providerRef.current = provider
+
+    let focusTimer: number | undefined
+    const onFocus = () => {
+      if (providerRef.current !== provider) return
+      if (focusTimer) return
+      focusTimer = window.setTimeout(() => {
+        if (providerRef.current === provider) resetOAuth()
+      }, 1500)
+    }
+    const hardTimeout = window.setTimeout(() => {
+      if (providerRef.current === provider) resetOAuth()
+    }, 20000)
+
+    window.addEventListener("focus", onFocus)
+    popupCleanupRef.current = () => {
+      window.removeEventListener("focus", onFocus)
+      if (focusTimer) window.clearTimeout(focusTimer)
+      window.clearTimeout(hardTimeout)
+    }
+  }
+
+  useEffect(() => () => clearOAuthWatchdog(), [])
+
   const isSignup = mode === "signup"
 
   /** Routes a signed-in user back to the desktop app (or the web workspace). */
@@ -93,17 +144,34 @@ export function TuraenAuthPanel({
         await signInWithRedirect(auth, buildSocialProvider(provider))
         return
       }
+      // Arm the safety net before opening the popup so a swallowed close event
+      // can never leave the button spinning forever.
+      armOAuthWatchdog(provider)
       const result = await signInWithPopup(auth, buildSocialProvider(provider))
+      clearOAuthWatchdog()
+      providerRef.current = null
       const idToken = await result.user.getIdToken()
       await createSession(idToken).catch((err) => console.warn("session exchange failed", err))
       await complete(result.user)
     } catch (err) {
+      // The popup interaction is over — stop the watchdog immediately so nothing
+      // resets the button after we have already handled this rejection.
+      clearOAuthWatchdog()
+      providerRef.current = null
+
       const code = (err as { code?: string } | null)?.code ?? ""
+
+      // A user simply closing/cancelling the popup is not an error worth a red
+      // banner — reset silently back to idle.
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        setBusy(null)
+        return
+      }
+
       // A blocked or unusable popup is recoverable via a redirect.
       if (
         code === "auth/popup-blocked" ||
-        code === "auth/operation-not-supported-in-this-environment" ||
-        code === "auth/cancelled-popup-request"
+        code === "auth/operation-not-supported-in-this-environment"
       ) {
         try {
           await signInWithRedirect(auth, buildSocialProvider(provider))
