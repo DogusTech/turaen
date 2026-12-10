@@ -19,7 +19,7 @@ export default function HelpPage() {
           <h3 className="text-xl font-semibold text-foreground">Still need help?</h3>
           <p className="mt-2 text-muted-foreground">Our support team is here to assist you.</p>
           <a
-            href="mailto:support@togetlink.com"
+            href="mailto:support@turaen.com"
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-blue px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-blue/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
           >
             <Mail className="size-4" />

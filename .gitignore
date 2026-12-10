@@ -87,3 +87,4 @@ scripts/_*.txt
 scripts/_*_tmp.py
 
 .ideaai/
+_legacy-projects/.ideaai/

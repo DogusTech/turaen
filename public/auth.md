@@ -29,5 +29,5 @@ typed inside the app frame.
 
 ## Agent / programmatic access
 Programmatic API access for agents is not publicly self-serve yet. To request an
-integration or an API key, contact us at agents@togetlink.com.
+integration or an API key, contact us at agents@turaen.com.
 

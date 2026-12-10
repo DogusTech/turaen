@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import React from 'react';
 
 export default function PitchDeck() {
@@ -47,7 +47,7 @@ export default function PitchDeck() {
 
           <div className="relative z-10 flex justify-between items-end border-t border-white/20 pt-6">
             <div className="text-sm font-mono text-white/50">Pitch Deck Presentation</div>
-            <div className="text-sm font-mono text-white/50">ideaai.togetlink.com</div>
+            <div className="text-sm font-mono text-white/50">turaen.com</div>
           </div>
         </section>
 
@@ -157,15 +157,15 @@ export default function PitchDeck() {
               </div>
               <ul className="space-y-6">
                 <li className="flex items-start gap-4">
-                  <span className="text-green-400 font-mono mt-1">✓</span>
+                  <span className="text-green-400 font-mono mt-1">âœ“</span>
                   <span className="text-white/90 text-lg">Strict deterministic prompting overnight</span>
                 </li>
                 <li className="flex items-start gap-4">
-                  <span className="text-green-400 font-mono mt-1">✓</span>
+                  <span className="text-green-400 font-mono mt-1">âœ“</span>
                   <span className="text-white/90 text-lg">Drastically reduced hallucination rates</span>
                 </li>
                 <li className="flex items-start gap-4">
-                  <span className="text-green-400 font-mono mt-1">✓</span>
+                  <span className="text-green-400 font-mono mt-1">âœ“</span>
                   <span className="text-white/90 text-lg">Wake up to a full architectural report</span>
                 </li>
               </ul>

@@ -37,6 +37,7 @@
   ],
   "exclude": [
     "node_modules",
+    "_legacy-projects",
     ".next/dev/types/**/*.ts",
     "app/ai-landing-page.tsx",
     "app/ai-landing-page/firebaseConfig.ts",

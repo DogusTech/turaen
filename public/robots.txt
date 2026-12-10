@@ -22,14 +22,10 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
-# News pages are public and included in the news sitemap.
-Allow: /news/
-
 # Content Signals for AI (RFC Draft)
 # ai-train=no : Do not use our site content to train foundational AI models.
 # search=yes : You can index us for AI search results (like AI Overviews/Perplexity).
-# ai-input=yes : You can read our site to answer user questions about IdeaAI.
+# ai-input=yes : You can read our site to answer user questions about Turaen.
 Content-Signal: ai-train=no, search=yes, ai-input=yes
 
-Sitemap: https://ideaai.togetlink.com/sitemap.xml
-Sitemap: https://news.togetlink.com/news/sitemap.xml
+Sitemap: https://turaen.com/sitemap.xml

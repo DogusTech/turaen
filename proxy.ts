@@ -23,18 +23,10 @@ export function proxy(request: NextRequest) {
     hostname === 'ideaai.localhost' ||
     hostname === 'ai.localhost'
 
-  const isNewsSubdomain = hostname === 'news.togetlink.com' || hostname === 'news.localhost'
-  const isAdsSubdomain = hostname === 'ads.togetlink.com' || hostname === 'ads.localhost'
-  const isOutrankSubdomain = hostname === 'outrank.togetlink.com' || hostname === 'outrank.localhost'
   const isMainDomain =
     hostname === 'www.togetlink.com' ||
     hostname === 'togetlink.com' ||
-    (hostname === 'localhost' &&
-      !isTuraenDomain &&
-      !isLegacyAiSubdomain &&
-      !isNewsSubdomain &&
-      !isAdsSubdomain &&
-      !isOutrankSubdomain)
+    (hostname === 'localhost' && !isTuraenDomain && !isLegacyAiSubdomain)
 
   const isAiPath = url.pathname === '/ai' || url.pathname.startsWith('/ai/')
   const isAiLandingPath = url.pathname === '/ai-landing-page' || url.pathname.startsWith('/ai-landing-page/')
@@ -58,33 +50,9 @@ export function proxy(request: NextRequest) {
     return response
   }
 
-  // Explicitly handle sitemap.xml for subdomains before ignoring files with extensions
-  if (url.pathname === '/sitemap.xml') {
-    if (isNewsSubdomain) {
-      return NextResponse.rewrite(new URL('/news/sitemap.xml', request.url))
-    }
-    if (isOutrankSubdomain) {
-      return NextResponse.rewrite(new URL('/outrank/sitemap.xml', request.url))
-    }
-    if (isAdsSubdomain) {
-      return NextResponse.rewrite(new URL('/ads/sitemap.xml', request.url))
-    }
-  }
-
   // Exclude public files and API routes from checks/rewrites
   if (!url.pathname.includes('.') && !url.pathname.startsWith('/api')) {
-    // 1. News Subdomain Routing (news.togetlink.com)
-    if (isNewsSubdomain) {
-      if (url.pathname === '/') {
-        return NextResponse.rewrite(new URL('/news', request.url))
-      }
-      if (!url.pathname.startsWith('/news')) {
-        return NextResponse.rewrite(new URL(`/news${url.pathname}`, request.url))
-      }
-      return NextResponse.next()
-    }
-
-    // 2. Redirect main domain /ai and /ai-landing-page to turaen.com (301 Permanent)
+    // 1. Redirect main domain /ai and /ai-landing-page to turaen.com (301 Permanent)
     if (isMainDomain && hostname !== 'localhost') {
       if (isAiPath) {
         const newPath = url.pathname.replace('/ai', '/app')
@@ -160,17 +128,29 @@ export function proxy(request: NextRequest) {
         return NextResponse.rewrite(new URL(url.pathname, request.url))
       }
 
+      // Hosted Turaen auth + onboarding + support pages render directly from the
+      // root `app/` routes (app/login, app/register, app/get-started,
+      // app/forgot-password, app/support). They must NOT fall through to the
+      // legacy `/ai-landing-page/*` rewrite below, which has no
+      // forgot-password/support mirror and would therefore 404.
+      if (
+        url.pathname === '/login' ||
+        url.pathname.startsWith('/login/') ||
+        url.pathname === '/register' ||
+        url.pathname.startsWith('/register/') ||
+        url.pathname === '/get-started' ||
+        url.pathname.startsWith('/get-started/') ||
+        url.pathname === '/forgot-password' ||
+        url.pathname.startsWith('/forgot-password/') ||
+        url.pathname === '/support' ||
+        url.pathname.startsWith('/support/')
+      ) {
+        return NextResponse.rewrite(new URL(url.pathname, request.url))
+      }
+
       // Rewrite everything else (/, /login, /register, etc.) to /ai-landing-page/*
       const landingRewrite = `/ai-landing-page${url.pathname === '/' ? '' : url.pathname}`
       return NextResponse.rewrite(new URL(landingRewrite, request.url))
-    }
-
-    if (isAdsSubdomain) {
-      return NextResponse.rewrite(new URL(`/ads${url.pathname === '/' ? '' : url.pathname}`, request.url))
-    }
-
-    if (isOutrankSubdomain) {
-      return NextResponse.rewrite(new URL(`/outrank${url.pathname === '/' ? '' : url.pathname}`, request.url))
     }
   }
 

@@ -3,7 +3,7 @@ import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { CreateCompanyForm } from "@/components/company/create-company-form"
 
 export const metadata: Metadata = {
-  title: "Create Company Account — TogetLink",
+  title: "Create Company Account — Turaen",
   description: "Upgrade to a company account to manage your team.",
 }
 

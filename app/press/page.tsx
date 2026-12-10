@@ -27,7 +27,7 @@ const PRESS_CARDS = [
     title: "Media inquiries",
     description:
       "For interviews, quotes, or company details, contact our press team.",
-    email: "press@togetlink.com",
+    email: "press@turaen.com",
   },
   {
     icon: UserRound,

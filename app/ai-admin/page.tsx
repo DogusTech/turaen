@@ -124,7 +124,7 @@ export default function AiAdminPage() {
 
   return (
     <div style={{ padding: "40px", fontFamily: "'Turaen Sans'", maxWidth: "900px", margin: "0 auto", color: "#1E293B" }}>
-      <h1 style={{ fontSize: "2rem", marginBottom: "10px" }}>IdeaAI Autonomous Console</h1>
+      <h1 style={{ fontSize: "2rem", marginBottom: "10px" }}>Turaen Autonomous Console</h1>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
         <p style={{ color: "#64748B", margin: 0 }}>
           Status: <strong style={{ color: loading ? "#3B82F6" : "#10B981" }}>{status}</strong>

@@ -13,20 +13,20 @@ const CONTACT_CARDS = [
   {
     icon: Mail,
     title: "General inquiries",
-    description: "Questions about TogetLink or your account.",
-    email: "hello@togetlink.com",
+    description: "Questions about Turaen or your account.",
+    email: "hello@turaen.com",
   },
   {
     icon: Newspaper,
     title: "Press",
     description: "Media requests and company information.",
-    email: "press@togetlink.com",
+    email: "press@turaen.com",
   },
   {
     icon: Handshake,
     title: "Partnerships",
     description: "Hubs, communities, and collaboration ideas.",
-    email: "partnerships@togetlink.com",
+    email: "partnerships@turaen.com",
   },
 ]
 

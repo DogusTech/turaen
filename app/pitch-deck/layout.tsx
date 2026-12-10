@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+﻿import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'IdeaAI | Pitch Deck',
@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'IdeaAI | The Autonomous Local Mentor',
     description: 'Zero-state, local desktop AI agent that mentors developers on architecture before executing changes autonomously.',
-    url: 'https://ideaai.togetlink.com/pitch-deck',
+    url: 'https://turaen.com/pitch-deck',
     siteName: 'IdeaAI',
     locale: 'en_US',
     type: 'website',

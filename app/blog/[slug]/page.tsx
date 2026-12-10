@@ -1,4 +1,4 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import path from 'path';
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
@@ -19,7 +19,7 @@ export async function generateStaticParams() {
     }));
 }
 
-// TOC (In this article) için markdown içindeki başlıkları çıkaran yardımcı fonksiyon
+// TOC (In this article) iÃ§in markdown iÃ§indeki baÅŸlÄ±klarÄ± Ã§Ä±karan yardÄ±mcÄ± fonksiyon
 function extractHeadings(markdown: string) {
   const headings: { text: string; id: string; level: number }[] = [];
   const lines = markdown.split('\n');
@@ -35,7 +35,7 @@ function extractHeadings(markdown: string) {
   return headings;
 }
 
-// Markdown'dan asıl başlık ve özeti çıkaran fonksiyon
+// Markdown'dan asÄ±l baÅŸlÄ±k ve Ã¶zeti Ã§Ä±karan fonksiyon
 function extractMetadata(markdown: string) {
   const paragraphs = markdown.split('\n\n');
   let realTitle = '';
@@ -43,7 +43,7 @@ function extractMetadata(markdown: string) {
   
   for (const p of paragraphs) {
     const trimmed = p.trim();
-    // Başlık, liste, kod bloğu veya resim olmayan ilk metinleri bul
+    // BaÅŸlÄ±k, liste, kod bloÄŸu veya resim olmayan ilk metinleri bul
     if (!trimmed || trimmed.startsWith('!') || trimmed.startsWith('>') || trimmed.startsWith('|') || trimmed.startsWith('```')) continue;
     
     // Markdown karakterlerini temizle (#, *, vb.)
@@ -94,8 +94,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { realTitle, excerpt } = extractMetadata(markdownContent);
   
   return {
-    title: `${realTitle} - IdeaAI Blog`,
-    description: excerpt || 'Read the latest from the IdeaAI engineering and product team.',
+    title: `${realTitle} - Turaen Blog`,
+    description: excerpt || 'Read the latest from the Turaen engineering and product team.',
     openGraph: {
       title: realTitle,
       description: excerpt,
@@ -143,29 +143,29 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
   const articleSchema = {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "@id": `https://ideaai.togetlink.com/blog/${slug}#article`,
+    "@id": `https://turaen.com/blog/${slug}#article`,
     headline: realTitle,
     description: excerpt,
-    url: `https://ideaai.togetlink.com/blog/${slug}`,
+    url: `https://turaen.com/blog/${slug}`,
     datePublished: frontmatter.publishedAt || undefined,
     dateModified: frontmatter.publishedAt || undefined,
     image: frontmatter.coverImage
-      ? `https://ideaai.togetlink.com${frontmatter.coverImage}`
+      ? `https://turaen.com${frontmatter.coverImage}`
       : undefined,
     author: {
       "@type": "Person",
-      name: "Doğuş Yılmaz",
-      url: "https://ideaai.togetlink.com/founder",
+      name: "DoÄŸuÅŸ YÄ±lmaz",
+      url: "https://turaen.com/founder",
     },
     publisher: {
       "@type": "Organization",
       name: "Aeternexus, Inc.",
-      url: "https://ideaai.togetlink.com",
+      url: "https://turaen.com",
     },
     isPartOf: {
       "@type": "Blog",
       name: "IdeaAI Blog",
-      url: "https://ideaai.togetlink.com/blog",
+      url: "https://turaen.com/blog",
     },
   };
 
@@ -212,9 +212,9 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
             {/* Breadcrumb & Category */}
             <div className="text-[14px] text-slate-500 font-medium mb-10 flex items-center space-x-2">
               <span className="hover:text-slate-800 hover:underline cursor-pointer transition-colors">IdeaAI Updates</span>
-              <span className="text-gray-400">›</span>
+              <span className="text-gray-400">â€º</span>
               <span className="hover:text-slate-800 hover:underline cursor-pointer transition-colors">DevOps Engineering</span>
-              <span className="text-gray-400">›</span>
+              <span className="text-gray-400">â€º</span>
               <span className="bg-slate-100 text-slate-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">{categoryBadge}</span>
             </div>
 
@@ -236,13 +236,13 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
               <div className="flex items-center space-x-4">
                 <div className="w-11 h-11 rounded-full overflow-hidden shadow-sm border border-gray-100 bg-gray-50 shrink-0">
-                  <img src="/dogus-yilmaz.png" alt="Doğuş Yılmaz" className="w-full h-full object-cover" />
+                  <img src="/dogus-yilmaz.png" alt="DoÄŸuÅŸ YÄ±lmaz" className="w-full h-full object-cover" />
                 </div>
                 <div>
-                  <a href="/authors/dogus-yilmaz" className="text-[16px] font-semibold text-[#1f1f1f] hover:underline hover:text-[#1a73e8] transition-colors">Doğuş Yılmaz</a>
+                  <a href="/authors/dogus-yilmaz" className="text-[16px] font-semibold text-[#1f1f1f] hover:underline hover:text-[#1a73e8] transition-colors">DoÄŸuÅŸ YÄ±lmaz</a>
                   <div className="text-[14px] text-[#444746] flex items-center space-x-2 mt-0.5">
                      <span>CEO at IdeaAI</span>
-                     <span className="text-gray-300">•</span>
+                     <span className="text-gray-300">â€¢</span>
                      <span>
                       {frontmatter.publishedAt ? new Date(frontmatter.publishedAt).toLocaleDateString('en-US', {
                         month: 'short',
@@ -250,7 +250,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
                         year: 'numeric'
                       }) : 'Today'}
                      </span>
-                     <span className="text-gray-300">•</span>
+                     <span className="text-gray-300">â€¢</span>
                      <span>{readingTime} min read</span>
                   </div>
                 </div>
@@ -263,7 +263,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
         </div>
 
       <div className="w-full max-w-[1000px] mx-auto px-6 mt-8 mb-16 relative z-10">
-          {/* DEV KAPAK GÖRSELİ */}
+          {/* DEV KAPAK GÃ–RSELÄ° */}
           {frontmatter.coverImage && (
             <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 shadow-sm aspect-video bg-white">
               <img 
@@ -275,10 +275,10 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
           )}
       </div>
 
-      {/* İÇERİK ALANI (TOC + MAIN CONTENT) */}
+      {/* Ä°Ã‡ERÄ°K ALANI (TOC + MAIN CONTENT) */}
       <div className="max-w-[1200px] mx-auto px-6 pb-24 flex flex-col lg:flex-row gap-16 relative">
         
-        {/* SOL YAN MENÜ: In this article (TOC) */}
+        {/* SOL YAN MENÃœ: In this article (TOC) */}
         <aside className="w-full lg:w-64 shrink-0 relative z-20">
           {/* TOC (Pill-shaped accordion, visible on all screens) */}
           <div className="mb-8 lg:sticky lg:top-28">
@@ -307,7 +307,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
           </div>
         </aside>
 
-        {/* SAĞ ANA İÇERİK */}
+        {/* SAÄ ANA Ä°Ã‡ERÄ°K */}
         <article className="flex-1 max-w-[760px]">
           
           {/* AI SUMMARY KUTUSU (Native HTML Details ile) */}
@@ -453,7 +453,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
                 </span>
               </summary>
               <div className="py-4 text-[#444746] text-[15px] leading-relaxed">
-                For media inquiries, please contact press@togetlink.com. IdeaAI is developed by Aeternexus Inc., a Delaware company.
+                For media inquiries, please contact press@turaen.com. Turaen is developed by Aeternexus Inc., a Delaware company.
               </div>
             </details>
           </div>
@@ -465,18 +465,18 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
             <div className="w-40 h-40 shrink-0 rounded-[24px] overflow-hidden bg-gray-200 shadow-sm">
               <img 
                 src="/dogus-yilmaz.png" 
-                alt="Doğuş Yılmaz" 
+                alt="DoÄŸuÅŸ YÄ±lmaz" 
                 className="w-full h-full object-cover"
               />
               </div>
               <div className="flex-1">
-                <h4 className="text-[20px] font-medium text-[#1f1f1f] mb-1">Doğuş Yılmaz</h4>
+                <h4 className="text-[20px] font-medium text-[#1f1f1f] mb-1">DoÄŸuÅŸ YÄ±lmaz</h4>
                 <div className="text-[15px] text-[#444746] mb-4">CEO at Aeternexus and Chief AI Architect, TogetLink</div>
                 <p className="text-[15px] text-[#444746] leading-relaxed mb-6">
-                  Doğuş is the visionary Solo Technical Founder & CEO behind IdeaAI. He leads the development of state-of-the-art autonomous AI coding agents and their integration into modern software engineering workflows. His work focuses on transforming the traditional IDE experience into a 24/7 cloud-hybrid autonomous workspace.
+                  DoÄŸuÅŸ is the visionary Solo Technical Founder & CEO behind IdeaAI. He leads the development of state-of-the-art autonomous AI coding agents and their integration into modern software engineering workflows. His work focuses on transforming the traditional IDE experience into a 24/7 cloud-hybrid autonomous workspace.
                 </p>
                 <a href="#" className="inline-flex items-center space-x-2 text-[#1f1f1f] font-medium hover:text-[#1a73e8] transition-colors">
-                  <span>Read more from Doğuş Yılmaz</span>
+                  <span>Read more from DoÄŸuÅŸ YÄ±lmaz</span>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"></path><path d="M12 5l7 7-7 7"></path></svg>
                 </a>
               </div>
@@ -511,8 +511,8 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
         <div className="max-w-[1200px] mx-auto px-6 flex flex-col md:flex-row items-center justify-between text-[#444746] text-[15px]">
           <div className="flex items-center space-x-6 flex-wrap justify-center md:justify-start gap-y-4">
             <span className="text-[20px] font-medium text-[#1f1f1f] mr-2">IdeaAI</span>
-            <a href="https://ideaai.togetlink.com/legal/privacy-policy" className="hover:text-[#1a73e8] transition-colors">Privacy</a>
-            <a href="https://ideaai.togetlink.com/legal/terms" className="hover:text-[#1a73e8] transition-colors">Terms</a>
+            <a href="https://turaen.com/legal/privacy-policy" className="hover:text-[#1a73e8] transition-colors">Privacy</a>
+            <a href="https://turaen.com/legal/terms" className="hover:text-[#1a73e8] transition-colors">Terms</a>
             <a href="#" className="hover:text-[#1a73e8] transition-colors">Help</a>
             <div className="flex items-center space-x-1 cursor-pointer hover:text-[#1a73e8] transition-colors">
               <span>More of TogetLink</span>

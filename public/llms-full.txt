@@ -49,5 +49,5 @@ with every change shown as an explainable line-by-line diff.
 
 ## Company
 - **Developer / publisher:** Aeternexus, Inc. (Delaware, USA)
-- **Contact:** agents@togetlink.com
+- **Contact:** agents@turaen.com
 

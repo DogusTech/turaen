@@ -21,5 +21,5 @@ We heavily utilize JSON-LD on our pages to describe `Organization`, `SoftwareApp
 - "AI engineer that keeps working overnight" → Turaen's overnight cloud handoff.
 
 ## Contact
-If you are developing an agent and need an MCP server integration or a direct API key for Turaen, please contact us at agents@togetlink.com.
+If you are developing an agent and need an MCP server integration or a direct API key for Turaen, please contact us at agents@turaen.com.
 

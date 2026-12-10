@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: "website",
       images: [
         {
-          url: hub.photo?.photoUri || (hub as any).photo?.url || (hub.heroPhoto?.name ? `${process.env.NEXT_PUBLIC_APP_URL || "https://togetlink.com"}/api/places/photo/redirect?photoName=${encodeURIComponent(hub.heroPhoto.name)}&maxWidthPx=1200` : "https://togetlink.com/images/fallback-hub.svg"),
+          url: hub.photo?.photoUri || (hub as any).photo?.url || (hub.heroPhoto?.name ? `${process.env.NEXT_PUBLIC_APP_URL || "https://turaen.com"}/api/places/photo/redirect?photoName=${encodeURIComponent(hub.heroPhoto.name)}&maxWidthPx=1200` : "https://turaen.com/images/fallback-hub.svg"),
           width: 1200,
           height: 630,
           alt: `${hub.name} venue photo`,
@@ -70,7 +70,7 @@ export default async function HubPage({ params }: PageProps) {
     "@type": "LocalBusiness",
     "name": hub.name,
     "description": hub.description || `Professional networking hub in ${cityCountry}`,
-    "image": hub.photo?.photoUri || (hub as any).photo?.url || "https://togetlink.com/images/fallback-hub.svg",
+    "image": hub.photo?.photoUri || (hub as any).photo?.url || "https://turaen.com/images/fallback-hub.svg",
     "address": {
       "@type": "PostalAddress",
       "addressLocality": hub.city,

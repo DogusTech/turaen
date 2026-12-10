@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect } from "react";
 import {
@@ -188,7 +188,7 @@ export default function PitchDeck3Page() {
             </div>
 
             <div className="text-xs text-gray-500 font-medium">
-              Delaware C-Corporation • ideaai.togetlink.com
+              Delaware C-Corporation â€¢ turaen.com
             </div>
           </div>
 
@@ -216,7 +216,7 @@ export default function PitchDeck3Page() {
             <div className="px-12 flex items-center justify-between text-sm text-gray-500">
               <span>Founder & CEO: Dogus Yilmaz</span>
               <span className="text-[#3B66B8] font-semibold">
-                Zero Cloud Dependency • Overnight Autonomy
+                Zero Cloud Dependency â€¢ Overnight Autonomy
               </span>
             </div>
           </div>
@@ -241,7 +241,7 @@ export default function PitchDeck3Page() {
               </p>
             </div>
             <span className="text-xs font-bold uppercase tracking-widest text-[#3B66B8] bg-blue-50 px-3 py-1.5 rounded-full">
-              01 • Customers & Traction
+              01 â€¢ Customers & Traction
             </span>
           </div>
 
@@ -278,7 +278,7 @@ export default function PitchDeck3Page() {
                 <p className="text-blue-100 text-sm leading-relaxed">
                   Independent software engineers, startup founders, and local-AI
                   builders seeking autonomous multi-file coding without
-                  $20–$200/month subscriptions or token throttling.
+                  $20â€“$200/month subscriptions or token throttling.
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-white/20 text-xs font-semibold uppercase tracking-wider">
@@ -362,7 +362,7 @@ export default function PitchDeck3Page() {
               </p>
             </div>
             <span className="text-xs font-bold uppercase tracking-widest text-[#3B66B8] bg-blue-50 px-3 py-1.5 rounded-full">
-              02 • Problem Statement
+              02 â€¢ Problem Statement
             </span>
           </div>
 
@@ -403,7 +403,7 @@ export default function PitchDeck3Page() {
                   <p className="text-sm text-gray-600 mt-1 leading-relaxed">
                     Tools like Copilot, Cursor, and Devin stream repositories,
                     environment variables, and proprietary logic to third-party
-                    cloud endpoints—violating enterprise compliance and strict
+                    cloud endpointsâ€”violating enterprise compliance and strict
                     NDA boundaries.
                   </p>
                 </div>
@@ -419,7 +419,7 @@ export default function PitchDeck3Page() {
                   </h3>
                   <p className="text-sm text-gray-600 mt-1 leading-relaxed">
                     Autonomous agentic loops burn millions of tokens per night.
-                    Cloud agents charge $20–$500/month and throttle heavy
+                    Cloud agents charge $20â€“$500/month and throttle heavy
                     refactoring workflows right when developers need scale.
                   </p>
                 </div>
@@ -444,7 +444,7 @@ export default function PitchDeck3Page() {
           </div>
 
           <div className="text-xs text-gray-400 flex justify-between border-t border-gray-100 pt-4">
-            <span>Aeternexus, Inc. — IdeaAI</span>
+            <span>Aeternexus, Inc. â€” IdeaAI</span>
             <span>Problem Analysis</span>
           </div>
         </section>
@@ -468,7 +468,7 @@ export default function PitchDeck3Page() {
               </p>
             </div>
             <span className="text-xs font-bold uppercase tracking-widest text-[#3B66B8] bg-blue-50 px-3 py-1.5 rounded-full">
-              03 • Product Solution
+              03 â€¢ Product Solution
             </span>
           </div>
 
@@ -525,7 +525,7 @@ export default function PitchDeck3Page() {
                 </h3>
                 <p className="text-sm text-gray-600 mt-2 leading-relaxed">
                   Auto-detects GPU VRAM & system RAM to classify machines into
-                  Small, Medium, Large, or Massive tiers—dynamically tuning{" "}
+                  Small, Medium, Large, or Massive tiersâ€”dynamically tuning{" "}
                   <code className="text-xs bg-gray-100 px-1 py-0.5 rounded">num_ctx</code>{" "}
                   and enabling 1-click downloads of Llama, Qwen2.5-Coder, and
                   DeepSeek.
@@ -555,7 +555,7 @@ export default function PitchDeck3Page() {
 
           <div className="bg-[#3B66B8] text-white rounded-xl px-8 py-4 flex items-center justify-between">
             <span className="font-semibold text-sm">
-              Zero Cloud API Keys • Zero Token Bills • Full Desktop Sovereignty
+              Zero Cloud API Keys â€¢ Zero Token Bills â€¢ Full Desktop Sovereignty
             </span>
             <span className="text-xs bg-white/20 px-3 py-1 rounded-full font-medium">
               Available Today on Windows / Microsoft Store
@@ -575,7 +575,7 @@ export default function PitchDeck3Page() {
           <div className="col-span-6 p-14 flex flex-col justify-between border-r border-gray-100">
             <div>
               <span className="text-xs font-bold uppercase tracking-widest text-[#3B66B8]">
-                04 • Purpose & Motivation
+                04 â€¢ Purpose & Motivation
               </span>
               <h2 className="text-4xl font-extrabold text-gray-900 mt-2">
                 Our <span className="text-[#3B66B8]">Mission</span>
@@ -596,14 +596,14 @@ export default function PitchDeck3Page() {
                   Core Conviction
                 </p>
                 <p className="text-gray-800 font-semibold text-base leading-snug">
-                  “Your codebase is your company’s crown jewel. Autonomous AI
-                  should run inside your perimeter—never on rented cloud GPUs.”
+                  â€œYour codebase is your companyâ€™s crown jewel. Autonomous AI
+                  should run inside your perimeterâ€”never on rented cloud GPUs.â€
                 </p>
               </div>
             </div>
 
             <div className="text-xs text-gray-400">
-              Aeternexus, Inc. • Democratizing Sovereign AI Engineering
+              Aeternexus, Inc. â€¢ Democratizing Sovereign AI Engineering
             </div>
           </div>
 
@@ -639,7 +639,7 @@ export default function PitchDeck3Page() {
                 </h4>
                 <p className="text-sm text-gray-600 mt-1 leading-relaxed">
                   Models like Qwen2.5-Coder, Llama 3.3, and DeepSeek now rival
-                  frontier cloud models on coding benchmarks—yet lack an
+                  frontier cloud models on coding benchmarksâ€”yet lack an
                   autonomous desktop harness built specifically for local GPUs.
                 </p>
               </div>
@@ -682,7 +682,7 @@ export default function PitchDeck3Page() {
               </p>
             </div>
             <span className="text-xs font-bold uppercase tracking-widest text-[#3B66B8] bg-blue-50 px-3 py-1.5 rounded-full">
-              05 • System Architecture
+              05 â€¢ System Architecture
             </span>
           </div>
 
@@ -703,7 +703,7 @@ export default function PitchDeck3Page() {
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-gray-100 text-[11px] font-semibold text-gray-500">
-                Electron • TypeScript • IPC Bridge
+                Electron â€¢ TypeScript â€¢ IPC Bridge
               </div>
             </div>
 
@@ -723,7 +723,7 @@ export default function PitchDeck3Page() {
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-gray-200 text-[11px] font-semibold text-[#3B66B8]">
-                OOM Prevention • Dynamic Context
+                OOM Prevention â€¢ Dynamic Context
               </div>
             </div>
 
@@ -743,7 +743,7 @@ export default function PitchDeck3Page() {
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-gray-100 text-[11px] font-semibold text-gray-500">
-                Local Inference • Zero API Keys
+                Local Inference â€¢ Zero API Keys
               </div>
             </div>
 
@@ -756,13 +756,13 @@ export default function PitchDeck3Page() {
                   Checkpointed Git Sandbox
                 </h3>
                 <p className="text-xs text-slate-300 mt-3 leading-relaxed">
-                  Finite-state machine runner (<code className="bg-white/10 px-1">Plan → Edit → Verify → Self-Heal</code>)
+                  Finite-state machine runner (<code className="bg-white/10 px-1">Plan â†’ Edit â†’ Verify â†’ Self-Heal</code>)
                   persisting JSON checkpoints in isolated Git branches with
                   circuit breakers.
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-white/15 text-[11px] font-semibold text-[#7CC1E8]">
-                Next.js • Node.js • xterm • Git
+                Next.js â€¢ Node.js â€¢ xterm â€¢ Git
               </div>
             </div>
           </div>
@@ -798,7 +798,7 @@ export default function PitchDeck3Page() {
               </p>
             </div>
             <span className="text-xs font-bold uppercase tracking-widest text-[#3B66B8] bg-blue-50 px-3 py-1.5 rounded-full">
-              06 • Market & Landscape
+              06 â€¢ Market & Landscape
             </span>
           </div>
 
@@ -809,7 +809,7 @@ export default function PitchDeck3Page() {
                 Addressable Market Size
               </h3>
               <p className="text-xs text-gray-500 mb-6">
-                AI Software Engineering & DevTools (2026–2030)
+                AI Software Engineering & DevTools (2026â€“2030)
               </p>
 
               <div className="flex items-end justify-around h-48 pt-4 border-b border-gray-300 px-4">
@@ -973,7 +973,7 @@ export default function PitchDeck3Page() {
               </p>
             </div>
             <span className="text-xs font-bold uppercase tracking-widest text-[#3B66B8] bg-blue-50 px-3 py-1.5 rounded-full">
-              07 • Go-To-Market Methodology
+              07 â€¢ Go-To-Market Methodology
             </span>
           </div>
 
@@ -1039,7 +1039,7 @@ export default function PitchDeck3Page() {
                 </h3>
                 <p className="text-sm text-gray-600 mt-3 leading-relaxed">
                   Converting bottom-up developer champions inside FinTech and
-                  engineering firms into Team & Enterprise licenses ($49–$99/seat)
+                  engineering firms into Team & Enterprise licenses ($49â€“$99/seat)
                   with centralized privacy audit compliance.
                 </p>
               </div>
@@ -1051,8 +1051,8 @@ export default function PitchDeck3Page() {
 
           <div className="bg-[#F8FAFC] border border-gray-200 rounded-xl px-6 py-4 flex items-center justify-between text-xs">
             <span className="font-semibold text-gray-700">
-              Revenue Model: Freemium Local Core → Pro Autonomous Workflows
-              ($19/mo) → Enterprise Air-Gapped Compliance ($49+/seat)
+              Revenue Model: Freemium Local Core â†’ Pro Autonomous Workflows
+              ($19/mo) â†’ Enterprise Air-Gapped Compliance ($49+/seat)
             </span>
             <span className="font-bold text-[#3B66B8]">
               100% Gross Margin on Local Compute
@@ -1072,7 +1072,7 @@ export default function PitchDeck3Page() {
           <div className="col-span-5 p-14 flex flex-col justify-between">
             <div>
               <span className="text-xs font-bold uppercase tracking-widest text-[#3B66B8]">
-                08 • Leadership & Execution
+                08 â€¢ Leadership & Execution
               </span>
               <h2 className="text-4xl font-extrabold text-gray-900 mt-2">
                 Founding <span className="text-[#3B66B8]">Team</span>
@@ -1090,7 +1090,7 @@ export default function PitchDeck3Page() {
                   Dogus Yilmaz
                 </h3>
                 <p className="text-sm font-semibold text-[#3B66B8]">
-                  Founder & CEO • Aeternexus, Inc.
+                  Founder & CEO â€¢ Aeternexus, Inc.
                 </p>
                 <p className="text-xs text-gray-500 mt-3 leading-relaxed">
                   Full-stack systems engineer, open-weights LLM fine-tuner, and
@@ -1144,7 +1144,7 @@ export default function PitchDeck3Page() {
                   Ecosystem Validation & Innovation
                 </h4>
                 <p className="text-sm text-blue-50 mt-1 leading-relaxed">
-                  Selected for LAUNCH Startup Tuneup Cohort 39, TÜBİTAK BİGG
+                  Selected for LAUNCH Startup Tuneup Cohort 39, TÃœBÄ°TAK BÄ°GG
                   Stage 2 finalist, and patent applicant for decision-support
                   systems (BioPsych-DSS).
                 </p>
@@ -1152,9 +1152,9 @@ export default function PitchDeck3Page() {
             </div>
 
             <div className="flex items-center justify-between pt-4 border-t border-white/20 text-xs text-blue-100">
-              <span>Contact: ideaai.togetlink.com</span>
+              <span>Contact: turaen.com</span>
               <span className="font-bold text-white">
-                Aeternexus, Inc. • Delaware C-Corp
+                Aeternexus, Inc. â€¢ Delaware C-Corp
               </span>
             </div>
           </div>

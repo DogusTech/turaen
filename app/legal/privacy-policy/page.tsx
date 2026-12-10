@@ -68,7 +68,7 @@ The Sites and Services are not directed or intended for use by individuals under
 We periodically review and update this Notice to describe new Services or changes to our practices.
 
 ## Contact Us
-If you have questions about this Notice, please contact us at privacy@togetlink.com.
+If you have questions about this Notice, please contact us at privacy@turaen.com.
 `;
 
 const TABLE_OF_CONTENTS = [

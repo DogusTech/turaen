@@ -5,9 +5,9 @@ import fs from "fs"
 import path from "path"
 
 export const metadata: Metadata = {
-  title: "Blog — IdeaAI",
+  title: "Blog — Turaen",
   description:
-    "Stories, product updates, and field notes from the IdeaAI team.",
+    "Stories, product updates, and field notes from the Turaen team.",
 }
 
 const CATEGORIES = ["AI Agents", "Developer Tools", "Future of Work", "Product Updates", "DevOps Automation"]

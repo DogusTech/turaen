@@ -23,7 +23,7 @@ type Linkset = {
   linkset: LinksetEntry[];
 };
 
-const FALLBACK_ORIGIN = 'https://ideaai.togetlink.com';
+const FALLBACK_ORIGIN = 'https://turaen.com';
 
 /** Resolves the public origin for the current request, honoring proxy headers. */
 function resolveOrigin(request: Request): string {

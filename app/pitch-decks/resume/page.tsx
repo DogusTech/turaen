@@ -1,7 +1,7 @@
-import type { Metadata } from "next"
+﻿import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Doğuş Yılmaz | Technical Software Developer",
+  title: "DoÄŸuÅŸ YÄ±lmaz | Technical Software Developer",
   description:
     "Technical software developer CV focused on AI systems, desktop engineering, TypeScript, React, Next.js and cloud execution.",
 }
@@ -17,26 +17,26 @@ const capabilities = [
 
 const selectedWork = [
   {
-    title: "IdeaAI — autonomous engineering workspace",
+    title: "IdeaAI â€” autonomous engineering workspace",
     body: "Built a Windows-oriented AI coding workspace that combines local terminal, filesystem and IPC execution with cloud-controlled workflows. Designed structured thought, file-change and command representations so agent activity can be inspected instead of rendered as opaque chat.",
-    stack: "TypeScript · React · Next.js · Electron · Node.js · Ollama · Firebase · GitHub APIs",
+    stack: "TypeScript Â· React Â· Next.js Â· Electron Â· Node.js Â· Ollama Â· Firebase Â· GitHub APIs",
   },
   {
     title: "Hybrid local / cloud execution architecture",
     body: "Designed the day-and-night execution model: private, low-latency local work during active development and asynchronous cloud execution for longer-running issues, tests, Git operations and overnight engineering tasks.",
-    stack: "Electron IPC · workspace boundaries · terminal automation · webhooks · CI/CD · Azure / Modal",
+    stack: "Electron IPC Â· workspace boundaries Â· terminal automation Â· webhooks Â· CI/CD Â· Azure / Modal",
   },
   {
     title: "Production product and technical documentation",
     body: "Delivered production-facing landing pages, structured documentation, technical proposal pages and print-oriented EU project documents. Focused on clear information architecture, reliable routing, metadata, accessibility and deployment verification.",
-    stack: "Next.js App Router · SEO · Schema.org · Tailwind CSS · Vercel · technical writing",
+    stack: "Next.js App Router Â· SEO Â· Schema.org Â· Tailwind CSS Â· Vercel Â· technical writing",
   },
 ]
 
 const education = [
   ["Primary focus", "Applied software engineering, artificial intelligence and autonomous developer tooling"],
   ["Working style", "Systems-oriented, execution-focused and comfortable across product, frontend, backend and infrastructure boundaries"],
-  ["Location", "Istanbul, Turkey · Open to remote collaboration"],
+  ["Location", "Istanbul, Turkey Â· Open to remote collaboration"],
 ]
 
 export default function TechnicalResume() {
@@ -87,7 +87,7 @@ export default function TechnicalResume() {
       <article className="resume-sheet">
         <header className="resume-top">
           <div>
-            <h1 className="resume-name">Doğuş Yılmaz</h1>
+            <h1 className="resume-name">DoÄŸuÅŸ YÄ±lmaz</h1>
             <p className="resume-role">Technical Software Developer</p>
           </div>
           <div className="resume-contact">
@@ -95,7 +95,7 @@ export default function TechnicalResume() {
             <a href="mailto:dogusssyilmaz@gmail.com">dogusssyilmaz@gmail.com</a><br />
             <a href="https://www.linkedin.com/in/dogusyilmaz">linkedin.com/in/dogusyilmaz</a><br />
             <a href="https://github.com/DogusTech">github.com/DogusTech</a><br />
-            <a href="https://ideaai.togetlink.com">ideaai.togetlink.com</a>
+            <a href="https://turaen.com">turaen.com</a>
           </div>
         </header>
 
@@ -107,14 +107,14 @@ export default function TechnicalResume() {
         <section className="resume-section">
           <h2><span>01</span>Selected experience</h2>
           <article className="resume-job">
-            <div className="resume-job-head"><h3>Software Engineer · Aeternexus, Inc.</h3><span className="resume-job-date">Current</span></div>
-            <p className="resume-job-meta">Independent product engineering · Istanbul, Turkey</p>
+            <div className="resume-job-head"><h3>Software Engineer Â· Aeternexus, Inc.</h3><span className="resume-job-date">Current</span></div>
+            <p className="resume-job-meta">Independent product engineering Â· Istanbul, Turkey</p>
             <p>Develop and operate IdeaAI, an autonomous AI coding agent and engineering workspace. Own implementation across frontend, backend, desktop integration, local execution, cloud workflows, technical content and deployment. Translate product requirements into maintainable software with explicit execution boundaries and verifiable outputs.</p>
             <p className="resume-stack"><strong>Core stack:</strong> TypeScript, React, Next.js, Electron, Node.js, Firebase, Firestore, Ollama, GitHub, Azure, Modal, Vercel</p>
           </article>
           <article className="resume-job">
-            <div className="resume-job-head"><h3>Technical Software Developer · Independent Projects</h3><span className="resume-job-date">Project-based</span></div>
-            <p className="resume-job-meta">AI applications · automation · product interfaces</p>
+            <div className="resume-job-head"><h3>Technical Software Developer Â· Independent Projects</h3><span className="resume-job-date">Project-based</span></div>
+            <p className="resume-job-meta">AI applications Â· automation Â· product interfaces</p>
             <p>Design and implement software products spanning autonomous agents, local terminal workflows, document systems, structured APIs, responsive interfaces and technical proposal tooling. Comfortable moving from architecture and data flow to implementation, testing and production verification.</p>
           </article>
         </section>
@@ -134,7 +134,7 @@ export default function TechnicalResume() {
           <div className="resume-education">{education.map(([title, body]) => <div key={title}><strong>{title}</strong><span>{body}</span></div>)}</div>
         </section>
 
-        <footer className="resume-footer"><span><strong>Doğuş Yılmaz</strong> · Technical Software Developer</span><span>References and project details available upon request</span></footer>
+        <footer className="resume-footer"><span><strong>DoÄŸuÅŸ YÄ±lmaz</strong> Â· Technical Software Developer</span><span>References and project details available upon request</span></footer>
         <p className="resume-print-note">Print from the browser to create a clean A4 PDF.</p>
       </article>
     </main>

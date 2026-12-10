@@ -1,4 +1,4 @@
-import fs from 'fs'
+﻿import fs from 'fs'
 import path from 'path'
 
 export const dynamic = 'force-static'
@@ -40,12 +40,12 @@ export function GET() {
           const title = parsed.body.match(/^#\s+(.+)$/m)?.[1] || parsed.title || slug
           const publishedAt = parsed.publishedAt || new Date().toISOString()
           const description = parsed.body.split('\n\n')[1] || ''
-          return `<item><title>${escapeXml(title)}</title><link>https://ideaai.togetlink.com/blog/${escapeXml(slug)}</link><guid>https://ideaai.togetlink.com/blog/${escapeXml(slug)}</guid><pubDate>${new Date(publishedAt).toUTCString()}</pubDate><description>${escapeXml(description)}</description></item>`
+          return `<item><title>${escapeXml(title)}</title><link>https://turaen.com/blog/${escapeXml(slug)}</link><guid>https://turaen.com/blog/${escapeXml(slug)}</guid><pubDate>${new Date(publishedAt).toUTCString()}</pubDate><description>${escapeXml(description)}</description></item>`
         })
         .join('')
     : ''
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>IdeaAI Blog</title><link>https://ideaai.togetlink.com/blog</link><description>Autonomous coding, local AI, Windows engineering, and developer workflows from IdeaAI.</description>${items}</channel></rss>`
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Turaen Blog</title><link>https://turaen.com/blog</link><description>Autonomous coding, local AI, Windows engineering, and developer workflows from Turaen.</description>${items}</channel></rss>`
 
   return new Response(xml, {
     headers: {

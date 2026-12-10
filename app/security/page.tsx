@@ -1,11 +1,11 @@
-import type { Metadata } from "next"
+﻿import type { Metadata } from "next"
 import { PageHero, PageShell } from "@/components/site/page-shell"
 
 export const metadata: Metadata = {
-  title: "Security Model — IdeaAI",
+  title: "Security Model â€” IdeaAI",
   description:
     "How IdeaAI bounds local filesystem access, validates workspace paths, and separates browser, desktop, and cloud execution.",
-  alternates: { canonical: "https://ideaai.togetlink.com/security" },
+  alternates: { canonical: "https://turaen.com/security" },
 }
 
 const principles = [
