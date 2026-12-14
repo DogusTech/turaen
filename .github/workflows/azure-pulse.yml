@@ -1,0 +1,22 @@
+name: Azure pulse
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+permissions: {}
+concurrency:
+  group: production-azure-pulse
+  cancel-in-progress: false
+jobs:
+  pulse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Request the production pulse
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$CRON_SECRET"
+          status=$(curl --silent --show-error --fail --max-time 75 --output /dev/null --write-out '%{http_code}' \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            https://turaen.com/api/cron/azure-pulse)
+          test "$status" = 200

@@ -1,0 +1,38 @@
+export const dynamic = 'force-static';
+import type { MetadataRoute } from 'next';
+
+const SITE_URL = 'https://turaen.com';
+
+/**
+ * Dynamic XML sitemap for https://turaen.com.
+ *
+ * Lists only the public, indexable surface: the Turaen homepage (`/`), the
+ * public onboarding entry (`/get-started`) and the supporting informational
+ * pages. Auth-only routes (`/login`, `/register`, `/__/auth/`), the API surface
+ * (`/api/`), internal dashboards and the web workspace are intentionally
+ * excluded so crawlers and AI agents are pointed at the product story only.
+ */
+export default function sitemap(): MetadataRoute.Sitemap {
+  const now = new Date();
+
+  const publicRoutes: Array<{
+    route: string;
+    changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'];
+    priority: number;
+  }> = [
+    { route: '', changeFrequency: 'weekly', priority: 1 },
+    { route: '/get-started', changeFrequency: 'weekly', priority: 0.9 },
+    { route: '/docs', changeFrequency: 'weekly', priority: 0.8 },
+    { route: '/security', changeFrequency: 'monthly', priority: 0.7 },
+    { route: '/about', changeFrequency: 'monthly', priority: 0.7 },
+    { route: '/support', changeFrequency: 'monthly', priority: 0.6 },
+  ];
+
+  return publicRoutes.map(({ route, changeFrequency, priority }) => ({
+    url: `${SITE_URL}${route}`,
+    lastModified: now,
+    changeFrequency,
+    priority,
+  }));
+}
+

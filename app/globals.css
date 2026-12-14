@@ -1,0 +1,468 @@
+﻿@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+}
+
+@theme inline {
+  --font-display: 'Turaen Sans';
+  /* Explicit brand type remains available on marketing surfaces. */
+  --font-unnamed: 'Turaen Sans';
+  --default-font-family: var(--font-sans);
+  --default-mono-font-family: 'Turaen Sans';
+  --color-obsidian: #000000;
+  --color-graphite: #666666;
+  --color-smoke: #8f8f8f;
+  --color-paper: #ffffff;
+  --color-ash: #f1f1f1;
+  --color-hairline: rgba(0, 0, 0, 0.12);
+  /* Tailwind `font-bold` = 700 for hero display headlines. `font-semibold`
+     (600) stays the workhorse for modal titles, section headers and primary
+     action buttons; the full 100-900 variable axis makes both native. */
+  --font-weight-bold: 700;
+  --font-heading: var(--font-display);
+  --font-mono: 'Turaen Sans';
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-red: var(--brand-red);
+  --color-brand-red-soft: var(--brand-red-soft);
+  --color-brand-yellow: var(--brand-yellow);
+  --color-brand-green: var(--brand-green);
+  --color-brand-blue-soft: var(--brand-blue-soft);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-warm: var(--brand-warm);
+  --color-brand-muted: var(--brand-muted);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+  --radius-4xl: 1.5rem;
+}
+
+:root {
+  color-scheme: light;
+  /* Workspace semantic surface tokens. Dark mode overrides these below. */
+  --workspace-canvas: #ffffff;
+  --workspace-sidebar: #fafafa;
+  --workspace-rail: #ffffff;
+  --workspace-panel: #ffffff;
+  --workspace-panel-muted: #fafafa;
+  --workspace-input: #ffffff;
+  --workspace-border: #e0e0e0;
+  --workspace-border-subtle: #f0f0f0;
+  --workspace-text: #000000;
+  --workspace-text-muted: #666666;
+  --workspace-text-subtle: #999999;
+  --workspace-control: #ffffff;
+  --workspace-control-hover: #f5f5f5;
+  --color-obsidian: #000000;
+  --color-graphite: #666666;
+  --color-smoke: #8f8f8f;
+  --color-paper: #ffffff;
+  --color-ash: #f1f1f1;
+  --color-hairline: rgba(0, 0, 0, 0.12);
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f1f1;
+  --secondary-foreground: #000000;
+  --muted: #f1f1f1;
+  --muted-foreground: #666666;
+  --accent: #f1f1f1;
+  --accent-foreground: #000000;
+  --destructive: #666666;
+  --border: #e0e0e0;
+  --input: #e0e0e0;
+  --ring: #666666;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #000000;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f1f1;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #e0e0e0;
+  --sidebar-ring: #666666;
+}
+
+.dark {
+  color-scheme: dark;
+  --workspace-canvas: #191919;
+  --workspace-sidebar: #181818;
+  --workspace-rail: #161616;
+  --workspace-panel: #191919;
+  --workspace-panel-muted: #202020;
+  --workspace-input: #303030;
+  --workspace-border: #262626;
+  --workspace-border-subtle: #303030;
+  --workspace-text: #f5f5f5;
+  --workspace-text-muted: #a3a3a3;
+  --workspace-text-subtle: #9ca3af;
+  --workspace-control: #2a2a2a;
+  --workspace-control-hover: #363636;
+}
+
+.ideaai-canvas { background: var(--workspace-canvas); color: var(--workspace-text); }
+.ideaai-sidebar { background: var(--workspace-sidebar); border-color: var(--workspace-border); }
+.ideaai-rail { background: var(--workspace-rail); border-color: var(--workspace-border); }
+.ideaai-panel { background: var(--workspace-panel); color: var(--workspace-text); border-color: var(--workspace-border); }
+.ideaai-panel-muted { background: var(--workspace-panel-muted); border-color: var(--workspace-border-subtle); }
+.ideaai-composer { background: var(--workspace-input); border: 1px solid var(--workspace-border); }
+
+.ideaai-message-content,
+.ideaai-message-content * {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.ideaai-control { background: var(--workspace-control); color: var(--workspace-text); border-color: var(--workspace-border-subtle); }
+.ideaai-control:hover { background: var(--workspace-control-hover); }
+.ideaai-primary-action { background: #000000; color: #ffffff; border: 1px solid #000000; }
+.ideaai-primary-action:hover { background: #242424; }
+.ideaai-muted-text { color: var(--workspace-text-muted); }
+.ideaai-subtle-text { color: var(--workspace-text-subtle); }
+.ideaai-machine-header { background: #ffffff; border-color: #f0f0f0; }
+.ideaai-machine-body { background: #f1f1f1; }
+.ideaai-machine-cell { background: #ffffff; }
+.ideaai-model-card, .ideaai-storage-card { background: #ffffff; border-color: rgba(0,0,0,.045); }
+.ideaai-model-title { color: #111111; }
+.ideaai-model-meta { color: #737373; }
+.ideaai-model-badge { background: #f1f1f1; color: #525252; }
+.dark .ideaai-machine-header { background: #222222; border-color: #2e2e2e; }
+.dark .ideaai-machine-body { background: #2e2e2e; }
+.dark .ideaai-machine-cell { background: #1e1e1e; }
+.dark .ideaai-model-card, .dark .ideaai-storage-card { background: #212121; border-color: #303030; }
+.dark .ideaai-model-title { color: #f5f5f5; }
+.dark .ideaai-model-meta { color: #a3a3a3; }
+.dark .ideaai-model-badge { background: #2d2d2d; color: #d4d4d4; }
+.dark .ideaai-composer { border-color: #3d3d3d; }
+.dark .ideaai-primary-action { background: #2a2a2a; color: #f5f5f5; border-color: #424242; }
+.dark .ideaai-primary-action:hover { background: #363636; }
+.dark [data-research-lab] button[class*="bg-obsidian"] { background: #2a2a2a; color: #f5f5f5; border: 1px solid #3e3e3e; }
+
+.dark, :root[data-ideaai-theme="dark"] {
+  color-scheme: dark;
+  --color-obsidian: #F5F5F5;
+  --color-graphite: #A3A3A3;
+  --color-smoke: #777777;
+  --color-paper: #191919;
+  --color-ash: #242424;
+  --color-hairline: #333333;
+  --background: #191919;
+  --foreground: #F5F5F5;
+  --card: #212121;
+  --card-foreground: #F5F5F5;
+  --popover: #212121;
+  --popover-foreground: #F5F5F5;
+  --primary: #2C2C2C;
+  --primary-foreground: #F5F5F5;
+  --secondary: #242424;
+  --secondary-foreground: #F5F5F5;
+  --muted: #242424;
+  --muted-foreground: #9CA3AF;
+  --accent: #2A2A2A;
+  --accent-foreground: #F5F5F5;
+  --destructive: #8f8f8f;
+  --border: #3D3D3D;
+  --input: #303030;
+  --ring: #888888;
+  --sidebar: #161616;
+  --sidebar-foreground: #F5F5F5;
+  --sidebar-primary: #2C2C2C;
+  --sidebar-primary-foreground: #F5F5F5;
+  --sidebar-accent: #242424;
+  --sidebar-accent-foreground: #F5F5F5;
+  --sidebar-border: #262626;
+  --sidebar-ring: #888888;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-ideaai-theme="light"]) {
+    color-scheme: dark;
+    --color-obsidian: #F5F5F5;
+    --color-graphite: #A3A3A3;
+    --color-smoke: #777777;
+    --color-paper: #191919;
+    --color-ash: #242424;
+    --color-hairline: #333333;
+    --background: #191919;
+    --foreground: #F5F5F5;
+    --card: #212121;
+    --card-foreground: #F5F5F5;
+    --popover: #212121;
+    --popover-foreground: #F5F5F5;
+    --primary: #2C2C2C;
+    --primary-foreground: #F5F5F5;
+    --secondary: #242424;
+    --secondary-foreground: #F5F5F5;
+    --muted: #242424;
+    --muted-foreground: #9CA3AF;
+    --accent: #2A2A2A;
+    --accent-foreground: #F5F5F5;
+    --destructive: #8f8f8f;
+    --border: #3D3D3D;
+    --input: #303030;
+    --ring: #888888;
+    --sidebar: #161616;
+    --sidebar-foreground: #F5F5F5;
+    --sidebar-primary: #2C2C2C;
+    --sidebar-primary-foreground: #F5F5F5;
+    --sidebar-accent: #242424;
+    --sidebar-accent-foreground: #F5F5F5;
+    --sidebar-border: #262626;
+    --sidebar-ring: #888888;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    /* Disable browser weight synthesis globally so 'Turaen Sans' (whose
+       @font-face now unlocks the full 100-900 variable axis) renders native
+       variable weights instead of being artificially bolded for heavier
+       requests. */
+    font-synthesis-weight: none;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    /* Render the native 100-900 variable weights (no synthesized bold strokes)
+       in browsers and Electron. */
+    font-synthesis-weight: none;
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+  b, strong {
+    font-weight: 600;
+  }
+  h1, h2 {
+    letter-spacing: -0.03em;
+  }
+  /* The desktop shell supplies its own control geometry and semantic colors. */
+  :where(:not(.turaen-shell, .turaen-shell *, [data-research-lab], [data-research-lab] *, .desktop-titlebar *)) {
+    &:is(button, input[type='search']) {
+      border-radius: 9999px !important;
+    }
+    &:is([class*="text-blue-"], [class*="text-red-"], [class*="text-green-"],
+      [class*="text-emerald-"], [class*="text-orange-"], [class*="text-amber-"],
+      [class*="text-indigo-"], [class*="text-violet-"], [class*="text-yellow-"],
+      [class*="text-pink-"], [class*="text-purple-"], [class*="text-cyan-"],
+      [class*="text-teal-"], [class*="text-lime-"], [class*="text-fuchsia-"],
+      [class*="text-rose-"], [class*="text-sky-"]) {
+      color: var(--color-graphite) !important;
+    }
+    &:is([class*="bg-blue-"], [class*="bg-red-"], [class*="bg-green-"],
+      [class*="bg-emerald-"], [class*="bg-orange-"], [class*="bg-amber-"],
+      [class*="bg-indigo-"], [class*="bg-violet-"], [class*="bg-yellow-"],
+      [class*="bg-pink-"], [class*="bg-purple-"], [class*="bg-cyan-"],
+      [class*="bg-teal-"], [class*="bg-lime-"], [class*="bg-fuchsia-"],
+      [class*="bg-rose-"], [class*="bg-sky-"]) {
+      background-color: var(--color-ash) !important;
+    }
+    &[class*="border-"] {
+      border-color: var(--color-hairline) !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* Soft grey shell for dashboard/explore-style pages */
+  .tl-dashboard-shell {
+    background-color: #f5f5f5;
+  }
+
+  /* Dashboard CSS variables */
+  :root {
+    --dashboard-bg: #f5f5f5;
+  }
+}
+
+/* Desktop Window Titlebar Styling */
+.desktop-titlebar {
+  -webkit-app-region: drag;
+  user-select: none;
+  background: var(--titlebar-bg, #fafafa);
+  color: var(--titlebar-fg, #6b7280);
+}
+.desktop-titlebar button,
+.desktop-titlebar .window-control {
+  -webkit-app-region: no-drag;
+}
+.titlebar-control {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 7px;
+  color: currentColor;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.titlebar-control:hover { background: #f0f0f0; }
+.window-control {
+  display: grid;
+  width: 44px;
+  height: 100%;
+  min-height: 40px;
+  place-items: center;
+  border-radius: 0;
+  color: currentColor;
+  font-size: 15px;
+  line-height: 1;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.window-control:hover { background: #f0f0f0; }
+.window-close:hover { background: #e5484d; color: white; }
+
+:root {
+  --ideaai-font-scale: 1;
+  /* Unified light-mode frame: the sidebar + titlebar share a single #FAFAFA
+     surface with no seam, while the #FFFFFF workspace canvas sits on top. */
+  --titlebar-bg: #fafafa;
+  --titlebar-fg: #6b7280;
+  --titlebar-border: transparent;
+}
+
+.dark, :root[data-ideaai-theme="dark"] {
+  --titlebar-bg: #1e1e1e;
+  --titlebar-fg: #9ca3af;
+  --titlebar-border: rgba(255, 255, 255, 0.08);
+}
+[data-research-lab] { font-size: calc(1em * var(--ideaai-font-scale, 1)); }
+
+/* Material Symbols ligature font (icon glyphs) */
+.google-symbols {
+  font-family: 'Google Symbols';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+}
+
+@keyframes ideaai-think {
+  0%, 40% { transform: scaleY(1); }
+  50%, 90% { transform: scaleY(-1); }
+  100% { transform: scaleY(1); }
+}
+.ideaai-thinking-anim {
+  animation: ideaai-think 1.5s infinite ease-in-out;
+}
+
+/* Splash screen: a calm breathing/opacity pulse on the arch mark + wordmark.
+   Kept subtle (never a harsh pulse) and fully disabled for users who prefer
+   reduced motion. */
+@keyframes turaen-splash-breathe {
+  0%, 100% { opacity: 1; transform: translateY(0) scale(1); }
+  50% { opacity: 0.82; transform: translateY(-2px) scale(0.985); }
+}
+.turaen-splash-breathe {
+  animation: turaen-splash-breathe 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turaen-splash-breathe { animation: none; }
+}
+
+/* ==========================================================================
+   OpenAI-Inspired 2026-2027 Typography & Workspace Tokens
+   ========================================================================== */
+.headline-display {
+  font-family: var(--font-display);
+  font-size: 48px;
+  /* Hero display headline: 700 (Bold), now a native design weight on the full
+     100-900 variable axis. */
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.03em;
+}
+
+.headline-md {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+.label-md {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  letter-spacing: -0.16px;
+}
+
+.body-md {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 19.6px;
+}
+
+@keyframes workspace-activity-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .workspace-activity-shimmer {
+    background: linear-gradient(105deg, var(--turaen-ink-muted) 35%, var(--turaen-ink) 50%, var(--turaen-ink-muted) 65%) 0 0 / 220% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: workspace-activity-shimmer 2s linear infinite;
+  }
+}
+
+.headline-lg, .text-button-token {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 19.68px;
+}

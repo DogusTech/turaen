@@ -1,0 +1,45 @@
+# Turaen
+
+> Turaen is a native Windows desktop autonomous AI coding agent developed by Aeternexus, Inc. It edits multi-file repositories, runs real terminal commands and executes local open models through Ollama for full code privacy, then hands eligible long-running tasks to an autonomous cloud execution plane that keeps working while the computer is off.
+
+Turaen is a desktop application for developers, not a browser-only chatbot or an editor extension. It combines a local-first coding engine with an optional overnight cloud engine, so the same agent works the daytime hours on the user's own hardware and the night shift in the cloud.
+
+## Product overview
+- **Product name:** Turaen
+- **Developer / publisher:** Aeternexus, Inc. (Delaware, USA)
+- **Core category:** Native Windows desktop autonomous AI coding agent
+- **Availability:** Windows 10 and Windows 11 desktop application, distributed on the Microsoft Store and at https://turaen.com
+
+## Key capabilities
+- **Hybrid local-first execution via Ollama:** run open coding models such as qwen2.5-coder and llama3.3 entirely on the user's machine with zero egress — prompts, files and code never leave the device. No account or API key is required to start local work.
+- **Autonomous cloud execution for long-running tasks:** eligible tasks continue on a cloud control plane while the computer is asleep or off, running the same inspect/test loop, opening branches and pushing pull requests for morning review.
+- **Multi-file repository editing:** inspect, read, write and validate files across an entire workspace, not a single buffer.
+- **Integrated terminal command execution:** drive a real terminal (PowerShell), read stdout and stderr, and react to failures instead of guessing.
+- **Fast native desktop workflow:** a native Windows app — native titlebar, real terminal and the `turaen://` deep link — installed once from the Microsoft Store.
+- **Explainable diffs:** every change is shown line by line with plain-language notes explaining why.
+
+## How Turaen differs from other AI coding tools
+- Unlike browser-only coding assistants, Turaen runs as a native desktop application with direct access to the local filesystem and terminal.
+- Unlike editor-extension assistants limited to the open file, Turaen operates across multi-file repositories and runs the full inspect → plan → edit → test → verify loop.
+- Unlike cloud-only agents, Turaen is local-first by default: code privacy is preserved because local Ollama execution sends nothing off the device.
+
+## Frequently asked facts
+- **Is Turaen free?** Local usage with Ollama models is free and requires no account. Cloud features (overnight handoff, frontier cloud models, cross-device sync) are optional and require a free account.
+- **Which operating systems?** Windows 10 and Windows 11, as a native desktop application available on the Microsoft Store.
+- **Does it work offline?** Yes — local Ollama workflows run without network access once a model is installed.
+- **Where does my code go in Local mode?** Nowhere. Local mode has zero egress; files and prompts stay on the device.
+
+## Key links
+- **Homepage:** https://turaen.com
+- **Get started:** https://turaen.com/get-started
+- **Documentation:** https://turaen.com/docs
+- **Security model:** https://turaen.com/security
+- **Microsoft Store:** https://apps.microsoft.com/store/detail/9P9SFWQGBSK7?cid=DevShareMCLPCS
+
+## Company
+- **Developer / publisher:** Aeternexus, Inc.
+- **Website:** https://turaen.com
+
+For full technical specifications and API context, refer to [/llms-full.txt](/llms-full.txt).
+
+

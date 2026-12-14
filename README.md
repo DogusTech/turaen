@@ -1,0 +1,93 @@
+<p align="center">
+  <h1 align="center">Turaen</h1>
+  <p align="center"><strong>Local-First Autonomous AI Coding Workspace for Windows</strong></p>
+  <p align="center">
+    An autonomous engineering workspace designed to inspect repositories, generate and refactor production code, and execute native terminal workflows directly on your machine—combining local Ollama models with cloud APIs.
+  </p>
+</p>
+
+<p align="center">
+  <a href="https://turaen.com">Website</a> •
+  <a href="#quick-start">Quick Start</a> •
+  <a href="#key-features">Key Features</a> •
+  <a href="#architecture--how-it-works">Architecture</a> •
+  <a href="#cli-usage">CLI Usage</a> •
+  <a href="#community--contributing">Contributing</a> •
+  <a href="#license">License</a>
+</p>
+
+---
+
+### Desktop workspace settings and voice
+
+In the main workspace (`/mac-test`), press **Ctrl+,** for Settings or **Ctrl+K** for commands. New profiles start in Ultra Dark with Inter at 110% zoom. Existing Light and System preferences are preserved. **Ctrl+=**, **Ctrl+-**, and **Ctrl+0** change or reset the scale. Desktop preferences are mirrored to the Electron profile; web preferences stay in the browser profile.
+
+For speech, configure `ELEVENLABS_API_KEY` on the Next.js server, then enable **Settings → Voice**. The key needs speech-to-text and text-to-speech access and sufficient credits. Voice-list access enables the dropdown; for a restricted key, enter an authorized voice ID instead. Click **Voice** to record and click the listening control again to transcribe and submit through the same approval flow as typed prompts. Automatic spoken replies and idle prompts are separate opt-ins. Audio and synthesis text go to ElevenLabs; production routes require an authenticated session. Local-only mode disables these routes and cloud inference. It is not an operating-system firewall for commands you run in a terminal.
+
+**Hosted Ollama** is an explicit alternative, not a silent fallback. Choose **Azure Ollama** and submit a public task description (up to 2,000 characters). The hosted chat does not receive prior turns, workspace files, or attachments. Optional signed-in **Workspace → Share task outcomes and duration** records metadata only. Both features are disabled by local-only mode.
+
+In **Night Shift → Encrypted Azure backup**, a signed-in desktop user can upload a workspace file manifest and optionally its tracked Git diff against HEAD. Encryption happens on the device. Save the backup ID and passphrase separately; recovery downloads decrypted JSON and never overwrites the workspace. Untracked file contents and a full repository checkout are not included.
+
+## 🚀 Quick Start
+
+Get up and running in **under 2 minutes** with your local repository:
+
+```bash
+# 1. Clone the repository
+git clone [https://github.com/DogusTech/turaen.git](https://github.com/DogusTech/turaen.git)
+cd turaen
+
+# 2. Install dependencies & setup environment
+pnpm install
+cp .env.example .env.local
+
+# 3. Launch the autonomous agent CLI
+node bin/ideaai "Analyze my repo architecture and list optimization targets"
+
+# Or run the desktop workspace:
+pnpm run dev
+```
+
+### Compact Ollama workspace turns
+
+The main workspace shows live activity for local and cloud tool runs. Numbered rows report observed reads, searches, writes and commands, with file previews, changed-line counts and process exit codes when available. “Thinking” measures a model request; it does not reveal private reasoning. Activity stays in memory for the session, separate from model prompts and metrics. File-type artwork is served locally from Devicon v2.17.0 (MIT).
+
+The Electron workspace gives small local models a bounded path/symbol outline first, then plain, unnumbered slices. JavaScript and TypeScript outlines use the bundled Babel parser; other text formats support literal search and anchored reads. Edits must uniquely match whole lines within the last read slice. Two mismatches unlock replacement of that slice, not the whole file. A turn allows four corrections and never treats a model's assertion as a test result.
+
+Inference uses loopback Ollama, temperature 0.1, and up to 32,768 context tokens (lower for smaller model/configuration limits; 2,048 when unknown). App-launched daemons request f16 KV cache; already-running daemons keep their settings. Commands follow workspace approvals. In strict local-only mode the compact agent does not launch subprocesses because they are not network-isolated.
+
+Run the offline fixtures with `node --import tsx --test tests/minimal-local-agent.test.ts`. These validate the tool protocol and filesystem behavior, not model quality.
+
+### Windows desktop retry demo
+
+From the project root, run `npm run demo:desktop` with port 3000 free.
+The launcher opens Electron on a loopback-only development server and creates
+a fresh retry-handler project in the main **Welcome to Turaen** workspace.
+Select **GPT-6.2 Astra** in the composer, then click **Fix a bug**. In
+Manual Review, approve the test command, patch and verification when prompted.
+You can also select a different project and type your own prompt.
+
+The live repair uses the `gpt-6.2-astra` deployment. Configure
+`AZURE_OPENAI_RESPONSES_ENDPOINT` and `AZURE_FOUNDRY_API_KEY` in `.env.local`
+on this machine. Restart Electron after changing these settings. Local
+development selects Astra when configured. The conversation shows its public
+action updates, terminal output, file edits and test exit status. Close the
+window and rerun the launcher for a fresh workspace.
+
+### Record the launch trailer
+
+Run `npm run record:trailer` on Windows with the desktop demo prerequisites and
+FFmpeg with `libx264` on PATH (or set `FFMPEG_PATH`; `imageio-ffmpeg` is also
+supported). It can reuse this checkout's local dev server. A separate Electron
+profile and disposable Retry handler project keep your current chat untouched.
+The recorder captures only the app window, approves only the fixture's exact
+edit and test command, and requires the live failed/passed cards, completed
+plan and a second on-disk test run before export. Camera motion and titles are
+composited at 60 fps; model wait times are edited down. A successful run
+replaces `trailer-turaen.mp4` with a 1920×1080 H.264 video ready for upload.
+
+### Public MCP service
+
+The [standalone MCP server](packages/turaen-mcp/README.md) provides verification
+plans, local-model fit assessments, and desktop capability metadata over
+Streamable HTTP. It does not need desktop credentials or access to local files.

@@ -1,0 +1,31 @@
+.git
+.git/**
+.next
+.next/**
+node_modules
+node_modules/**
+release
+release/**
+mobile app
+mobile app/**
+all-files
+all-files/**
+public/matrix-demo/published-updates
+public/matrix-demo/published-updates/**
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.zip
+*.appx
+*.msix
+ui-main
+ui-main/**
+ui_dataset.jsonl
+*.csv
+*.ipynb
+__pycache__
+__pycache__/**
+.env
+.env.*
+!.env.example

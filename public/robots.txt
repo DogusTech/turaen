@@ -1,0 +1,31 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /network
+Disallow: /chat
+Disallow: /settings
+Disallow: /notifications
+Disallow: /api/
+
+# AI Agent Allowances
+User-agent: GPTBot
+Allow: /
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: Applebot-Extended
+Allow: /
+
+# Content Signals for AI (RFC Draft)
+# ai-train=no : Do not use our site content to train foundational AI models.
+# search=yes : You can index us for AI search results (like AI Overviews/Perplexity).
+# ai-input=yes : You can read our site to answer user questions about Turaen.
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+Sitemap: https://turaen.com/sitemap.xml

@@ -1,0 +1,90 @@
+# Logs & Diagnostic dumps
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Runtime data & temp files
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Dependency directories
+node_modules/
+jspm_packages/
+.pnpm-store
+
+# Next.js build output
+.next/
+out/
+build/
+dist/
+
+# Electron packaging & releases
+release/
+*.appx
+*.exe
+*.dmg
+*.deb
+*.rpm
+*.zip
+
+# Sensitive environment files & local secrets
+.env
+.env*.local
+.env.production
+.env.staging
+!.env.example
+
+# Service account keys, certificates & credentials
+serviceAccount*.json
+backend/serviceAccount*.json
+*-firebase-adminsdk-*.json
+*credentials*.json
+*.pem
+*.key
+*.p12
+*.cert
+
+# Private data exports, leads & CRM dumps
+*.csv
+apollo_*.csv
+leads*.csv
+cap_table.csv
+instantly_*.csv
+
+# Operating System files
+.DS_Store
+Thumbs.db
+
+# UX verification evidence (screenshots, traces, scratch profiles)
+.ux-evidence/
+
+# Editor & IDE directories
+.vscode/
+.idea/
+*.swp
+*.swo
+*.tsbuildinfo
+
+# Large video assets & raw recording files
+*.mp4
+*.mkv
+*.mov
+*.avi
+ui_dataset.jsonl
+
+# Font design editor artifacts & font-tooling scratch files
+*.vfc
+public/fonts/TuraenSans.backup/
+scripts/__pycache__/
+scripts/_*.err
+scripts/_*.txt
+scripts/_*_tmp.py
+
+.ideaai/
+_legacy-projects/.ideaai/

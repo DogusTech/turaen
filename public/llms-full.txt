@@ -1,0 +1,53 @@
+# Turaen — Full Technical Context
+
+> Turaen is a local-first autonomous engineering workspace for Windows 11, built
+> by Aeternexus, Inc. It edits real files, runs real terminal commands and runs
+> local open models through Ollama with zero egress, then hands eligible
+> long-running tasks to an overnight cloud control plane.
+
+## Product surfaces
+- **Website / marketing:** https://turaen.com
+- **Web workspace:** https://turaen.com/mac-test
+- **Get started (3 paths):** https://turaen.com/get-started
+- **Log in:** https://turaen.com/login · **Sign up:** https://turaen.com/register
+- **Microsoft Store (MSIX):** https://apps.microsoft.com/store/detail/9P9SFWQGBSK7?cid=DevShareMCLPCS
+
+## Hybrid engine architecture
+1. **Local (daytime):** Electron desktop app with a real filesystem, a live
+   PowerShell terminal, Git branch operations and local Ollama models. Nothing
+   leaves the device.
+2. **Cloud (overnight):** a deterministic cloud control plane that continues
+   eligible tasks while the machine is asleep or off, opening branches and pull
+   requests for morning review.
+3. **Desktop bridge (IPC):** Node.js modules (`fs`, `child_process`) exposed via
+   `ipcMain` / `ipcRenderer` let the agent read/write files and run shell
+   commands natively on the host machine.
+
+## Autonomous loop
+Inspect → Plan → Edit → Test → Verify. Turaen reads code, drafts a plan, lands
+edits, runs the project's tests and verifies the result before reporting back,
+with every change shown as an explainable line-by-line diff.
+
+## Authentication model
+- Local Ollama mode requires **no account** and has **zero egress**.
+- Cloud features (Overnight Cloud, frontier cloud models, cross-device sync) are
+  opt-in and require a free account.
+- Sign-in uses Firebase Auth (email/password or Google). The hosted pages are
+  `/get-started`, `/login` and `/register`.
+- From the desktop app, sign-in opens the hosted page in the user's system
+  browser with `?desktop_auth=1` and returns to the app through the
+  `turaen://auth-callback` deep link.
+
+## Local privacy architecture
+- Prompts, code and files never leave the device in Local mode.
+- Cloud is strictly opt-in, per action.
+- Proprietary codebase data is never used to train global models.
+
+## Models
+- Local open models via Ollama (for example `qwen2.5-coder` or `llama3.3`).
+- Frontier cloud models, opted into per task.
+
+## Company
+- **Developer / publisher:** Aeternexus, Inc. (Delaware, USA)
+- **Contact:** agents@turaen.com
+

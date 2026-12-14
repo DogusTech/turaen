@@ -1,0 +1,1 @@
+import { initializeApp, cert } from "firebase-admin/app"; try { initializeApp({ credential: cert({ projectId: "test", clientEmail: "test@test.com", privateKey: "undefined" }) }); console.log("Success"); } catch (e: any) { console.log("Caught:", e.message); }
