@@ -8,11 +8,12 @@ import { encryptedSnapshot, hostedInput, sessionInput, snapshotInput, snapshotId
 import { generate, ollamaConnection } from "./ollama"
 import { actorKey, createItem, findItem, privateBlob, readPrivateBlob, reserve } from "./store"
 import { boundedFetch, CloudError, readJson, within } from "./transport"
+import { dependency, inOperation, operation } from "./insights"
 
 const out = (data: object, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } })
 const fingerprint = (record: object) => createHash("sha256").update(JSON.stringify(record)).digest("hex")
 
-async function paid(uid: string) {
+export async function paid(uid: string) {
   const record = await within(getAdminDb().collection("azureBilling").doc(uid).get())
   const sub = record.data()?.subscription
   if (!sub) return false
@@ -58,7 +59,7 @@ async function run(request: Request, kind: "ollama" | "telemetry" | "snapshot") 
       throw new CloudError(409, "Request was already submitted; it will not be rerun.")
     await reserve(pk, `quota-${day.slice(0, 7)}`, local ? Infinity : pro ? PRO_MONTHLY_QUOTA_UNITS : FREE_MONTHLY_QUOTA_UNITS,
       pro ? 10 : 3, requestQuotaCost(model, "Cloud", "medium"), !pro)
-    const response = await generate(connection, model, prompt, request.signal)
+    const response = await dependency("hosted-model", () => generate(connection, model, prompt, request.signal), () => 200)
     return { response, model, requestId }
   }
   const parsed = kind === "snapshot" ? snapshotInput.safeParse(input) : sessionInput.safeParse(input)
@@ -81,9 +82,19 @@ async function run(request: Request, kind: "ollama" | "telemetry" | "snapshot") 
 }
 
 export async function workload(request: Request, kind: "ollama" | "snapshot" | "telemetry") {
-  try { return out(await run(request, kind)) }
-  catch (err) {
+  const failure = (err: unknown) => {
     const safe = err instanceof CloudError ? err : new CloudError(503, "Cloud service unavailable. No result was confirmed.")
     return out({ error: safe.message, ...(safe.upgrade ? { upgradeTier: "pro", checkoutPath: "/api/billing/checkout" } : {}) }, safe.status)
   }
+  try {
+    if (kind !== "ollama") return out(await run(request, kind))
+    await verifiedUid(request)
+    const ctx = operation("ollama.hosted")
+    return await inOperation(ctx, async () => {
+      let result
+      try { result = out(await run(request, kind)) } catch (err) { result = failure(err); if (result.status >= 500) ctx.exception() }
+      ctx.finish(result.status)
+      return result
+    })
+  } catch (err) { return failure(err) }
 }

@@ -1,6 +1,6 @@
 {
   "name": "turaen-desktop",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "private": true,
   "packageManager": "pnpm@9.15.4",
   "scripts": {
@@ -21,12 +21,15 @@
     "lint": "eslint .",
     "dev:electron": "pnpm dlx concurrently -k \"pnpm run dev\" \"pnpm dlx wait-on --interval 500 http-get://localhost:3000 && pnpm dlx electron .\"",
     "build:electron": "electron-builder",
+    "build:store": "npm run build:desktop-services && node scripts/build-store.cjs",
     "cli": "node bin/ideaai"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.72",
     "@ai-sdk/openai": "^4.0.67",
     "@ai-sdk/react": "^4.0.105",
+    "@azure/cosmos": "^4.5.1",
+    "@azure/service-bus": "^7.9.5",
     "@base-ui/react": "^1.5.0",
     "@gsap/react": "^2.1.2",
     "@modelcontextprotocol/sdk": "1.32.2",
@@ -85,20 +88,20 @@
   "build": {
     "appId": "com.aeternexus.turaen",
     "productName": "Turaen",
-    "buildVersion": "0.1.12",
+    "buildVersion": "0.1.13",
     "directories": {
       "output": "release"
     },
     "npmRebuild": false,
     "files": [
       "main.js",
-      "load-env.js",
       "preload.js",
       "nightshift-daemon.js",
-      "dist/**/*",
+      "dist/autonomous/**/*.js",
+      "dist/local-context.js",
       "public/icon.png",
       "build/icon.ico",
-      "out/**/*"
+      "!**/{.env,.env.*,env.local,*.pfx,*.p12,*.pem,*.key,*firebase-adminsdk*.json,*serviceAccount*.json}"
     ],
     "protocols": [
       {

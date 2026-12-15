@@ -6,6 +6,7 @@ const projectRoot = dirname(fileURLToPath(import.meta.url));
 
 const nextConfig = {
   reactStrictMode: false,
+  serverExternalPackages: ['@azure/cosmos', '@azure/service-bus'],
   devIndicators: false,
   // Pin the workspace root so a stray lockfile in a parent directory can never
   // make Next.js infer the wrong root (and warn) on build. Builds also respect

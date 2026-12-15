@@ -153,6 +153,7 @@ export function proxy(request: NextRequest) {
       // legacy `/ai-landing-page/*` rewrite below, which has no
       // forgot-password/support mirror and would therefore 404.
       if (
+        url.pathname === '/signin' || url.pathname === '/signup' ||
         url.pathname === '/login' ||
         url.pathname.startsWith('/login/') ||
         url.pathname === '/register' ||
@@ -164,7 +165,7 @@ export function proxy(request: NextRequest) {
         url.pathname === '/support' ||
         url.pathname.startsWith('/support/')
       ) {
-        return NextResponse.rewrite(new URL(url.pathname, request.url))
+        return NextResponse.next()
       }
 
       // Rewrite everything else (/, /login, /register, etc.) to /ai-landing-page/*

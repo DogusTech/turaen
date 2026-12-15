@@ -1,6 +1,7 @@
 export const maxDuration = 300
 
 import { NextResponse } from "next/server"
+import { verifiedUid } from "@/lib/server/azure/auth"
 import { resolveRequestEntitlement } from "@/lib/server/entitlement"
 import {
   GPU_EFFECTIVE_RATE_PER_SECOND,
@@ -74,6 +75,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!await verifiedUid(request).catch(() => null)) return NextResponse.json({error:"Sign in to use hosted GPU models."}, {status:401})
   const entitlement = resolveRequestEntitlement(request)
   const config = resolveGpuConfig()
 
@@ -293,6 +295,7 @@ export async function POST(request: Request) {
  * released the moment a job finishes, instead of waiting for the idle window.
  */
 export async function DELETE(request: Request) {
+  if (!await verifiedUid(request).catch(() => null)) return NextResponse.json({error:"Sign in to manage hosted GPU capacity."}, {status:401})
   const config = resolveGpuConfig()
   return NextResponse.json(
     {

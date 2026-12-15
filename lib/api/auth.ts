@@ -37,9 +37,9 @@ export async function logout() {
   if (typeof document !== 'undefined') {
     document.cookie = "session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
   }
-  return fetchApi("/auth/logout", {
-    method: "POST",
-  });
+  const response = await fetch("/api/auth/logout", {method:"POST", credentials:"same-origin"})
+  if (!response.ok) throw new Error("Could not end the cloud session.")
+  return response.json()
 }
 
 export async function getMe() {

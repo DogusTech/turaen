@@ -25,7 +25,8 @@ if (!fs.existsSync(exePath)) {
 }
 
 console.log(`[verify] Launching ${exePath} (grace ${graceMs}ms)`);
-const child = spawn(exePath, [], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: false });
+const profile = fs.mkdtempSync(path.join(require('os').tmpdir(), 'turaen-launch-check-'));
+const child = spawn(exePath, [`--user-data-dir=${profile}`], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: false });
 let stderr = '';
 let stdout = '';
 child.stdout.on('data', (chunk) => { stdout += chunk.toString(); });
@@ -33,14 +34,17 @@ child.stderr.on('data', (chunk) => { stderr += chunk.toString(); });
 
 let exited = false;
 let exitCode = null;
-child.on('exit', (code) => { exited = true; exitCode = code; });
+child.on('exit', (code) => {
+  exited = true; exitCode = code;
+  fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+});
 
 setTimeout(() => {
   if (exited) {
     console.error(`[verify] FAIL: process exited after startup with code ${exitCode}`);
     if (stderr) console.error(`[verify] stderr:\n${stderr}`);
     if (stdout) console.error(`[verify] stdout:\n${stdout}`);
-    process.exit(1);
+    process.exitCode = 1; return;
   }
   const combined = `${stdout}\n${stderr}`;
   const moduleError = /Cannot find module|ERR_MODULE_NOT_FOUND/.test(combined);
@@ -48,10 +52,9 @@ setTimeout(() => {
     console.error('[verify] FAIL: a module resolution error was emitted during startup:');
     console.error(combined);
     try { child.kill(); } catch { /* already gone */ }
-    process.exit(1);
+    process.exitCode = 1; return;
   }
   console.log('[verify] PASS: Turaen.exe survived the grace period with no module errors.');
   if (combined.trim()) console.log(`[verify] startup output:\n${combined}`);
   try { child.kill(); } catch { /* already gone */ }
-  process.exit(0);
 }, graceMs);

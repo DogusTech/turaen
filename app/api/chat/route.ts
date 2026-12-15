@@ -11,8 +11,7 @@ import {
 } from '@/lib/model-capabilities';
 import { FOUNDRY_SYSTEM_PROMPT, isFoundryConfigured, requestFoundryChat } from '@/lib/azure-foundry';
 import { chatProviderEnv } from '@/lib/server/azure/secrets';
-import { verifiedUid } from '@/lib/server/azure/auth';
-import { scheduleTrafficPulse } from '@/lib/server/azure/traffic-pulse';
+import { managedChat } from '@/lib/server/azure/conversations';
 import {
   AZURE_RESPONSES_MODEL,
   isAstraModel,
@@ -58,9 +57,7 @@ function deterministicProfile(prompt: string) {
 }
 
 export async function POST(request: Request) {
-  const response = await chat(request);
-  if (response.ok) scheduleTrafficPulse();
-  return response;
+  return chat(request);
 }
 
 async function chat(request: Request) {
@@ -82,6 +79,8 @@ async function chat(request: Request) {
     const isLocalOllama = model === "Local Engine (Ollama)";
 
     if (isLocalOllama) {
+      if (process.env.VERCEL || !['localhost','127.0.0.1','[::1]'].includes(new URL(request.url).hostname))
+        return NextResponse.json({ error: 'Run local Ollama from the desktop workspace on your machine.' }, { status: 400 });
       // Local execution is the only mode that may connect to localhost.
       const candidateUrls = [
         normalizeEndpoint(process.env.LOCAL_OLLAMA_URL) || LOCAL_OLLAMA_URL,
@@ -238,8 +237,7 @@ Follow that profile consistently. Never invent tool results, file changes, tests
     const responsesRequested = isAstraModel(String(model || ''));
 
     if (responsesRequested) {
-      if (process.env.AZURE_VAULT_URL && !await verifiedUid(request).catch(() => null))
-        return NextResponse.json({ error: 'Sign in to use the managed Azure model.' }, { status: 401 });
+      return managedChat(request, body.sessionId, 'responses', messages.length, async (observe) => {
       const env = await chatProviderEnv();
       if (!isResponsesConfigured(env)) {
         // Distinguish a missing endpoint from a missing key so the operator
@@ -281,7 +279,7 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
         const encoder = new TextEncoder();
         const stream = new ReadableStream<Uint8Array>({
           async start(controller) {
-            const result = await requestResponsesChat({
+            const result = await observe(() => requestResponsesChat({
               env,
               model: AZURE_RESPONSES_MODEL,
               instructions: responsesInstructions,
@@ -294,7 +292,7 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
                   controller.enqueue(encoder.encode(`data: ${JSON.stringify({ token, done: false })}\n\n`));
                 } catch { /* consumer already closed the stream */ }
               },
-            });
+            }), true, abortController.signal);
 
             if (result.ok) {
               controller.enqueue(encoder.encode(`data: ${JSON.stringify({ token: '', done: true, model: result.model, toolCalls: [] })}\n\n`));
@@ -319,7 +317,7 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
         });
       }
 
-      const result = await requestResponsesChat({
+      const result = await observe(() => requestResponsesChat({
         env,
         model: AZURE_RESPONSES_MODEL,
         instructions: responsesInstructions,
@@ -327,16 +325,17 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
         reasoningEffort,
         stream: false,
         signal: abortController.signal,
-      });
+      }));
 
       if (!result.ok) {
         return NextResponse.json(
           { error: result.error, code: result.errorCode },
-          { status: result.status || (result.errorCode === 'MISSING_API_KEY' || result.errorCode === 'MISSING_ENDPOINT' ? 503 : 502) }
+          { status: result.status >= 400 ? result.status : (result.errorCode === 'MISSING_API_KEY' || result.errorCode === 'MISSING_ENDPOINT' ? 503 : 502) }
         );
       }
 
       return NextResponse.json({ response: result.content, model: result.model, toolCalls: [] });
+      });
     }
 
 
@@ -350,8 +349,7 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
       || isAzureFoundryModel(String(model || ''));
 
     if (cloudRequested) {
-      if (process.env.AZURE_VAULT_URL && !await verifiedUid(request).catch(() => null))
-        return NextResponse.json({ error: 'Sign in to use the managed Azure model.' }, { status: 401 });
+      return managedChat(request, body.sessionId, 'foundry', messages.length, async (observe) => {
       if (!isAllowedCloudModel(String(model || '')) && !isAzureFoundryModel(String(model || ''))) {
         return NextResponse.json(
           { error: `'${model}' is not an approved cloud model. Only ${ALLOWED_CLOUD_MODEL} (Azure AI Foundry) is available.` },
@@ -394,7 +392,7 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
           const encoder = new TextEncoder();
           const stream = new ReadableStream<Uint8Array>({
             async start(controller) {
-              const upstream = await requestFoundryChat({
+              const upstream = await observe(() => requestFoundryChat({
                 env,
                 model: ALLOWED_CLOUD_MODEL,
                 messages: foundryMessages,
@@ -409,7 +407,7 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
                     controller.enqueue(encoder.encode(`data: ${JSON.stringify({ token, done: false })}\n\n`));
                   } catch { /* consumer already closed the stream */ }
                 },
-              });
+              }), true, abortController.signal);
 
               if (upstream.ok) {
                 const toolCalls = Array.isArray(upstream.toolCalls) ? upstream.toolCalls : [];
@@ -440,7 +438,7 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
 
       abortTimer = setTimeout(() => abortController.abort(), FOUNDRY_REQUEST_TIMEOUT_MS);
       try {
-        const foundryResult = await requestFoundryChat({
+        const foundryResult = await observe(() => requestFoundryChat({
           env,
           model: ALLOWED_CLOUD_MODEL,
           messages: foundryMessages,
@@ -448,11 +446,11 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
           signal: abortController.signal,
           tools: WORKSPACE_CHAT_TOOLS,
           toolChoice: 'auto',
-        });
+        }));
         if (!foundryResult.ok) {
           return NextResponse.json(
             { error: foundryResult.error, code: foundryResult.errorCode },
-            { status: foundryResult.status || (foundryResult.errorCode === 'MISSING_API_KEY' ? 503 : 502) }
+            { status: foundryResult.status >= 400 ? foundryResult.status : (foundryResult.errorCode === 'MISSING_API_KEY' ? 503 : 502) }
           );
         }
         return NextResponse.json({
@@ -476,6 +474,7 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
       } finally {
         if (abortTimer) clearTimeout(abortTimer);
       }
+      });
     }
 
     // ==========================================

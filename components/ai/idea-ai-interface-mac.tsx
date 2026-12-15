@@ -12,6 +12,8 @@ import { SkillsModal } from "./skills-modal"
 import { FeedbackModal } from "./feedback-modal"
 import { IntegratedTerminalPanel } from "./integrated-terminal-panel"
 import { runAstraWorkspace } from "@/lib/astra-workspace"
+import { cloudConversationId } from "@/lib/cloud-conversation-id"
+import { cloudIdentity } from "@/lib/auth/cloud-identity"
 import { observe, mergeEvent, type EmitActivity } from "@/lib/workspace-activity"
 import { WorkspaceActivity, type ActivityTurn } from "./workspace-activity"
 import { lineCounts } from "@/lib/autonomous/line-counts"
@@ -55,7 +57,9 @@ import { createTaskCheckpoint, loadTaskCheckpoint, saveTaskCheckpoint, clearTask
 import { startTrajectoryRun, appendTrajectoryStep, finalizeTrajectoryRun, estimateTokens as estimateTrajectoryTokens } from "@/lib/trajectory-logger"
 import { noMatchError, invalidPatchError, type ToolError } from "@/lib/agent-tools"
 import { startStripeCheckout } from "@/lib/stripe-billing"
-import { GetStartedGate } from "./get-started-gate"
+import { WorkspaceOnboarding } from "./workspace-onboarding"
+import { byokConfig, byokProviders, isByokProvider } from "@/lib/byok"
+import { isSelfFundedProvider } from "@/lib/plan-entitlements"
 import { DEFAULT_THINKING_DEPTH, applyThinkingDepthToMessages, normalizeThinkingDepth, thinkingDepthMaxTokens, type ThinkingDepth } from "@/lib/thinking-depth"
 import { WorkspaceSettingsProvider, useWorkspaceSettings, stepZoom, workspaceBridge } from "./workspace-settings"
 import {useWorkspaceVoice} from "./use-workspace-voice"
@@ -272,7 +276,6 @@ const CHAT_HISTORY_KEY = "turaen_chat_history"
 const CURRENT_CHAT_KEY = "turaen_current_chat"
 const LAST_PROJECT_KEY = "turaen_last_active_project"
 /** Session flag: the user explicitly chose to continue without signing in. */
-const GUEST_MODE_KEY = "turaen_guest_mode"
 
 function readStoredJson<T>(key: string, fallback: T): T {
   // Canonical `turaen_*` key first, migrating any legacy `ideaai_*` value forward.
@@ -445,6 +448,7 @@ function MainWorkspace() {
   const latestSettings = useRef(settings)
   latestSettings.current = settings
   const [hasHydrated, setHasHydrated] = useState(false)
+  const [setupDone,setSetupDone] = useState(false)
   const [projects, setProjects] = useState<Project[]>([])
   const [selectedProject, setSelectedProject] = useState<string | null>(null)
   const [userEmail, setUserEmail] = useState<string | null>(null)
@@ -456,13 +460,6 @@ function MainWorkspace() {
   /** Why the auth gate was opened (e.g. "run an AI task", "pay an invoice"). */
   const [authGateReason, setAuthGateReason] = useState<string | null>(null)
   /**
-   * True when the user has explicitly chosen "continue without signing in" for
-   * this session. While false and no real user is signed in (and local-dev
-   * entitlement is off), the full-screen Get Started gate is the primary
-   * surface, so the workspace is never shown to a fresh / logged-out visitor.
-   */
-  const [guestMode, setGuestMode] = useState(false)
-  /**
    * When true, the main area shows the fresh welcome/landing view (greeting +
    * quick starters) instead of jumping straight into the last conversation.
    * A fresh app launch starts here; opening a session or sending a prompt
@@ -471,11 +468,6 @@ function MainWorkspace() {
   const [freshWelcome, setFreshWelcome] = useState(true)
   /** Reveals the recent-sessions list from the welcome screen on demand. */
   const [showRecentSessions, setShowRecentSessions] = useState(false)
-  /**
-   * Prompt count for the current guest session. Guests may send exactly ONE
-   * prompt; the second attempt is blocked and opens the Get Started gate.
-   */
-  const [guestPromptCount, setGuestPromptCount] = useState(0)
   /** Thinking depth passed with every request (None / Low / Medium / High). */
   const [thinkingDepth, setThinkingDepth] = useState<ThinkingDepth>(DEFAULT_THINKING_DEPTH)
 
@@ -682,50 +674,11 @@ function MainWorkspace() {
    * active so nothing is gated).
    */
   const requireCloudAuth = useCallback((reason: string): boolean => {
-    if (isAuthenticated || plan.localEntitlement || isLocalDevEntitlementActive()) return false
+    if (isAuthenticated) return false
     setAuthGateReason(reason)
     return true
-  }, [isAuthenticated, plan.localEntitlement])
+  }, [isAuthenticated])
 
-  /**
-   * Guest prompt gate.
-   *
-   * Local-first onboarding means guests are NOT blocked from building: a guest
-   * session runs local prompts freely. The old "one prompt then a wall" limit is
-   * gone. We only track the count so the header pill can nudge a gentle,
-   * non-intrusive sign-in prompt; execution always proceeds.
-   *
-   * Always returns false (never blocks a prompt).
-   */
-  const guardGuestPrompt = useCallback((): boolean => {
-    if (isAuthenticated || plan.localEntitlement) return false
-    setGuestPromptCount((count) => count + 1)
-    return false
-  }, [isAuthenticated, plan.localEntitlement])
-
-  /**
-   * Dismisses the gate and keeps the user in the local `Guest / Local Workspace`
-   * session for this browser session. Called both by the explicit
-   * "continue as guest" action and when a fresh visitor opens cloud-only UI.
-   */
-  const continueAsGuest = useCallback(() => {
-    setAuthGateReason(null)
-    setGuestMode(true)
-    try { window.sessionStorage.setItem(GUEST_MODE_KEY, "1") } catch { /* storage unavailable */ }
-  }, [])
-
-  /** Marks the session authenticated after a successful gate sign-in. */
-  const handleGateAuthenticated = useCallback((user: unknown) => {
-    const account = user as { email?: string | null; displayName?: string | null }
-    setUserEmail(account.email ?? null)
-    setUserName(account.displayName || account.email?.split("@")[0] || "User")
-    setIsAuthenticated(true)
-    setAuthGateReason(null)
-    // Signed-in users are never bound by the 1-prompt guest limit.
-    setGuestPromptCount(0)
-    setGuestMode(false)
-    try { window.sessionStorage.removeItem(GUEST_MODE_KEY) } catch { /* storage unavailable */ }
-  }, [])
 
   /**
    * Signs the user out completely: revokes the server session, clears the
@@ -747,11 +700,8 @@ function MainWorkspace() {
     setUserEmail(null)
     setUserName(null)
     setIsAuthenticated(false)
-    setGuestMode(false)
-    setGuestPromptCount(0)
     setAuthGateReason(null)
     setPlan({ tier: "free", devPreview: false })
-    try { window.sessionStorage.removeItem(GUEST_MODE_KEY) } catch { /* storage unavailable */ }
     try {
       // Remove known Turaen session/profile keys; keep workspace prefs (theme,
       // projects) that are not user-scoped.
@@ -862,7 +812,6 @@ function MainWorkspace() {
   }, [scanLocalModels])
 
   const selectLocalModel = (modelName: string) => {
-    if (requiresProForModel("Local (Ollama)", modelName, plan)) { requestUpgrade("Models above 3B parameters are a Pro feature."); return }
     setProvider("Local (Ollama)")
     setSelectedModel(modelName)
     update({defaultModel: `Local (Ollama)::${modelName}`})
@@ -979,7 +928,7 @@ function MainWorkspace() {
   const handleAttachmentChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     Array.from(event.target.files || []).forEach((file) => {
       if (!file.type.startsWith("image/")) {
-        if (!canAttachFiles(workspaceMentions.length + attachedFiles.length + 1, plan)) { requestUpgrade("Free plans can attach up to 2 files per prompt."); return }
+        if (!isSelfFundedProvider(provider) && !canAttachFiles(workspaceMentions.length + attachedFiles.length + 1, plan)) { requestUpgrade("Free hosted plans can attach up to 2 files per prompt."); return }
         setAttachedFiles((previous) => [...previous, file.name])
         return
       }
@@ -1987,7 +1936,7 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
     }
     return runAgentWithTools(workspaceRoot, initialMessages, async (conversation) => {
       const withDepth = applyThinkingDepthToMessages(conversation as any[], thinkingDepth)
-      const result = await AgentBridge.askLocalAI(sanitizeToolMessageOrder(withDepth) as any, { structured: false, repeat_penalty: 1.15, max_tokens: thinkingDepthMaxTokens(thinkingDepth), thinkingDepth } as any)
+      const result = await AgentBridge.askLocalAI(sanitizeToolMessageOrder(withDepth) as any, { model:selectedModel, structured: false, repeat_penalty: 1.15, max_tokens: thinkingDepthMaxTokens(thinkingDepth), thinkingDepth } as any)
       if (!result.success) throw new Error(result.error || "Local Ollama request failed")
       return toAgentModelReply(String(result.text || result.content || ""))
     }, LOCAL_OLLAMA_NUM_CTX)
@@ -2002,6 +1951,7 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: sanitizeToolMessageOrder(withDepth),
+          sessionId: cloudConversationId(activeChatId),
           model: ALLOWED_CLOUD_MODEL,
           stream: false,
           thinkingDepth,
@@ -2180,6 +2130,7 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
   // --- App Hydration & Persistent Project Loading ---
   useEffect(() => {
     const storedActiveChatId = readStorage("turaen_active_chat") || `chat-${Date.now()}`
+    setSetupDone(readStorage("turaen_setup_complete")==="1")
 
     const storedProjects = readStoredJson<Project[]>("turaen_projects", [])
     setProjects(storedProjects)
@@ -2198,7 +2149,7 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
     setActiveChatId(storedActiveChatId)
     setHasHydrated(true)
     if (AgentBridge.isElectron()) void AgentBridge.workspaceStartup().then(startup => {
-      if (startup?.preferAstra && isLocalDevEntitlementActive() && !latestSettings.current.localOnly && latestSettings.current.defaultModel === "auto") {
+      if (startup?.preferAstra && auth.currentUser && !auth.currentUser.isAnonymous && isLocalDevEntitlementActive() && !latestSettings.current.localOnly && latestSettings.current.defaultModel === "auto") {
         setProvider("Account")
         setSelectedModel(AZURE_RESPONSES_MODEL_LABEL)
       }
@@ -2305,13 +2256,10 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
         const anonymous = Boolean((currentUser as { isAnonymous?: boolean }).isAnonymous)
         setUserEmail(currentUser.email)
         setUserName(currentUser.displayName || currentUser.email?.split("@")[0] || (anonymous ? "Guest" : "User"))
-        const real = !anonymous && Boolean(currentUser.email)
+        const real = !anonymous && (currentUser.emailVerified || currentUser.providerData.some(p=>cloudIdentity(p.providerId,false)))
         setIsAuthenticated(real)
-        // A real sign-in lifts the 1-prompt guest limit and closes the gate.
         if (real) {
-          setGuestPromptCount(0)
-          setGuestMode(false)
-          try { window.sessionStorage.removeItem(GUEST_MODE_KEY) } catch { /* storage unavailable */ }
+          setSetupDone(true); writeStorage("turaen_setup_complete","1"); setAuthGateReason(null)
         }
       } else {
         setUserEmail(null)
@@ -2323,22 +2271,6 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
     return () => unsubscribe()
   }, [])
 
-  // Local-first onboarding: restore the "continue as guest" decision for this
-  // session, and default a brand-new visitor straight into a Guest / Local
-  // Workspace session so the workspace (not a login wall) is the first surface.
-  // Cleared by a real sign-in above. Local-dev runtimes are already ungated.
-  useEffect(() => {
-    let restored = false
-    try { restored = window.sessionStorage.getItem(GUEST_MODE_KEY) === "1" } catch { /* storage unavailable */ }
-    if (restored || isLocalDevEntitlementActive()) {
-      setGuestMode(true)
-      return
-    }
-    // Fresh visitor: enter guest mode automatically. Cloud-only actions still
-    // raise the contextual gate via `requireCloudAuth`.
-    setGuestMode(true)
-    try { window.sessionStorage.setItem(GUEST_MODE_KEY, "1") } catch { /* storage unavailable */ }
-  }, [])
 
   // Desktop auth hand-off completion. When the web auth page hands control back
   // through the `turaen://auth-callback` deep link (forwarded by the Electron
@@ -2361,15 +2293,14 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
       const persistSession = idToken
         ? fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ idToken }) }).catch(() => undefined)
         : Promise.resolve(undefined)
-      void persistSession.then(() => {
+      void persistSession.then(response => {
         if (!isMounted) return
+        if (!response?.ok) { setError(new Error("Sign-in could not be verified. Please sign in again.")); return }
         setUserEmail(email ?? null)
         setUserName(displayName || email?.split("@")[0] || "User")
         setIsAuthenticated(true)
         setAuthGateReason(null)
-        setGuestPromptCount(0)
-        setGuestMode(false)
-        try { window.sessionStorage.removeItem(GUEST_MODE_KEY) } catch { /* storage unavailable */ }
+        setSetupDone(true); writeStorage("turaen_setup_complete","1")
         void getPlanState().then((state) => { if (isMounted) setPlan(state) })
       })
     })
@@ -2664,6 +2595,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
   }
 
   const sendMessage = async (message: any) => {
+    if (!isSelfFundedProvider(provider) && requireCloudAuth("use hosted models")) return
     if (latestSettings.current.localOnly && provider !== "Local (Ollama)") { setError(new Error("Local-only mode requires an Ollama model.")); return }
     if (requiresProForModel(provider, selectedModel, plan)) { requestUpgrade("Upgrade to use this model."); return }
     const newMessages = [...messages, message]
@@ -2712,12 +2644,11 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
     startHardTurnTimer(runId)
 
     try {
-      const providerKey = selectedModel.startsWith("OpenAI")
-        ? "turaen_openai_api_key"
-        : selectedModel.startsWith("Anthropic")
-        ? "turaen_anthropic_api_key"
-        : "turaen_google_api_key"
-      const storedApiKey = (provider === "BYOK" ? readStorage(providerKey) : readStorage("turaen_api_key")) || ""
+      const own = provider === "BYOK" && isByokProvider(selectedModel) ? byokConfig(selectedModel) : null
+      if (provider === "BYOK" && !own?.key) {
+        setSettingsTab("provider-byok"); setIsSettingsOpen(true)
+        throw new Error("Connect your provider in Settings, then send your message again. No sign-in is required.")
+      }
 
       // Local Ollama runs only inside the desktop shell, where the Electron main
       // process owns the localhost connection. In the browser build (or when the
@@ -2809,7 +2740,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
           const signal = abortControllerRef.current!.signal
           const result = await runAstraWorkspace(currentPath, toModelMessages(newMessages.slice(-8)), signal, emit, async (kind, detail) => !needsApproval(kind, detail) || await requestApproval(
             kind === "file" ? "Approve file change" : "Approve terminal command", detail), () => latestSettings.current.autoVerify,
-            () => { if (!signal.aborted && activeRunIdRef.current === runId) resetInactivityTimer(runId) })
+            () => { if (!signal.aborted && activeRunIdRef.current === runId) resetInactivityTimer(runId) }, cloudConversationId(activeChatId))
           if (activeRunIdRef.current !== runId) return
           finalizeAssistantMessage(result, { model: AZURE_RESPONSES_MODEL })
           setStatus("ready")
@@ -2834,15 +2765,16 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
       }
 
       // Cloud Azure or Fallback API
-      const res = await observe(emit, { kind: "thinking" }, () => fetch("/api/chat", {
+      const res = await observe(emit, { kind: "thinking" }, () => fetch(own ? "/api/byok" : "/api/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-API-Key": storedApiKey,
+          ...(own ? { "X-API-Key": own.key } : {}),
         },
         body: JSON.stringify({
           messages: applyThinkingDepthToMessages(toModelMessages(newMessages) as any[], thinkingDepth),
-          model: selectedModel,
+          model: own?.model ?? selectedModel,
+          ...(own ? { provider:selectedModel, resource:own.resource } : !isSelfFundedProvider(provider) ? { sessionId:cloudConversationId(activeChatId) } : {}),
           stream: false,
           thinkingDepth,
           // Reasoning effort maps Low/Medium/High onto GPT-6.2 Astra's
@@ -2917,18 +2849,17 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
     // Local work never requires an account. Only a cloud-routed turn does — so a
     // guest who still has a cloud provider selected is asked to sign in *here*,
     // contextually, rather than at the door.
-    if (provider !== "Local (Ollama)" && provider !== "Offline" && requireCloudAuth("run frontier cloud models")) return
+    if (!isSelfFundedProvider(provider) && requireCloudAuth("run hosted cloud models")) return
     // Guest activity counter (never blocks execution; drives the soft nudge pill).
-    if (guardGuestPrompt()) return
     // Free-plan monthly quota guard: once the quota units are exhausted, block the
     // turn and route the user to the upgrade flow (never a dead-end message).
-    if (!isPro(plan) && !hasUnlimitedQuota(plan) && remainingQuotaUnits <= 0) {
+    if (!isSelfFundedProvider(provider) && !isPro(plan) && !hasUnlimitedQuota(plan) && remainingQuotaUnits <= 0) {
       requestUpgrade("Your monthly quota is exhausted. Upgrade to keep building.")
       return
     }
-    if (!canAttachFiles(workspaceMentions.length + attachedFiles.length, plan)) { requestUpgrade("Free plans can attach up to 2 files per prompt."); return }
+    if (!isSelfFundedProvider(provider) && !canAttachFiles(workspaceMentions.length + attachedFiles.length, plan)) { requestUpgrade("Free hosted plans can attach up to 2 files per prompt."); return }
     const typedCommand = content.trim().match(/^\/\S+/)?.[0]
-    if (typedCommand && requiresProForSlashCommand(typedCommand, plan)) { requestUpgrade(`${typedCommand} is included with Turaen Pro.`); return }
+    if (!isSelfFundedProvider(provider) && typedCommand && requiresProForSlashCommand(typedCommand, plan)) { requestUpgrade(`${typedCommand} is included with Turaen Pro.`); return }
 
     // Layer 1: Pre-Flight Prompt Guard — analyze before dispatching.
     const currentProject = projects.find((p) => p.name === selectedProject)
@@ -3094,7 +3025,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
 
   const selectWorkspaceMention = async (entry: WorkspaceMention) => {
     if (entry.isDirectory) return
-    if (!workspaceMentions.some((item) => item.path === entry.path) && !canAttachFiles(workspaceMentions.length + attachedFiles.length + 1, plan)) { requestUpgrade("Free plans can attach up to 2 files per prompt."); return }
+    if (!isSelfFundedProvider(provider) && !workspaceMentions.some((item) => item.path === entry.path) && !canAttachFiles(workspaceMentions.length + attachedFiles.length + 1, plan)) { requestUpgrade("Free hosted plans can attach up to 2 files per prompt."); return }
     const tokenStart = localInput.lastIndexOf("@")
     const nextInput = `${localInput.slice(0, tokenStart)}@${entry.path} `
     setLocalInput(nextInput)
@@ -3162,7 +3093,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
   }
 
   const selectSlashCommand = (item: (typeof slashCommands)[number]) => {
-    if (requiresProForSlashCommand(item.command, plan)) { requestUpgrade(`${item.command} is included with Turaen Pro.`); return }
+    if (!isSelfFundedProvider(provider) && requiresProForSlashCommand(item.command, plan)) { requestUpgrade(`${item.command} is included with Turaen Pro.`); return }
     if (item.command === "/commit" || item.command === "/pr") {
       setLocalInput("")
       setMentionMode(null)
@@ -3286,8 +3217,8 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
   // Model Choices with Auto-Discovery of Local Models (References 4 & 5)
   const defaultLocalModelChoices: ModelChoice[] = [
     { value: "Local (Ollama)::qwen2.5-coder:3b", label: "qwen2.5-coder:3b", provider: "Local", detail: "3B lightweight · Local Engine", badge: "Free" },
-    { value: "Local (Ollama)::qwen3:8b", label: "qwen3:8b", provider: "Local", detail: "8B parameters · Local Engine", badge: "PRO" },
-    { value: "Local (Ollama)::qwen2.5-coder:7b", label: "qwen2.5-coder:7b", provider: "Local", detail: "7B code specialist · Local Engine", badge: "PRO" },
+    { value: "Local (Ollama)::qwen3:8b", label: "qwen3:8b", provider: "Local", detail: "8B parameters · Local Engine", badge: "Free" },
+    { value: "Local (Ollama)::qwen2.5-coder:7b", label: "qwen2.5-coder:7b", provider: "Local", detail: "7B code specialist · Local Engine", badge: "Free" },
     { value: "Local (Ollama)::llama3.2:3b", label: "llama3.2:3b", provider: "Local", detail: "3B lightweight · Local Engine", badge: "Local" },
   ]
 
@@ -3331,28 +3262,14 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
       detail: "32B · self-hosted GPU · scale-to-zero · 2x Pay-As-You-Go",
       badge: "PRO",
     },
-    { value: "BYOK::OpenAI GPT-4.1", label: "GPT-4.1", provider: "OpenAI", detail: "Bring your own API key", badge: "PRO" },
-    { value: "BYOK::Anthropic Claude", label: "Claude", provider: "Anthropic", detail: "Bring your own API key", badge: "PRO" },
+    ...Object.entries(byokProviders).map(([id,p])=>({value:`BYOK::${id}`,label:p.label,provider:p.label,detail:"Use your provider key without a Turaen account",badge:"BYOK"})),
   ]
 
   const currentProviderModel = `${provider}::${selectedModel}`
   /** True when the active selection routes through the on-demand Cloud GPU. */
   const isGpuModel = provider === GPU_PROVIDER_KEY || selectedModel === GPU_MODEL_LABEL
-  /**
-   * The Get Started gate is shown to guest users when they attempt a gated
-   * action (run an AI task, upgrade/purchase a plan, or pay an invoice). The
-   * local-dev entitlement bypasses the gate entirely.
-   */
-  const showAuthGate = Boolean(authGateReason) && !authLoading && !isAuthenticated && !plan.localEntitlement
-  /**
-   * The full-screen startup gate is deliberately disabled: local-first
-   * onboarding drops every visitor straight into an interactive
-   * `Guest / Local Workspace` session instead of a premature login wall.
-   * Sign-in is requested later, and only contextually — when the user triggers
-   * a cloud-dependent action (see `requireCloudAuth`). Kept as a named `false`
-   * so the render branch remains self-documenting and the intent is explicit.
-   */
-  const showStartupGate: boolean = false
+  const showAuthGate = Boolean(authGateReason) && !authLoading && !isAuthenticated
+  const showStartupGate = !setupDone && !isAuthenticated
   /** Pro Plan GPU usage percentage shown in the sidebar meter. */
   const gpuUsagePercentValue = plan.localEntitlement
     ? 100
@@ -3395,13 +3312,12 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
     const separator = value.indexOf("::")
     const nextProvider = value.slice(0, separator)
     const nextModel = value.slice(separator + 2)
-    // Just-in-time cloud gate: local Ollama stays frictionless, but frontier
-    // cloud models / BYOK / Cloud GPU need an account (they run in the cloud).
+    // BYOK needs network access, not a Turaen identity.
     const isCloudChoice =
       nextProvider !== "Local (Ollama)" && nextProvider !== "Offline"
-    if (isCloudChoice && requireCloudAuth("use frontier cloud models")) return
+    if (!isSelfFundedProvider(nextProvider) && requireCloudAuth("use hosted cloud models")) return
     if (settings.localOnly && isCloudChoice) return
-    if (requiresProForModel(nextProvider, nextModel, plan)) { requestUpgrade(nextProvider === "BYOK" ? "BYOK cloud providers are included with Turaen Pro." : "This model is a Pro model."); return }
+    if (requiresProForModel(nextProvider, nextModel, plan)) { requestUpgrade("This hosted model is included with Turaen Pro."); return }
     setProvider(nextProvider)
     setSelectedModel(nextModel)
     update({defaultModel: value})
@@ -3727,6 +3643,13 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
   // "continue as guest" choice sees the Get Started surface as the whole app
   // frame. This prevents the workspace from flashing before auth resolves and
   // guarantees the gate reappears the instant a user signs out.
+  const finishSetup = (choice:string) => {
+    const model = installedLocalModels[0]?.name || "qwen2.5-coder:3b"
+    selectProviderModel(choice === "Local (Ollama)::auto" ? `Local (Ollama)::${model}` : choice)
+    setAuthGateReason(null)
+    writeStorage("turaen_setup_complete","1")
+    setSetupDone(true)
+  }
   if (showStartupGate) {
     return (
       <div data-research-lab className="turaen-shell turaen-shell--edge relative h-screen w-full overflow-hidden">
@@ -3740,12 +3663,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
             isPro={false}
           />
           <div className="relative flex min-h-0 flex-1 items-center justify-center">
-            <GetStartedGate
-              onAuthenticated={handleGateAuthenticated}
-              onContinueAsGuest={continueAsGuest}
-              onViewPlans={() => { setSettingsTab("provider-account"); setIsSettingsOpen(true) }}
-              reason={null}
-            />
+            <WorkspaceOnboarding onChoose={finishSetup} localOnly={settings.localOnly}/>
           </div>
         </div>
       </div>
@@ -4490,12 +4408,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
             aria-label="Get started with Turaen"
           >
             <div className="h-full max-h-[92%] w-full max-w-lg overflow-hidden rounded-3xl">
-              <GetStartedGate
-                onAuthenticated={handleGateAuthenticated}
-                onContinueAsGuest={continueAsGuest}
-                onViewPlans={() => { setSettingsTab("provider-account"); setIsSettingsOpen(true) }}
-                reason={authGateReason}
-              />
+              <WorkspaceOnboarding onChoose={finishSetup} reason={authGateReason} localOnly={settings.localOnly}/>
             </div>
           </motion.div>
         )}
@@ -4548,7 +4461,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
         onRunGit={() => { setInspectorTab("changes"); setInspectorOpen(true) }}
         onFocusComposer={() => textareaRef.current?.focus()}
         onSwitchModel={() => { setSettingsTab("provider-local"); setIsSettingsOpen(true) }}
-        onRunCommand={(command) => { if (requiresProForSlashCommand(command, plan)) { requestUpgrade(`${command} is included with Turaen Pro.`); return } setLocalInput(`${command} `); textareaRef.current?.focus() }}
+        onRunCommand={(command) => { if (!isSelfFundedProvider(provider) && requiresProForSlashCommand(command, plan)) { requestUpgrade(`${command} is included with Turaen Pro.`); return } setLocalInput(`${command} `); textareaRef.current?.focus() }}
       />
       <UpgradeModal isOpen={Boolean(upgradeReason)} reason={upgradeReason || undefined} plan={plan} onClose={() => setUpgradeReason(null)} />
       {upgradeSuccess && <div className="fixed inset-0 z-50 grid place-items-center bg-emerald-600/95 p-6 text-white"><div className="flex max-w-md flex-col items-center text-center"><motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 16 }} className="grid h-24 w-24 place-items-center rounded-full border-4 border-white/80 bg-white text-emerald-600 shadow-2xl"><CheckCircle2 className="h-14 w-14" strokeWidth={2.5} /></motion.div><h2 className="mt-7 text-3xl font-semibold tracking-tight">Turaen Pro is active</h2><p className="mt-3 text-sm text-white/85">Your workspace has been upgraded. Full local models, cloud providers, and Night Shift automation are now available.</p><button type="button" onClick={() => setUpgradeSuccess(false)} className="mt-8 rounded-full bg-white px-6 py-3 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50">Continue to workspace</button></div></div>}

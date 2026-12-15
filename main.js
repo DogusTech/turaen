@@ -1,9 +1,9 @@
 // Load `.env.local` into process.env before anything reads configuration.
 // Uses `dotenv` when available and falls back to a dependency-free parser.
 // Only counts are logged, never secret values.
-const { loadEnvironment } = require('./load-env');
-try {
-  const envResult = loadEnvironment({ baseDir: __dirname });
+const { app, BrowserWindow, ipcMain, nativeTheme, safeStorage, dialog, shell } = require('electron');
+if (!app.isPackaged) try {
+  const envResult = require('./load-env').loadEnvironment({ baseDir: __dirname });
   if (envResult.loaded) {
     const envFileName = require('path').basename(envResult.path);
     console.info(`[env] Loaded ${envResult.applied}/${envResult.parsed} variable(s) from ${envFileName} via ${envResult.source}.`);
@@ -14,7 +14,6 @@ try {
   console.warn(`[env] Environment loading skipped: ${error && error.message ? error.message : error}`);
 }
 
-const { app, BrowserWindow, ipcMain, nativeTheme, safeStorage, dialog, shell } = require('electron');
 // Speech credentials belong only to the Next.js server, never a terminal child.
 delete process.env.ELEVENLABS_API_KEY;
 const path = require('path');
@@ -197,7 +196,9 @@ async function openPreferredExternalBrowser(url, preferredBrowser) {
 
 
 const demoWorkspace = !app.isPackaged && process.env.TURAEN_DEMO_WORKSPACE;
-const userDataPath = demoWorkspace ? `${demoWorkspace}-profile` : path.join(app.getPath('home'), '.togetlinkk-data');
+const profileOverride = app.commandLine.getSwitchValue('user-data-dir');
+const userDataPath = profileOverride && path.isAbsolute(profileOverride) ? profileOverride :
+  demoWorkspace ? `${demoWorkspace}-profile` : path.join(app.getPath('home'), '.togetlinkk-data');
 if (!fsSync.existsSync(userDataPath)) {
   fsSync.mkdirSync(userDataPath, { recursive: true });
 }
@@ -2197,6 +2198,19 @@ ipcMain.handle('ask-cloud-ai', async (event, messages, options = {}) => {
       };
     }
 
+    if (app.isPackaged) {
+      if (event.senderFrame?.url?.split('/').slice(0, 3).join('/') !== 'https://turaen.com') {
+        return { success: false, error: 'Cloud chat requires the hosted Turaen workspace.' };
+      }
+      const response = await event.sender.session.fetch('https://turaen.com/api/chat', {
+        method: 'POST', credentials: 'include', redirect: 'error', signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', Origin: 'https://turaen.com' },
+        body: JSON.stringify({ model: ACTIVE_CLOUD_MODEL, messages, stream: false, max_tokens: clampFoundryMaxTokens(options?.maxTokens) }),
+      });
+      if (!response.ok) return { success: false, error: `Hosted chat returned HTTP ${response.status}.` };
+      const result = await response.json();
+      return { success: true, text: result.response, content: result.response, toolCalls: result.toolCalls };
+    }
     const apiKey = foundryApiKey();
     if (!apiKey) {
       return {
@@ -2432,7 +2446,7 @@ function createWindow() {
     }
     const startUrl = isDev
       ? (process.env.TURAEN_ELECTRON_URL || 'http://localhost:3000/mac-test')
-      : (process.env.TURAEN_WEB_APP_URL || process.env.IDEAAI_WEB_APP_URL || 'https://turaen.com/mac-test');
+      : 'https://turaen.com/mac-test';
     mainWindow.loadURL(startUrl);
   })();
 

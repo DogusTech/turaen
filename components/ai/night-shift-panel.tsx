@@ -1,6 +1,7 @@
 'use client'
 import {useWorkspaceSettings} from "./workspace-settings"
 import {WorkspaceBackupPanel} from "./workspace-backup-panel"
+import {NightCloudJobs} from "./night-cloud-jobs"
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import {
@@ -479,6 +480,7 @@ export function NightShiftPanel({
                 </div>
 
                 {/* Remote Worker */}
+                {allowRemote && <NightCloudJobs titles={taskQueue.map(task => task.title)} onUpgrade={onUpgrade} />}
                 {allowRemote && <WorkspaceBackupPanel key={currentWorkspaceRoot} root={currentWorkspaceRoot || ""}/>}
                 <div className="rounded-[24px] border border-[#e0e0e0] dark:border-[#262626] bg-[#fcfcfc] dark:bg-[#161616] p-5 shadow-[0px_2px_8px_rgba(0,0,0,0.02)]">
                   <button type="button" onClick={() => setRemoteWorkerOpen((open) => !open)} className="flex w-full items-center justify-between text-left">

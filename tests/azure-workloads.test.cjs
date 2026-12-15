@@ -12,8 +12,8 @@ Module._load = function (name, ...rest) {
   if (name === "next/server") return { after: work => background.push(work) }
   if (name === "@/lib/firebase-admin") return {
     getAdminAuth: () => ({
-      verifyIdToken: async token => { if (!["alice", "bob"].includes(token)) throw Object.assign(Error(), { code: "auth/invalid-id-token" }); return { uid: token } },
-      verifySessionCookie: async token => { if (token !== "valid") throw Error(); return { uid: "alice" } },
+      verifyIdToken: async token => { if (!["alice", "bob"].includes(token)) throw Object.assign(Error(), { code: "auth/invalid-id-token" }); return { uid: token, email_verified:true, firebase:{sign_in_provider:"password"} } },
+      verifySessionCookie: async token => { if (token !== "valid") throw Error(); return { uid: "alice", email_verified:true, firebase:{sign_in_provider:"password"} } },
     }),
     getAdminDb: () => ({ collection: () => ({ doc: () => ({ get: async () => ({ data: () => undefined }) }) }) }),
   }

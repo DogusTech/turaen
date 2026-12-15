@@ -54,3 +54,4 @@ togetlink_massive_dataset*.json
 **/*.p12
 cookies.txt
 *.log
+/h -u origin main --force

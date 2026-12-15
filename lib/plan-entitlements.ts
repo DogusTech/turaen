@@ -91,6 +91,7 @@ export function thinkingDepthQuotaMultiplier(depth: string | null | undefined): 
  * depth, rounded to one decimal for display stability.
  */
 export function requestQuotaCost(model: string, provider?: string, depth?: string | null): number {
+  if (isSelfFundedProvider(provider)) return 0
   const cost = modelQuotaWeight(model, provider) * thinkingDepthQuotaMultiplier(depth)
   return Math.max(0.5, Math.round(cost * 10) / 10)
 }
@@ -269,12 +270,16 @@ export function modelParameterCount(model: string): number | null {
   return match ? Number(match[1]) : null
 }
 
+export function isSelfFundedProvider(provider?: string) {
+  return provider === "BYOK" || provider === "Local (Ollama)" || provider === "Offline" || provider === "Local"
+}
+
 export function requiresProForModel(provider: string, model: string, plan: PlanState): boolean {
+  if (isSelfFundedProvider(provider)) return false
   if (hasUnlimitedQuota(plan) || isPro(plan)) return false
-  if (provider === "BYOK") return true
   // Cloud / Account tiers: Free users MAY use lightweight / fast cloud models
   // (Flash-style), but the heavy flagship reasoning tier (GPT-6.2 Astra) and
-  // heavy MoE deployments require Pro. Local models above 3B also require Pro.
+  // heavy MoE deployments require Pro.
   if (provider === "Cloud" || provider === "Account") {
     return !isLightweightCloudModel(model)
   }

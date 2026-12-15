@@ -28,6 +28,30 @@ export async function createItem(item: Item) {
   return true
 }
 
+export async function replaceItem(item: Item, etag: string) {
+  if (!etag) throw new CloudError(503, "Missing state version.")
+  const res = await cosmos(item.pk, item.id, {
+    method: "PUT", headers: { "if-match": etag }, body: JSON.stringify(item),
+  })
+  if (res.status === 412) return false
+  if (!res.ok) throw new CloudError(503, "Cosmos state update unavailable.")
+  return true
+}
+
+export async function recentItems(pk: string, kind: "conversation" | "night-job") {
+  const res = await cosmos(pk, "", {
+    method: "POST", headers: { "content-type": "application/query+json", "x-ms-documentdb-isquery": "true" },
+    body: JSON.stringify({
+      query: "SELECT TOP 25 * FROM c WHERE c.kind = @kind ORDER BY c.updatedAt DESC",
+      parameters: [{ name: "@kind", value: kind }],
+    }),
+  })
+  if (!res.ok) throw new CloudError(503, "Cosmos list unavailable.")
+  const data = await readJson(res, 2_000_000)
+  if (!Array.isArray(data.Documents)) throw new CloudError(503, "Invalid Cosmos list response.")
+  return data.Documents as Record<string, any>[]
+}
+
 export async function findItem(pk: string, id: string) {
   const res = await cosmos(pk, id)
   if (res.status === 404) return null

@@ -11,7 +11,7 @@ import { TuraenLogo } from "@/components/brand/turaen-logo"
 import { type PlanState, hasUnlimitedQuota, isPro, planDisplayName } from "@/lib/plan-entitlements"
 import { startStripeCheckout } from "@/lib/stripe-billing"
 import { PREFERRED_BROWSER_OPTIONS, readPreferredBrowser, savePreferredBrowser, type PreferredBrowser } from "@/lib/external-browser"
-import { readStorage, writeStorage } from "@/lib/storage-keys"
+import { ByokSetup } from "./byok-setup"
 
 import { GPU_PRIVACY_BADGE } from "@/lib/gpu-metering"
 import { version } from "../../package.json"
@@ -429,11 +429,8 @@ export function SettingsModal({ isOpen, onClose, initialTab = "general", userEma
           </section>}
 
           {activeTab === "provider-byok" && <section className="max-w-2xl space-y-6">
-            <header><h3 className="text-2xl font-semibold tracking-tight">Bring your own keys</h3><p className="mt-2 text-sm text-[var(--turaen-ink-muted)]">Keys are saved in this app profile and used when you select the corresponding provider.</p></header>
-            {[
-              { label: "OpenAI", key: "turaen_openai_api_key" },
-              { label: "Anthropic", key: "turaen_anthropic_api_key" },
-            ].map((prov) => <label key={prov.key} className="turaen-settings-card block p-4 text-sm font-medium">{prov.label}<input type="password" autoComplete="off" placeholder="API key" defaultValue={readStorage(prov.key) || ""} onChange={(event) => writeStorage(prov.key, event.target.value.trim())} className="mt-2 w-full rounded-lg border border-[var(--turaen-hairline)] bg-transparent px-3 py-2 font-normal" /></label>)}
+            <header><h3 className="text-2xl font-semibold tracking-tight">Bring your own key</h3><p className="mt-2 text-sm text-[var(--turaen-ink-muted)]">Connect a provider, then choose it in the model menu. No Turaen account is required.</p></header>
+            <ByokSetup />
           </section>}
 
           {activeTab === "general" && <section className="max-w-2xl space-y-5">

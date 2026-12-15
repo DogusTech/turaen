@@ -7,7 +7,8 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const appxPath = process.argv[2] || path.join(__dirname, '..', 'release', 'Turaen 0.1.12.appx');
+const config = require('../package.json');
+const appxPath = process.argv[2] || path.join(__dirname, '..', 'release', `Turaen ${config.version}.appx`);
 
 if (!fs.existsSync(appxPath)) {
   console.error(`[appx] package not found: ${appxPath}`);
@@ -35,9 +36,9 @@ if (!fs.existsSync(manifestPath)) {
 const manifest = fs.readFileSync(manifestPath, 'utf8');
 
 const identity = manifest.match(/<Identity[^>]*>/i);
-const name = manifest.match(/Name="([^"]+)"/i);
-const version = manifest.match(/Version="([^"]+)"/i);
-const publisher = manifest.match(/Publisher="([^"]+)"/i);
+const name = identity?.[0].match(/\bName="([^"]+)"/i);
+const version = identity?.[0].match(/\bVersion="([^"]+)"/i);
+const publisher = identity?.[0].match(/\bPublisher=["']([^"']+)["']/i);
 
 console.log(`[appx] package: ${appxPath}`);
 console.log(`[appx] Identity: ${identity ? identity[0].replace(/\s+/g, ' ') : '(not found)'}`);
@@ -46,3 +47,7 @@ console.log(`[appx] Version: ${version ? version[1] : '(not found)'}`);
 console.log(`[appx] Publisher: ${publisher ? publisher[1] : '(not found)'}`);
 
 fs.rmSync(tmpDir, { recursive: true, force: true });
+if (name?.[1] !== config.build.appx.identityName || publisher?.[1] !== config.build.appx.publisher || version?.[1] !== `${config.version}.0`) {
+  console.error('[appx] Store identity does not match the release configuration.');
+  process.exitCode = 1;
+}

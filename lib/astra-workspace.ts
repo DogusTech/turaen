@@ -8,10 +8,10 @@ type Turn = MultimodalMessage
 type Action = { tool?: string; path?: string; command?: string; search?: string; replace?: string; summary?: string }
 const commandPattern = /^(?:node --test(?: [\w./-]+\.(?:c|m)?js)?|(?:npm|pnpm) test|go test \.\/\.\.\.|cargo test|python -m pytest|dotnet test)$/i
 
-async function nextAction(messages: Turn[], signal: AbortSignal, progress: () => void): Promise<Action> {
+async function nextAction(messages: Turn[], signal: AbortSignal, progress: () => void, sessionId?: string): Promise<Action> {
   const response = await fetch("/api/chat", {
     method: "POST", headers: { "Content-Type": "application/json" }, signal,
-    body: JSON.stringify({ model: AZURE_RESPONSES_MODEL, workspaceActions: true, messages, stream: true }),
+    body: JSON.stringify({ model: AZURE_RESPONSES_MODEL, workspaceActions: true, messages, stream: true, sessionId }),
   })
   if (!response.ok) throw new Error((await response.json()).error || `Astra returned HTTP ${response.status}`)
   if (!response.body) throw new Error("Astra returned no stream.")
@@ -42,7 +42,7 @@ async function nextAction(messages: Turn[], signal: AbortSignal, progress: () =>
 }
 
 export async function runAstraWorkspace(root: string, turns: Turn[], signal: AbortSignal,
-  emit: EmitActivity, approve: (kind: "file" | "command", detail: string) => Promise<boolean>, autoVerify = () => true, progress = () => {}) {
+  emit: EmitActivity, approve: (kind: "file" | "command", detail: string) => Promise<boolean>, autoVerify = () => true, progress = () => {}, sessionId?: string) {
   const tree = await observe(emit, { kind: "search", target: "Workspace files" }, () => AgentBridge.inspectWorkspace(root),
     r => ({ success: r.success, count: r.content?.filter(f => !f.isDirectory).length }))
   if (!tree.success || !tree.content) throw new Error(tree.error || "Could not inspect workspace.")
@@ -55,7 +55,7 @@ export async function runAstraWorkspace(root: string, turns: Turn[], signal: Abo
   let failure = "", changed = false, verified = false
   for (let index = 0; index < 18; index++) {
     signal.throwIfAborted()
-    const action = await observe(emit, { kind: "thinking" }, () => nextAction(history, signal, progress))
+    const action = await observe(emit, { kind: "thinking" }, () => nextAction(history, signal, progress, sessionId))
     signal.throwIfAborted()
     let result = ""
     const file = action.path || ""

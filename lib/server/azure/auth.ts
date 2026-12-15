@@ -2,8 +2,13 @@ import "server-only"
 import { getAdminAuth } from "@/lib/firebase-admin"
 import { CloudError, within } from "./transport"
 import { isLocalhostHostname } from "@/lib/plan-entitlements"
+import { cloudIdentity } from "@/lib/auth/cloud-identity"
+
+const verified = new WeakMap<Request, string>()
 
 export async function verifiedUid(request: Request) {
+  const cached = verified.get(request)
+  if (cached) return cached
   const bearer = request.headers.get("authorization")
   const origin = request.headers.get("origin")
   const target = new URL(request.url)
@@ -21,9 +26,13 @@ export async function verifiedUid(request: Request) {
   const session = /(?:^|;\s*)session=([^;]+)/.exec(cookies)?.[1]
   const id = /(?:^|;\s*)__session=([^;]+)/.exec(cookies)?.[1]
   try {
-    if (bearer?.startsWith("Bearer ")) return (await within(getAdminAuth().verifyIdToken(bearer.slice(7), true))).uid
-    if (!bearer && session) return (await within(getAdminAuth().verifySessionCookie(session, true))).uid
-    if (!bearer && id) return (await within(getAdminAuth().verifyIdToken(id, true))).uid
+    const auth = bearer?.startsWith("Bearer ") ? await within(getAdminAuth().verifyIdToken(bearer.slice(7), true))
+      : !bearer && session ? await within(getAdminAuth().verifySessionCookie(session, true))
+      : !bearer && id ? await within(getAdminAuth().verifyIdToken(id, true)) : null
+    if (auth?.uid && cloudIdentity(auth.firebase?.sign_in_provider,auth.email_verified)) {
+      verified.set(request, auth.uid)
+      return auth.uid
+    }
   } catch (err) {
     if (err instanceof CloudError) throw err
     if (!/^auth\/(?:argument-error|invalid-argument|invalid-id-token|invalid-session-cookie|id-token-expired|id-token-revoked|session-cookie-expired|session-cookie-revoked|user-disabled|user-not-found)$/.test(String((err as {code?: string})?.code)))

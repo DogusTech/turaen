@@ -1,40 +1,21 @@
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
-import { getAdminAuth } from "@/lib/firebase-admin";
+import { getAdminAuth } from "@/lib/firebase-admin"
+import { authBody, authError, cookieOptions, reply } from "@/lib/auth/auth-http"
+import { AuthFailure } from "@/lib/auth/code-policy"
+import { cloudIdentity } from "@/lib/auth/cloud-identity"
 
-export async function POST(req: Request) {
+export async function POST(request:Request) {
   try {
-    const body = await req.json();
-    const idToken = body.idToken;
-
-    if (!idToken) {
-      return NextResponse.json({ error: "Missing idToken" }, { status: 400 });
-    }
-
-    const auth = getAdminAuth();
-    
-    // Set session expiration to 5 days.
-    const expiresIn = 60 * 60 * 24 * 5 * 1000;
-    
-    // Create the session cookie. This will also verify the ID token in the process.
-    // The session cookie will have the same claims as the ID token.
-    const sessionCookie = await auth.createSessionCookie(idToken, { expiresIn });
-
-    const response = NextResponse.json({ status: "success" });
-    
-    // Set cookie
-    response.cookies.set("session", sessionCookie, {
-      maxAge: 60 * 60 * 24 * 5, // 5 days in seconds
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      sameSite: "lax",
-    });
-
-    return response;
-
-  } catch (error: any) {
-    console.error("Session route error:", error);
-    return NextResponse.json({ error: "Internal Server Error or Invalid Token" }, { status: 401 });
+    const {idToken}=await authBody(request)
+    if(typeof idToken!=="string" || idToken.length>16000) throw new AuthFailure("Sign in to continue.",401)
+    const admin=getAdminAuth(),claims=await admin.verifyIdToken(idToken,true)
+    if(!cloudIdentity(claims.firebase.sign_in_provider,claims.email_verified) || Date.now()/1000-claims.auth_time>300)
+      throw new AuthFailure("Sign in again with a verified email address.",401)
+    const maxAge=5*24*60*60
+    const cookie=await admin.createSessionCookie(idToken,{expiresIn:maxAge*1000})
+    const response=reply({success:true})
+    response.cookies.set("session",cookie,{...cookieOptions,maxAge})
+    return response
+  } catch(error){
+    return authError(/^auth\/(?:argument-error|invalid-id-token|id-token-revoked|id-token-expired|user-disabled)$/.test((error as {code?:string})?.code||"") ? new AuthFailure("Sign in again.",401) : error)
   }
 }

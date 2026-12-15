@@ -1,5 +1,6 @@
 import "server-only"
 import { readFile } from "node:fs/promises"
+import { dependency } from "./insights"
 
 export class CloudError extends Error {
   constructor(readonly status: number, message: string, readonly upgrade = false) { super(message) }
@@ -37,7 +38,7 @@ export async function readJson(input: Request | Response, limit: number, status 
 export const audiences = {
   vault: "https://vault.azure.net", arm: "https://management.azure.com",
   logs: "https://api.loganalytics.io", cosmos: "https://cosmos.azure.com", blob: "https://storage.azure.com",
-  ingestion: "https://monitor.azure.com",
+  ingestion: "https://monitor.azure.com", bus: "https://servicebus.azure.net",
 } as const
 type Service = keyof typeof audiences
 const cached = new Map<Service, { value: string; expires: number }>()
@@ -87,8 +88,10 @@ export function boundedFetch(url: string, init: RequestInit = {}, ms = 5000) {
 }
 
 export async function azureFetch(service: Service, url: string, init: RequestInit = {}) {
-  const headers = new Headers(init.headers)
-  const value = await token(service)
-  headers.set("Authorization", service === "cosmos" ? encodeURIComponent(`type=aad&ver=1.0&sig=${value}`) : `Bearer ${value}`)
-  return boundedFetch(url, { ...init, headers })
+  return dependency(service, async () => {
+    const headers = new Headers(init.headers)
+    const value = await token(service)
+    headers.set("Authorization", service === "cosmos" ? encodeURIComponent(`type=aad&ver=1.0&sig=${value}`) : `Bearer ${value}`)
+    return boundedFetch(url, { ...init, headers })
+  }, res => res.status)
 }

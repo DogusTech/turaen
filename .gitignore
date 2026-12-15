@@ -101,3 +101,4 @@ _legacy-projects/.ideaai/
 env.local
 cookies.txt
 sent_emails.txt
+/h -u origin main --force
