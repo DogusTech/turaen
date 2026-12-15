@@ -23,9 +23,6 @@ import {
   MapPin
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { logout } from "@/lib/api/auth"
-import { auth } from "@/lib/firebase"
-import { signOut } from "firebase/auth"
 
 const NAV_ITEMS = [
   { label: "Home", href: "/dashboard", icon: Home },
@@ -64,15 +61,7 @@ export function DashboardTopNav() {
     [pathname],
   )
 
-  const handleLogout = async () => {
-    try {
-      await logout()
-      await signOut(auth)
-      window.location.href = "/login"
-    } catch (err) {
-      console.error("Logout failed:", err)
-    }
-  }
+  const handleLogout = () => window.location.assign("/logout")
 
   // Close dropdown on outside click
   useEffect(() => {

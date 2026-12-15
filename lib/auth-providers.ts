@@ -3,6 +3,7 @@
 import {
   GithubAuthProvider,
   GoogleAuthProvider,
+  OAuthProvider,
   type AuthProvider,
 } from "firebase/auth"
 
@@ -37,9 +38,14 @@ export function buildGithubProvider(): GithubAuthProvider {
   return provider
 }
 
-export type SocialProviderId = "google" | "github"
+export type SocialProviderId = "google" | "microsoft" | "github"
 
 export function buildSocialProvider(id: SocialProviderId): AuthProvider {
+  if (id === "microsoft") {
+    const provider = new OAuthProvider("microsoft.com")
+    provider.setCustomParameters({ prompt: "select_account" })
+    return provider
+  }
   return id === "github" ? buildGithubProvider() : buildGoogleProvider()
 }
 
@@ -71,34 +77,27 @@ export function preferRedirectSignIn(): boolean {
  * `authDomain`, a disabled identitytoolkit API, or an unwhitelisted request
  * origin). Rather than dumping the raw Firebase string we explain the fix.
  */
-export function describeAuthError(error: unknown): string {
+export function describeAuthError(error: unknown, provider?: string): string {
   const code = (error as { code?: string } | null)?.code ?? ""
   const rawMessage = error instanceof Error ? error.message : String(error ?? "")
+  const method = provider ? `${provider} sign-in` : "This sign-in method"
 
   switch (code) {
     case "auth/permission-denied-on-the-service":
     case "auth/configuration-not-found":
     case "auth/operation-not-allowed":
-      return (
-        "Authentication is not fully configured for this domain yet. " +
-        "Enable Email/Password + the Google and GitHub sign-in providers in the " +
-        "Firebase console, add this domain to Authentication → Settings → " +
-        "Authorized domains, and make sure the Identity Toolkit API is enabled."
-      )
+      return `${method} is not enabled for this site. Try another sign-in method or contact support.`
     case "auth/unauthorized-domain":
-      return (
-        "This domain is not authorised for sign-in. Add it under Firebase → " +
-        "Authentication → Settings → Authorized domains, then try again."
-      )
+      return `${method} is not available on this domain. Try the email code option or contact support.`
     case "auth/invalid-api-key":
     case "auth/api-key-not-valid":
-      return "The Firebase API key is invalid or restricted. Check the web API key in the Firebase console."
+      return "Sign-in is not configured correctly on this site. Please contact support."
     case "auth/email-already-in-use":
       return "An account with that email already exists. Log in instead."
     case "auth/invalid-email":
       return "That email address doesn’t look right."
     case "auth/weak-password":
-      return "Choose a stronger password — at least 6 characters."
+      return "Choose a stronger password with at least 8 characters."
     case "auth/wrong-password":
     case "auth/invalid-credential":
     case "auth/user-not-found":
@@ -107,25 +106,25 @@ export function describeAuthError(error: unknown): string {
       return "Too many attempts. Wait a moment and try again."
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
-      return "The sign-in window was closed before it finished."
+    case "auth/user-cancelled":
+      return `${method} was cancelled. Try again when you’re ready.`
     case "auth/popup-blocked":
       return "Your browser blocked the sign-in popup. Allow popups for this site and retry."
     case "auth/account-exists-with-different-credential":
-      return "An account already exists with this email using a different sign-in method."
+      return "You already have an account with this email. Sign in using your original method."
+    case "auth/operation-not-supported-in-this-environment":
+    case "auth/web-storage-unsupported":
+      return `${method} needs browser storage. Open this page in your browser, or use an email code.`
     case "auth/network-request-failed":
-      return "Network error while contacting Firebase. Check your connection and try again."
+      return "We couldn’t reach the sign-in service. Check your connection and try again."
     default:
       // Firebase surfaces "The requested action is invalid." for a stale or
       // mismatched OAuth request — most often a misconfigured `authDomain` or an
       // origin missing from Authorized domains. Map it to actionable guidance.
       if (/requested action is invalid/i.test(rawMessage)) {
-        return (
-          "Google / GitHub sign-in could not complete because this domain isn’t " +
-          "authorised. Add the site origin (for example turaen.com) under Firebase → " +
-          "Authentication → Settings → Authorized domains, confirm " +
-          "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN is <project>.firebaseapp.com, and retry."
-        )
+        return `${method} could not complete. Start again, or use an email code.`
       }
+      if (code || /^Firebase:/i.test(rawMessage)) return `${method} could not complete. Try again or choose another method.`
       return rawMessage || "Something went wrong. Please try again."
   }
 }

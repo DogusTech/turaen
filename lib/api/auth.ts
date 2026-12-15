@@ -16,6 +16,7 @@ export async function createSession(idToken: string) {
       "Content-Type": "application/json",
     },
     credentials: "same-origin",
+    signal: AbortSignal.timeout(20000),
     body: JSON.stringify({ idToken })
   });
   
@@ -33,13 +34,27 @@ export async function createSession(idToken: string) {
   return data;
 }
 
-export async function logout() {
-  if (typeof document !== 'undefined') {
-    document.cookie = "session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-  }
-  const response = await fetch("/api/auth/logout", {method:"POST", credentials:"same-origin"})
-  if (!response.ok) throw new Error("Could not end the cloud session.")
-  return response.json()
+let pendingLogout: Promise<void> | null = null
+
+export function logout() {
+  return pendingLogout ??= performLogout().finally(() => { pendingLogout = null })
+}
+
+async function performLogout() {
+  const { endAccountSession } = await import("../auth/logout")
+  setCsrfToken("")
+  await endAccountSession(async () => {
+    const response = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin", signal: AbortSignal.timeout(15000) })
+    if (!response.ok) throw new Error("Could not end the cloud session.")
+  }, async () => {
+    const [{ signOut }, { auth }] = await Promise.all([import("firebase/auth"), import("../firebase")])
+    await signOut(auth)
+  }, async () => {
+    const bridge = (window as Window & { electronAPI?: { invoke(channel: string, state: object): Promise<{ success: boolean }> } }).electronAPI
+    if (bridge && !(await bridge.invoke("subscription:set", { tier: "free", devPreview: false })).success) {
+      throw new Error("Could not reset the desktop subscription.")
+    }
+  })
 }
 
 export async function getMe() {

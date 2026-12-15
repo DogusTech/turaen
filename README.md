@@ -22,6 +22,8 @@
 
 In the main workspace (`/mac-test`), press **Ctrl+,** for Settings or **Ctrl+K** for commands. New profiles start in Ultra Dark with Inter at 110% zoom. Existing Light and System preferences are preserved. **Ctrl+=**, **Ctrl+-**, and **Ctrl+0** change or reset the scale. Desktop preferences are mirrored to the Electron profile; web preferences stay in the browser profile.
 
+Open **Profile** below **Settings** to sign in, create an account, or return to Get Started as a guest. Members can open account settings or log out. Signing out clears session credentials, saved provider keys, and the cached subscription without removing local projects or workspace preferences.
+
 For speech, configure `ELEVENLABS_API_KEY` on the Next.js server, then enable **Settings → Voice**. The key needs speech-to-text and text-to-speech access and sufficient credits. Voice-list access enables the dropdown; for a restricted key, enter an authorized voice ID instead. Click **Voice** to record and click the listening control again to transcribe and submit through the same approval flow as typed prompts. Automatic spoken replies and idle prompts are separate opt-ins. Audio and synthesis text go to ElevenLabs; production routes require an authenticated session. Local-only mode disables these routes and cloud inference. It is not an operating-system firewall for commands you run in a terminal.
 
 **Hosted Ollama** is an explicit alternative, not a silent fallback. Choose **Azure Ollama** and submit a public task description (up to 2,000 characters). The hosted chat does not receive prior turns, workspace files, or attachments. Optional signed-in **Workspace → Share task outcomes and duration** records metadata only. Both features are disabled by local-only mode.

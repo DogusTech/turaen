@@ -21,19 +21,10 @@ import { getFirestore } from "firebase/firestore";
  *      every Identity Toolkit call answers
  *      `auth/permission-denied-on-the-service`.
  */
-const projectId = readEnv("NEXT_PUBLIC_FIREBASE_PROJECT_ID") || "togetlink-7beaf";
-
-function readEnv(name: string): string | undefined {
-  const raw = process.env[name];
-  if (typeof raw !== "string") return undefined;
-  // Guard against accidental trailing/leading whitespace (a leading space in an
-  // API key or authDomain yields auth/invalid-api-key or a redirect mismatch).
-  const trimmed = raw.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-}
+const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() || "togetlink-7beaf";
 
 const firebaseConfig = {
-  apiKey: readEnv("NEXT_PUBLIC_FIREBASE_API_KEY") || "AIzaSyAozBBvxswOapfcm8E19PKn1CoBcQbi77I",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim() || "AIzaSyAozBBvxswOapfcm8E19PKn1CoBcQbi77I",
   // Custom auth origin: production always signs in on turaen.com so the OAuth
   // popup/redirect never exposes `.firebaseapp.com`. The `__/auth/*` and
   // `__/firebase/*` rewrites in next.config.mjs proxy the managed Firebase
@@ -44,16 +35,16 @@ const firebaseConfig = {
   // Identity Toolkit build a malformed `__/auth/handler` URL, which surfaces as
   // `auth/permission-denied-on-the-service` or "The requested action is
   // invalid." during `signInWithPopup`.
-  authDomain: (process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "turaen.com")
+  authDomain: (process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim() || "turaen.com")
     .replace(/^https?:\/\//, "")
     .replace(/\/+$/, "")
     .trim(),
   projectId,
   storageBucket:
-    readEnv("NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET") || `${projectId}.firebasestorage.app`,
-  messagingSenderId: readEnv("NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID") || "49036602621",
-  appId: readEnv("NEXT_PUBLIC_FIREBASE_APP_ID") || "1:49036602621:web:8764308bb34f38b8422294",
-  measurementId: readEnv("NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID"),
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET?.trim() || `${projectId}.firebasestorage.app`,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID?.trim() || "49036602621",
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID?.trim() || "1:49036602621:web:8764308bb34f38b8422294",
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID?.trim() || undefined,
 };
 
 const app: FirebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);

@@ -1,7 +1,7 @@
 import "server-only"
 import { getAdminAuth } from "@/lib/firebase-admin"
 import { CloudError, within } from "./transport"
-import { isLocalhostHostname } from "@/lib/plan-entitlements"
+import { matchesRequestOrigin } from "@/lib/auth/same-origin"
 import { cloudIdentity } from "@/lib/auth/cloud-identity"
 
 const verified = new WeakMap<Request, string>()
@@ -11,15 +11,7 @@ export async function verifiedUid(request: Request) {
   if (cached) return cached
   const bearer = request.headers.get("authorization")
   const origin = request.headers.get("origin")
-  const target = new URL(request.url)
-  let sameOrigin = origin === target.origin
-  if (!sameOrigin && origin && isLocalhostHostname(target.hostname)) {
-    try {
-      const browser = new URL(origin)
-      sameOrigin = browser.origin === origin && browser.protocol === target.protocol && browser.port === target.port &&
-        isLocalhostHostname(browser.hostname) && browser.host === request.headers.get("host")
-    } catch { /* Malformed origins never match. */ }
-  }
+  const sameOrigin = matchesRequestOrigin(request)
   const sameOriginRead = !origin && request.method === "GET" && request.headers.get("sec-fetch-site") === "same-origin"
   if ((origin || !bearer) && !sameOrigin && !sameOriginRead) throw new CloudError(403, "Same-origin request required.")
   const cookies = request.headers.get("cookie") || ""

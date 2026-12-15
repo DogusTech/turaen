@@ -10,7 +10,10 @@ const db={collection:collection=>({doc:id=>`${collection}/${id}`}),runTransactio
 const auth={createUser:async data=>{
   if(users.has(data.email))throw Object.assign(Error(),{code:"auth/email-already-exists"})
   const user={...data,uid:"verified-user"};users.set(data.email,user);return user
-},getUserByEmail:async email=>users.get(email),createCustomToken:async uid=>`test:${uid}`}
+},getUserByEmail:async email=>{
+  if(!users.has(email))throw Object.assign(Error(),{code:"auth/user-not-found"})
+  return users.get(email)
+},createCustomToken:async uid=>`test:${uid}`}
 Module._load=function(name,...rest){
   if(name==="server-only")return {}
   if(name==="@/lib/firebase-admin")return {getAdminDb:()=>db,getAdminAuth:()=>auth}
@@ -39,4 +42,21 @@ test("password registration requires delivered code, enforces cooldown, and cann
   now+=61000
   assert.equal((await post(verify,{...await issue(),password:"changed password"})).status,409)
   assert.equal(users.get(email).password,password)
+})
+test("email OTP signs up from signin, reuses a verified provider UID from signup, and respects account restrictions",async()=>{
+  process.env.AUTH_OTP_SECRET="test-only".repeat(5)
+  const post=(handler,data)=>handler(new Request("https://app.test/api/auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)}))
+  const run=async(email,purpose)=>{
+    const issue=await post(send,{email,purpose});assert.equal(issue.status,200)
+    return post(verify,{...await issue.json(),email,purpose,code:mail.at(-1).text.match(/\b\d{6}\b/)[0]})
+  }
+  assert.equal((await run(" New@Example.invalid ","signin")).status,200)
+  assert.equal(users.get("new@example.invalid").emailVerified,true)
+  for(const [name,overrides,status] of [["oauth",{},200],["unverified",{emailVerified:false},403],["disabled",{disabled:true},403],["mfa",{multiFactor:{enrolledFactors:[{}]}},403]]){
+    const email=name+"@example.invalid",user={uid:name,email,emailVerified:true,...overrides}
+    users.set(email,user)
+    const response=await run(email,"signup");assert.equal(response.status,status)
+    if(status===200)assert.equal((await response.json()).token,"test:oauth")
+    assert.equal(users.get(email),user)
+  }
 })

@@ -1,6 +1,5 @@
 import type { Metadata } from "next"
-import { SplitCardShell } from "@/components/auth/turaen-auth-shell"
-import { TuraenAuthPanel } from "@/components/auth/turaen-auth-panel"
+import { AccountAccess } from "@/components/auth/account-access"
 
 export const metadata: Metadata = {
   title: "Log in — Turaen",
@@ -17,14 +16,5 @@ export const metadata: Metadata = {
  * the `turaen://auth-callback` deep link.
  */
 export default function LoginPage() {
-  return (
-    <SplitCardShell
-      title="Log in to Turaen"
-      switchText="Don’t have an account?"
-      switchHref="/register"
-      switchLabel="Create an account"
-    >
-      <TuraenAuthPanel mode="login" />
-    </SplitCardShell>
-  )
+  return <AccountAccess signup={false} allowGuest />
 }

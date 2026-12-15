@@ -10,23 +10,42 @@ function purposeOf(value:unknown) {
   throw new AuthFailure("Choose a sign-in method.")
 }
 async function passwordOwner(email:string,token:unknown) {
-  const claims=typeof token==="string" && token.length<16000 ? await getAdminAuth().verifyIdToken(token,true) : null
+  const claims=typeof token==="string" && token.length<16000 ? await getAdminAuth().verifyIdToken(token,true).catch((error: {code?:string}) => {
+    if (/^auth\/(?:argument-error|invalid-id-token|id-token-expired|id-token-revoked|user-disabled)$/.test(error.code ?? "")) return null
+    throw error
+  }) : null
   if(!claims || claims.email?.toLowerCase()!==email || claims.firebase.sign_in_provider!=="password" || Date.now()/1000-claims.auth_time>900)
     throw new AuthFailure("Sign in with your password again to verify this email.",401)
   return claims.uid
 }
 export async function sendAuthCode(request:Request) {
+  let operation = "reserve-email-challenge"
   try {
     const b=await authBody(request),email=emailAddress(b.email),purpose=purposeOf(b.purpose)
     if(purpose==="verify-password")await passwordOwner(email,b.idToken)
     const client=getResendClient()
     if(!client) throw new AuthFailure("Email delivery is unavailable. Please try again later.",503)
     const {id,code}=await reserve(email,purpose,request)
+    operation = "deliver-email-challenge"
     const sent=await client.emails.send({from:resolveFromEmail(),to:email,subject:"Your Turaen verification code",
       text:`Your Turaen verification code is ${code}. It expires in 10 minutes. If you did not request this code, you can ignore this email.`})
-    if(sent.error || !sent.data?.id) throw new AuthFailure("We could not send the email. Please try again after the cooldown.",503,cooldown)
+    if(sent.error || !sent.data?.id) {
+      console.error("Resend rejected verification email", {reason: sent.error?.name ?? "missing-message-id"})
+      throw new AuthFailure("We could not send the email. Please try again after the cooldown.",503,cooldown)
+    }
     return reply({id,cooldown})
-  } catch(error){return authError(error)}
+  } catch(error){return authError(error, operation, "We couldn't send a sign-in code. Try again shortly or use another sign-in method.")}
+}
+
+async function passwordlessAccount(email: string) {
+  const admin = getAdminAuth()
+  try { return await admin.getUserByEmail(email) }
+  catch (error) { if ((error as { code?: string }).code !== "auth/user-not-found") throw error }
+  try { return await admin.createUser({ email, emailVerified: true }) }
+  catch (error) {
+    if ((error as { code?: string }).code !== "auth/email-already-exists") throw error
+    return admin.getUserByEmail(email)
+  }
 }
 export async function verifyAuthCode(request:Request) {
   try {
@@ -41,8 +60,8 @@ export async function verifyAuthCode(request:Request) {
       if(existing.disabled || existing.email?.toLowerCase()!==email)throw new AuthFailure("Sign in again to verify your email.",401)
       await admin.updateUser(owner,{emailVerified:true})
       return reply({verified:true})
-    } else if(purpose==="signin") {
-      user=await admin.getUserByEmail(email)
+    } else if(purpose==="signin" || purpose==="signup") {
+      user=await passwordlessAccount(email)
       if(user.disabled || !user.emailVerified || user.multiFactor?.enrolledFactors?.length) throw new AuthFailure("Use your original sign-in method for this account.",403)
     } else {
       // Never attach a password to an existing identity or verify an account created by someone else.
@@ -53,6 +72,6 @@ export async function verifyAuthCode(request:Request) {
     const code=(error as {code?:string})?.code
     if(code==="auth/email-already-exists") return authError(new AuthFailure("An account already uses this email. Sign in instead.",409))
     if(code==="auth/user-not-found") return authError(new AuthFailure("No account uses this email yet. Choose Sign up to create one.",404))
-    return authError(error)
+    return authError(error, "verify-email-challenge", "We couldn't finish verifying your email. Request another code or use another sign-in method.")
   }
 }

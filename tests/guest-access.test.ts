@@ -41,6 +41,6 @@ test("email codes are purpose-bound, time-limited, attempt-limited and resend-li
   assert.equal(charge(first,61000,5,60000).count,2)
 })
 test("post-auth destinations stay on this origin",()=>{
-  for(const value of ["//example.test","/%2fexample.test","/\\example.test","https://example.test"])assert.equal(safeReturnTo(value),"/mac-test")
+  for(const value of ["//example.test","/%2fexample.test","/\\example.test","https://example.test","/signin?returnTo=/signin","/logout"])assert.equal(safeReturnTo(value),"/mac-test")
   assert.equal(safeReturnTo("/mac-test?welcome=1"),"/mac-test?welcome=1")
 })

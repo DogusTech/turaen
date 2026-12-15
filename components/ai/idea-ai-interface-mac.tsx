@@ -8,6 +8,7 @@ import { onAuthStateChanged } from "firebase/auth"
 import { auth } from "@/lib/firebase"
 import { logout } from "@/lib/api/auth"
 import { SettingsModal } from "./settings-modal"
+import { SidebarProfileMenu } from "./sidebar-profile-menu"
 import { SkillsModal } from "./skills-modal"
 import { FeedbackModal } from "./feedback-modal"
 import { IntegratedTerminalPanel } from "./integrated-terminal-panel"
@@ -47,7 +48,7 @@ import {
 import { buildRepoMap, renderRepoMapSection, type RepoMap } from "@/lib/repo-map"
 import { getContextBudget, packConversationByTier, type ContextBudget } from "@/lib/context-budget"
 import { sanitizeToolMessageOrder } from "@/lib/tool-message-sanitizer"
-import { migrateLegacyStorage, readStorage, removeStorage, writeStorage } from "@/lib/storage-keys"
+import { migrateLegacyStorage, readStorage, writeStorage } from "@/lib/storage-keys"
 import { persistJsonSafe, sanitizeChatMessagesForStorage, setItemSafe } from "@/lib/chat-persistence"
 import { replaceAcrossLineEndings } from "@/lib/line-endings"
 
@@ -457,6 +458,10 @@ function MainWorkspace() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   /** True once the initial auth state is still resolving. */
   const [authLoading, setAuthLoading] = useState(true)
+  const signingOut = useRef(false)
+  const identityRevision = useRef(0)
+  const handoff = useRef<Promise<unknown> | null>(null)
+  const [logoutStatus, setLogoutStatus] = useState<"idle" | "pending" | "failed">("idle")
   /** Why the auth gate was opened (e.g. "run an AI task", "pay an invoice"). */
   const [authGateReason, setAuthGateReason] = useState<string | null>(null)
   /**
@@ -680,38 +685,31 @@ function MainWorkspace() {
   }, [isAuthenticated])
 
 
-  /**
-   * Signs the user out completely: revokes the server session, clears the
-   * Firebase user, drops the local `turaen_*` session flags and profile state,
-   * then returns to the Get Started gate. The gate reappears immediately because
-   * `isAuthenticated` flips to false and `guestMode` is reset.
-   */
   const handleLogout = useCallback(async () => {
-    // Stop any in-flight turn before tearing the session down.
+    if (signingOut.current) return
+    signingOut.current = true
+    ++identityRevision.current
+    setLogoutStatus("pending")
+    setIsSettingsOpen(false)
+    setIsAuthenticated(false)
+    setUserName(null)
+    setUserEmail(null)
+    setAuthGateReason(null)
+    setPlan({ tier: "free", devPreview: false })
     try {
       activeRunIdRef.current += 1
       abortControllerRef.current?.abort()
       void AgentBridge.abortLocalAI()
       void AgentBridge.abortCloudAI()
     } catch { /* nothing was running */ }
-    try { await logout() } catch { /* server session may already be gone */ }
-    try { const { signOut } = await import("firebase/auth"); await signOut(auth) } catch { /* offline sign-out */ }
-    // Clear user-scoped state so a stale profile never lingers behind the gate.
-    setUserEmail(null)
-    setUserName(null)
-    setIsAuthenticated(false)
-    setAuthGateReason(null)
-    setPlan({ tier: "free", devPreview: false })
     try {
-      // Remove known Turaen session/profile keys; keep workspace prefs (theme,
-      // projects) that are not user-scoped.
-      const USER_SCOPED_KEYS = [
-        "turaen_api_key", "turaen_openai_api_key", "turaen_anthropic_api_key",
-        "turaen_google_api_key", "turaen_openrouter_api_key", "turaen_plan_state",
-      ]
-      for (const key of USER_SCOPED_KEYS) removeStorage(key)
-    } catch { /* storage unavailable */ }
-    setIsSettingsOpen(false)
+      await handoff.current
+      await logout()
+      window.location.replace("/get-started")
+    } catch {
+      signingOut.current = false
+      setLogoutStatus("failed")
+    }
   }, [])
 
   useEffect(() => {
@@ -2250,25 +2248,39 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
   }, [messages, activeChatId, selectedProject, hasHydrated])
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      if (currentUser) {
-        // Anonymous Firebase users are still guests for gating purposes.
-        const anonymous = Boolean((currentUser as { isAnonymous?: boolean }).isAnonymous)
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      const current = ++identityRevision.current
+      if (signingOut.current) return
+      if (currentUser && !currentUser.isAnonymous) {
         setUserEmail(currentUser.email)
-        setUserName(currentUser.displayName || currentUser.email?.split("@")[0] || (anonymous ? "Guest" : "User"))
-        const real = !anonymous && (currentUser.emailVerified || currentUser.providerData.some(p=>cloudIdentity(p.providerId,false)))
+        setUserName(currentUser.displayName || currentUser.email?.split("@")[0] || "Member")
+        const real = currentUser.emailVerified || currentUser.providerData.some(p=>cloudIdentity(p.providerId,false))
         setIsAuthenticated(real)
         if (real) {
           setSetupDone(true); writeStorage("turaen_setup_complete","1"); setAuthGateReason(null)
         }
       } else {
+        if (AgentBridge.isElectron()) {
+          // A desktop login persists in the renderer's cookie jar after a restart.
+          const session = await fetch("/api/auth/session", { cache: "no-store", signal: AbortSignal.timeout(8000) })
+            .then(response => response.ok ? response.json() : null).catch(() => null)
+          if (identityRevision.current !== current || signingOut.current || handoff.current) return
+          if (session?.member) {
+            setUserEmail(session.member.email)
+            setUserName(session.member.displayName || session.member.email?.split("@")[0] || "Member")
+            setIsAuthenticated(true)
+            setSetupDone(true)
+            setAuthLoading(false)
+            return
+          }
+        }
         setUserEmail(null)
         setUserName(null)
         setIsAuthenticated(false)
       }
       setAuthLoading(false)
     })
-    return () => unsubscribe()
+    return () => { ++identityRevision.current; unsubscribe() }
   }, [])
 
 
@@ -2282,27 +2294,28 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
     if (!bridge?.on) return
     let isMounted = true
     const unsubscribe = bridge.on("auth:deep-link", (rawUrl) => {
-      if (typeof rawUrl !== "string" || !rawUrl.toLowerCase().startsWith("turaen://")) return
+      if (signingOut.current || handoff.current || typeof rawUrl !== "string" || !rawUrl.toLowerCase().startsWith("turaen://auth-callback?")) return
+      ++identityRevision.current
       const queryIndex = rawUrl.indexOf("?")
       const params = new URLSearchParams(queryIndex >= 0 ? rawUrl.slice(queryIndex + 1) : "")
       const idToken = params.get("id_token") || ""
-      const email = params.get("email")
-      const displayName = params.get("display_name")
       // Establish the server session cookie in the Electron context so any
       // subsequent server-authorized requests are honored.
       const persistSession = idToken
-        ? fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ idToken }) }).catch(() => undefined)
+        ? fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", signal: AbortSignal.timeout(15000), body: JSON.stringify({ idToken }) }).catch(() => undefined)
         : Promise.resolve(undefined)
-      void persistSession.then(response => {
-        if (!isMounted) return
-        if (!response?.ok) { setError(new Error("Sign-in could not be verified. Please sign in again.")); return }
+      handoff.current = persistSession.then(async response => {
+        if (!response?.ok) throw new Error("Unverified handoff")
+        const { email, displayName } = await response.json()
+        if (!isMounted || signingOut.current) return
         setUserEmail(email ?? null)
         setUserName(displayName || email?.split("@")[0] || "User")
         setIsAuthenticated(true)
         setAuthGateReason(null)
         setSetupDone(true); writeStorage("turaen_setup_complete","1")
         void getPlanState().then((state) => { if (isMounted) setPlan(state) })
-      })
+      }).catch(() => { if (isMounted && !signingOut.current) setError(new Error("Sign-in could not be verified. Please sign in again.")) })
+        .finally(() => { handoff.current = null; if (isMounted) setAuthLoading(false) })
     })
     return () => { isMounted = false; try { unsubscribe?.() } catch { /* noop */ } }
   }, [])
@@ -3723,7 +3736,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
         {/* SINGLE MINIMALIST LEFT SIDEBAR                            */}
         {/* ========================================================= */}
         {sidebarOpen && (
-          <aside className="ideaai-sidebar flex w-[268px] min-w-0 shrink-0 flex-col overflow-hidden border-r border-[var(--turaen-hairline)]">
+          <aside className="ideaai-sidebar flex w-[268px] min-w-0 max-w-full shrink-0 flex-col overflow-hidden border-r border-[var(--turaen-hairline)]">
             <div className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-4 pb-4 pt-6">
               {/* Header / Brand */}
               <div className="flex items-center justify-between px-2">
@@ -3905,7 +3918,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
             </div>
 
             {/* Sidebar Footer: plan card. Free shows quota meters; Pro shows GPU billing. */}
-            <div className="turaen-sidebar-hairline border-t p-3 space-y-1">
+            <div className="turaen-sidebar-hairline max-h-full overflow-y-auto border-t p-3 space-y-1">
               {gpuUsage.locked && isPro(plan) && (
                 <div role="alert" className="turaen-billing-locked mb-2 rounded-xl border p-3">
                   <p className="text-[11px] font-semibold text-[var(--turaen-danger-ink)]">Cloud GPU paused</p>
@@ -4062,6 +4075,13 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
                 <Settings2 size={13} strokeWidth={1.5} />
                 <span>Settings</span>
               </button>
+              <SidebarProfileMenu member={isAuthenticated} name={userName} email={userEmail}
+                loading={authLoading || logoutStatus !== "idle"} onSettings={() => openSettings("provider-account")} onLogout={handleLogout} />
+              {logoutStatus === "pending" && <p role="status" className="px-3 text-xs">Signing out…</p>}
+              {logoutStatus === "failed" && <div role="alert" className="px-3 text-xs">
+                Sign-out could not be confirmed. Check your connection.{" "}
+                <button type="button" className="underline" onClick={handleLogout}>Retry sign-out</button>
+              </div>}
             </div>
           </aside>
         )}

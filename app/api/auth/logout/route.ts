@@ -1,46 +1,26 @@
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
-import { getAdminAuth } from "@/lib/firebase-admin";
+import { cookies } from "next/headers"
+import { NextResponse } from "next/server"
+import { getAdminAuth } from "@/lib/firebase-admin"
+import { cookieOptions } from "@/lib/auth/auth-http"
+import { CHALLENGE_COOKIE, RESET_COOKIE } from "@/lib/auth/forgot-password"
 
 export async function POST(req: Request) {
-  try {
-    const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get("session");
-
-    if (sessionCookie) {
-      try {
-        const decodedClaims = await getAdminAuth().verifySessionCookie(sessionCookie.value);
-        await getAdminAuth().revokeRefreshTokens(decodedClaims.sub);
-      } catch (e) {
-        console.warn("Could not revoke session, might already be expired or invalid", e);
-      }
+  const origin = req.headers.get("origin")
+  if (origin && origin !== new URL(req.url).origin) return new Response(null, { status: 403 })
+  const session = (await cookies()).get("session")
+  if (session) {
+    try {
+      const admin = getAdminAuth()
+      const claims = await admin.verifySessionCookie(session.value)
+      await admin.revokeRefreshTokens(claims.sub)
+    } catch {
+      // Even an expired session or an Admin outage must not leave local cookies behind.
+      console.warn("Could not revoke the Firebase session during logout.")
     }
-
-    const response = NextResponse.json({ status: "success" });
-    response.cookies.set("session", "", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      sameSite: "lax",
-      maxAge: 0,
-    });
-    // Also clear the plan entitlement cookie so a signed-out user can never keep
-    // a stale Pro tier after logout.
-    response.cookies.set("turaen_plan", "", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      sameSite: "lax",
-      maxAge: 0,
-    });
-
-    return response;
-
-  } catch (error: any) {
-    console.error("Logout route error:", error);
-    const response = NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-    response.cookies.delete("session");
-    response.cookies.delete("turaen_plan");
-    return response;
   }
+  const response = NextResponse.json({ status: "success" }, { headers: { "Cache-Control": "no-store" } })
+  for (const key of ["session", "turaen_plan", CHALLENGE_COOKIE, RESET_COOKIE]) {
+    response.cookies.set(key, "", { ...cookieOptions, maxAge: 0 })
+  }
+  return response
 }

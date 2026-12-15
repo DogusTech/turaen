@@ -156,8 +156,8 @@ export default function BlogNavbar() {
               )}
             </div>
 
-            <Link href="/changelog" className="flex items-center h-[56px] cursor-pointer hover:text-[#1f1f1f]" onMouseEnter={handleMouseLeave}>
-              Changelog
+            <Link href="/docs" className="flex items-center h-[56px] cursor-pointer hover:text-[#1f1f1f]" onMouseEnter={handleMouseLeave}>
+              Documentation
             </Link>
           </div>
         </div>

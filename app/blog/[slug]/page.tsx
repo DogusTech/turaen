@@ -239,7 +239,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
                   <img src="/dogus-yilmaz.png" alt="DoÄŸuÅŸ YÄ±lmaz" className="w-full h-full object-cover" />
                 </div>
                 <div>
-                  <a href="/authors/dogus-yilmaz" className="text-[16px] font-semibold text-[#1f1f1f] hover:underline hover:text-[#1a73e8] transition-colors">DoÄŸuÅŸ YÄ±lmaz</a>
+                  <a href="/founder" className="text-[16px] font-semibold text-[#1f1f1f] hover:underline hover:text-[#1a73e8] transition-colors">Doğuş Yılmaz</a>
                   <div className="text-[14px] text-[#444746] flex items-center space-x-2 mt-0.5">
                      <span>CEO at IdeaAI</span>
                      <span className="text-gray-300">â€¢</span>

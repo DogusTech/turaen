@@ -49,6 +49,13 @@ export function proxy(request: NextRequest) {
 
   const isAiPath = url.pathname === '/ai' || url.pathname.startsWith('/ai/')
   const isAiLandingPath = url.pathname === '/ai-landing-page' || url.pathname.startsWith('/ai-landing-page/')
+  const aliases: Record<string, string> = {
+    '/ai/login': '/signin', '/ai/register': '/signup',
+    '/dashboard': '/mac-test', '/ai/dashboard': '/app',
+  }
+  if (Object.hasOwn(aliases, url.pathname)) {
+    return NextResponse.redirect(new URL(aliases[url.pathname] + url.search, request.url))
+  }
 
   // 0. Immediate 301 Permanent Redirect from ideaai.togetlink.com & ai.togetlink.com -> turaen.com
   if (isLegacyAiSubdomain) {
@@ -85,11 +92,11 @@ export function proxy(request: NextRequest) {
     }
 
     // 3. Authentication Check for AI Route
-    const isAppRoute = (isTuraenDomain && (url.pathname === '/app' || url.pathname.startsWith('/app/'))) || isAiPath
+    const isAppRoute = url.pathname === '/app' || (isTuraenDomain && url.pathname.startsWith('/app/')) || isAiPath
     if (isAppRoute) {
       const isPitchDeck = url.pathname === '/ai/pitch-deck' || url.pathname === '/app/pitch-deck'
       const session = request.cookies.get('session')?.value
-      const isLocalhost = hostname === 'localhost' || hostname.endsWith('.localhost')
+      const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.localhost')
 
       if (!session && !isPitchDeck && !isLocalhost) {
         if (isTuraenDomain) {
@@ -98,6 +105,8 @@ export function proxy(request: NextRequest) {
           return NextResponse.redirect(new URL('/ai-landing-page/login', request.url))
         }
       }
+      if (url.pathname === '/app' || url.pathname === '/ai')
+        return NextResponse.redirect(new URL('/mac-test' + url.search, request.url))
     }
 
     // 4. Turaen Domain Rewrites (turaen.com)
@@ -155,6 +164,7 @@ export function proxy(request: NextRequest) {
       if (
         url.pathname === '/signin' || url.pathname === '/signup' ||
         url.pathname === '/login' ||
+        url.pathname === '/logout' ||
         url.pathname.startsWith('/login/') ||
         url.pathname === '/register' ||
         url.pathname.startsWith('/register/') ||
@@ -168,9 +178,11 @@ export function proxy(request: NextRequest) {
         return NextResponse.next()
       }
 
-      // Rewrite everything else (/, /login, /register, etc.) to /ai-landing-page/*
-      const landingRewrite = `/ai-landing-page${url.pathname === '/' ? '' : url.pathname}`
-      return NextResponse.rewrite(new URL(landingRewrite, request.url))
+      // Only this marketing page still lives under the legacy landing tree.
+      // Let actual App Router pages (including /founder and /pricing) resolve normally.
+      if (url.pathname === '/cursor-alternative') {
+        return NextResponse.rewrite(new URL('/ai-landing-page/cursor-alternative' + url.search, request.url))
+      }
     }
   }
 

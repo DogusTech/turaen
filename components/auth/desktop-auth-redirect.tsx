@@ -11,29 +11,13 @@ import { buildDesktopAuthCallbackUrl, isDesktopAuthFlow } from "@/lib/desktop-au
 export async function desktopAuthCallbackForUser(user: User): Promise<string | null> {
   if (typeof window === "undefined") return null
   if (!isDesktopAuthFlow(window.location.search)) return null
-  const idToken = await user.getIdToken().catch(() => "")
+  const idToken = await user.getIdToken()
   return buildDesktopAuthCallbackUrl({
     idToken,
     email: user.email ?? null,
     displayName: user.displayName ?? null,
     uid: user.uid,
   })
-}
-
-/**
- * Resolves the post-sign-in destination. In a desktop auth hand-off it triggers
- * the `turaen://auth-callback` deep link (returning the URL so the caller can
- * render a manual "Open Turaen" fallback); otherwise it returns the normal web
- * `redirect`/default path for the router.
- */
-export async function resolvePostAuthDestination(
-  user: User,
-  defaultRedirect: string,
-): Promise<{ mode: "desktop"; url: string } | { mode: "web"; path: string }> {
-  const url = await desktopAuthCallbackForUser(user)
-  if (url) return { mode: "desktop", url }
-  const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams()
-  return { mode: "web", path: params.get("redirect") || defaultRedirect }
 }
 
 /**

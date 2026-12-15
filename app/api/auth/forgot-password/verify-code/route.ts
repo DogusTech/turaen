@@ -1,104 +1,30 @@
-import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import {
-  CHALLENGE_COOKIE,
-  MAX_ATTEMPTS,
-  RESET_COOKIE,
-  RESET_TOKEN_TTL_SECONDS,
-  type ChallengePayload,
-  type ResetPayload,
-  hashCode,
-  safeEqual,
-  signChallenge,
-  verifyChallenge,
-} from "@/lib/auth/forgot-password";
+import { cookies } from "next/headers"
+import { getAdminAuth } from "@/lib/firebase-admin"
+import { authBody, authError, cookieOptions, reply } from "@/lib/auth/auth-http"
+import { AuthFailure, emailAddress } from "@/lib/auth/code-policy"
+import { consume } from "@/lib/auth/code-store"
+import { CHALLENGE_COOKIE, RESET_COOKIE } from "@/lib/auth/forgot-password"
 
-export const runtime = "nodejs";
+export const runtime = "nodejs"
 
-/**
- * POST /api/auth/forgot-password/verify-code
- *
- * Checks the submitted 6-digit code against the signed challenge cookie,
- * enforcing both the 10-minute expiry and the 5-attempt ceiling. On success it
- * clears the challenge and issues a short-lived, single-use reset cookie that
- * `reset-password` will spend.
- */
-export async function POST(req: Request) {
-  let code = "";
+export async function POST(request: Request) {
   try {
-    const body = await req.json();
-    code = typeof body?.code === "string" ? body.code.replace(/\D/g, "") : "";
-  } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    const { code } = await authBody(request)
+    const raw = (await cookies()).get(CHALLENGE_COOKIE)?.value
+    let challenge
+    try { challenge = JSON.parse(raw ?? "null") } catch { challenge = null }
+    if (!challenge || typeof challenge.id !== "string") throw new AuthFailure("This code has expired. Request a new one.")
+    const email = emailAddress(challenge.email)
+    await consume(email, challenge.id, code, "recovery")
+    // Firebase owns the single-use reset grant; deleting a browser cookie alone is not revocation.
+    const link = await getAdminAuth().generatePasswordResetLink(email)
+    const grant = new URL(link).searchParams.get("oobCode")
+    if (!grant) throw new Error("Missing Firebase reset grant")
+    const response = reply({ success: true, verified: true })
+    response.cookies.delete(CHALLENGE_COOKIE)
+    response.cookies.set(RESET_COOKIE, grant, { ...cookieOptions, maxAge: 300 })
+    return response
+  } catch (error) {
+    return authError(error, "verify-password-reset", "Password recovery could not be completed. Request another code.")
   }
-
-  if (code.length !== 6) {
-    return NextResponse.json({ error: "Enter the 6-digit code from your email." }, { status: 400 });
-  }
-
-  const cookieStore = await cookies();
-  const challenge = verifyChallenge<ChallengePayload>(cookieStore.get(CHALLENGE_COOKIE)?.value);
-
-  if (!challenge) {
-    return NextResponse.json(
-      { error: "This code has expired. Request a new one." },
-      { status: 400 },
-    );
-  }
-
-  const now = Math.floor(Date.now() / 1000);
-  if (challenge.exp < now) {
-    cookieStore.delete(CHALLENGE_COOKIE);
-    return NextResponse.json({ error: "This code has expired. Request a new one." }, { status: 400 });
-  }
-
-  if (challenge.attempts >= MAX_ATTEMPTS) {
-    cookieStore.delete(CHALLENGE_COOKIE);
-    return NextResponse.json(
-      { error: "Too many incorrect attempts. Request a new code." },
-      { status: 429 },
-    );
-  }
-
-  if (!safeEqual(hashCode(code), challenge.codeHash)) {
-    const attempts = challenge.attempts + 1;
-    cookieStore.set(
-      CHALLENGE_COOKIE,
-      signChallenge({ ...challenge, attempts }),
-      {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: Math.max(0, challenge.exp - now),
-      },
-    );
-    const remaining = MAX_ATTEMPTS - attempts;
-    return NextResponse.json(
-      {
-        error:
-          remaining > 0
-            ? `Incorrect code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`
-            : "Too many incorrect attempts. Request a new code.",
-      },
-      { status: 400 },
-    );
-  }
-
-  // Code matched: burn the challenge and mint a single-use reset token.
-  cookieStore.delete(CHALLENGE_COOKIE);
-  const resetToken = signChallenge<ResetPayload>({
-    email: challenge.email,
-    exp: now + RESET_TOKEN_TTL_SECONDS,
-  });
-
-  cookieStore.set(RESET_COOKIE, resetToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: RESET_TOKEN_TTL_SECONDS,
-  });
-
-  return NextResponse.json({ success: true, verified: true });
 }

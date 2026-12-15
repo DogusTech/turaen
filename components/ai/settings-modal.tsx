@@ -177,7 +177,7 @@ export function SettingsModal({ isOpen, onClose, initialTab = "general", userEma
   if (!isOpen) return null
 
   const currentUser = auth.currentUser
-  const isGuest = currentUser?.isAnonymous ?? !userEmail
+  const isGuest = !isAuthenticated
 
   const linkGoogle = async () => {
     if (!auth.currentUser) return

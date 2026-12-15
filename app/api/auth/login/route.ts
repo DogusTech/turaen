@@ -12,7 +12,7 @@ export async function POST(request:Request) {
       throw new AuthFailure("Sign in again with a verified email address.",401)
     const maxAge=5*24*60*60
     const cookie=await admin.createSessionCookie(idToken,{expiresIn:maxAge*1000})
-    const response=reply({success:true})
+    const response=reply({success:true,email:claims.email ?? null,displayName:typeof claims.name==="string"?claims.name:null})
     response.cookies.set("session",cookie,{...cookieOptions,maxAge})
     return response
   } catch(error){
