@@ -1,4 +1,4 @@
-﻿with open("app/api/chat/route.ts", "r", encoding="utf-8") as f:
+with open("app/api/chat/route.ts", "r", encoding="utf-8") as f:
     code = f.read()
 
 search = "parts: [{ text: `You are IdeaAI, an elite autonomous coding agent.` }]"

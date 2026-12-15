@@ -1,4 +1,4 @@
-﻿with open("components/ai/idea-ai-interface-mac.tsx", "r", encoding="utf-8") as f:
+with open("components/ai/idea-ai-interface-mac.tsx", "r", encoding="utf-8") as f:
     code = f.read()
 
 search = """        } else {

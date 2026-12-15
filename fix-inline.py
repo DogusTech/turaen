@@ -1,4 +1,4 @@
-﻿with open("components/ai/antigravity-markdown.tsx", "r", encoding="utf-8") as f:
+with open("components/ai/antigravity-markdown.tsx", "r", encoding="utf-8") as f:
     code = f.read()
 
 search = """function CodeBlock({ node, inline, className, children, ...props }: any) {

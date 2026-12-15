@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next"
+import type { Metadata } from "next"
 import { PageHero, PageShell } from "@/components/site/page-shell"
 
 export const metadata: Metadata = {

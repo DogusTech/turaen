@@ -1,4 +1,4 @@
-﻿with open("app/api/chat/route.ts", "r", encoding="utf-8") as f:
+with open("app/api/chat/route.ts", "r", encoding="utf-8") as f:
     code = f.read()
 
 search = """          const systemInstruction = `You are IdeaAI Hybrid Engine, a powerful custom-trained AI assistant with direct access to the user's local file system.

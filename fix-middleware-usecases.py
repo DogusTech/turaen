@@ -1,4 +1,4 @@
-﻿with open("middleware.ts", "r", encoding="utf-8") as f:
+with open("middleware.ts", "r", encoding="utf-8") as f:
     code = f.read()
 
 search = """      // Allow /legal, /privacy-policy, /redeem, and /blog to route to the root app folder
