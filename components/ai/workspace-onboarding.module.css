@@ -1,0 +1,22 @@
+.page {
+  color-scheme: only light;
+  font-family: "Turaen Sans", sans-serif;
+  color: #111827;
+  background-color: #fafafa;
+}
+
+.page h1, .page h2, .card strong { color: #111827; }
+.page p, .page li, .card > span { color: #4b5563; }
+.page .subtitle { color: #374151; }
+
+.panel { background-color: #fafafa; border: 1px solid #e5e7eb; }
+.card { background-color: #fff; border: 1px solid #e5e7eb; color: #111827; }
+.recommended, button.card:hover { border-color: #b8c1cf; }
+.badge { border: 1px solid #d1d5db; color: #374151; }
+
+.page .primary, .page form button { background-color: #111827; color: #fff; }
+.page .primary:hover, .page form button:hover { background-color: #1f2937; }
+.page .secondary { color: #374151; }
+.page .secondary:hover { color: #111827; }
+.page :is(input, select) { background-color: #fff; border-color: #d1d5db; color: #111827; }
+.page :is(button, a, input, select):focus-visible { outline: 2px solid #374151; outline-offset: 3px; }
