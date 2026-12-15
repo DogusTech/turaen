@@ -24,11 +24,11 @@ export function Hero() {
         </p>
 
         <div className="tl-hero__actions">
-          <DownloadButton />
-          <Link className="tl-btn tl-btn--lg tl-btn--primary" href={ROUTES.webApp}>
-            Launch Web Workspace
+          <Link className="tl-btn tl-btn--lg tl-btn--primary" href={ROUTES.getStarted}>
+            Get started
             <ArrowRight className="tl-btn__icon" />
           </Link>
+          <DownloadButton />
         </div>
 
         <p className="tl-hero__promise">

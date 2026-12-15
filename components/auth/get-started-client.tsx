@@ -1,49 +1,30 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { desktopAuthUrl, isRunningInDesktopApp, openExternalBrowser } from "@/lib/external-browser"
-import { TuraenOnboardingCard } from "./turaen-onboarding-card"
-import "@/app/turaen/auth.css"
+import { WorkspaceOnboarding } from "@/components/ai/workspace-onboarding"
+import { WorkspaceSettingsProvider, useWorkspaceSettings } from "@/components/ai/workspace-settings"
+import { writeStorage } from "@/lib/storage-keys"
 
-/**
- * Client wrapper for the Get Started surface.
- *
- * On the plain web, `Sign Up` / `Log In` are ordinary navigations handled by
- * the `<Link>`s inside the card. Inside the Turaen Electron desktop app the
- * click is intercepted (after mount, so SSR and the first paint agree) and the
- * hosted auth page is opened in the user's external browser with
- * `?desktop_auth=1`, returning through the `turaen://auth-callback` deep link.
- */
-export function GetStartedClient({ defaultRedirect = "/mac-test" }: { defaultRedirect?: string }) {
+function PublicOnboarding() {
+  const { settings, update } = useWorkspaceSettings()
   const router = useRouter()
-  const [inDesktop, setInDesktop] = useState(false)
-
-  useEffect(() => {
-    setInDesktop(isRunningInDesktopApp())
-  }, [])
-
-  const intercept = (mode: "signup" | "login") => async (event: React.MouseEvent) => {
-    if (!inDesktop) return
-    event.preventDefault()
-    await openExternalBrowser(desktopAuthUrl(mode)).catch(() => undefined)
+  const [error, setError] = useState("")
+  function enterWorkspace(choice: string) {
+    const local = settings.defaultModel.startsWith("Local (Ollama)::") ? settings.defaultModel : "Local (Ollama)::qwen2.5-coder:3b"
+    update({ defaultModel: choice === "Local (Ollama)::auto" ? local : choice })
+    if (!writeStorage("turaen_setup_complete", "1")) {
+      setError("Allow browser storage to save your setup and enter the workspace.")
+      return
+    }
+    router.push("/mac-test")
   }
+  return <main className="flex h-dvh flex-col bg-[#fafafa]">
+    {error && <p role="alert" className="p-3 text-red-700">{error}</p>}
+    <WorkspaceOnboarding localOnly={settings.localOnly} onChoose={enterWorkspace} />
+  </main>
+}
 
-  const continueAsGuest = () => {
-    const params = new URLSearchParams(window.location.search)
-    router.push(params.get("redirect") || `${defaultRedirect}?guest=1`)
-  }
-
-  return (
-    <div className="turaen-auth turaen-auth--onboard">
-      <div className="turaen-auth__stage turaen-auth__stage--onboard">
-        <TuraenOnboardingCard
-          onSignUp={intercept("signup")}
-          onLogIn={intercept("login")}
-          onGuest={continueAsGuest}
-        />
-        <p className="ta-pagefoot">Aeternexus, Inc. · turaen.com</p>
-      </div>
-    </div>
-  )
+export function GetStartedClient() {
+  return <WorkspaceSettingsProvider><PublicOnboarding /></WorkspaceSettingsProvider>
 }

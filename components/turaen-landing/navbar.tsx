@@ -40,9 +40,9 @@ export function Navbar() {
             <Link className="tl-btn tl-btn--sm tl-btn--secondary tl-nav__webapp" href={ROUTES.webApp}>
               Web App
             </Link>
-            <TuraenAuthLink mode="signup" href={ROUTES.getStarted} className="tl-btn tl-btn--sm tl-btn--primary">
+            <Link href={ROUTES.getStarted} className="tl-btn tl-btn--sm tl-btn--primary">
               Get Started
-            </TuraenAuthLink>
+            </Link>
           </div>
 
           <button
@@ -85,13 +85,13 @@ export function Navbar() {
           <Link className="tl-btn tl-btn--md tl-btn--secondary" href={ROUTES.webApp} onClick={close}>
             Web App
           </Link>
-          <TuraenAuthLink
-            mode="signup"
+          <Link
+            onClick={close}
             href={ROUTES.getStarted}
             className="tl-btn tl-btn--md tl-btn--primary"
           >
             Get Started
-          </TuraenAuthLink>
+          </Link>
         </div>
       </div>
     </header>
@@ -122,7 +122,7 @@ export function DownloadButton({
 export function StoreButton({ size = "lg" }: { size?: "sm" | "md" | "lg" }) {
   return (
     <a
-      className={`tl-btn tl-btn--${size} tl-btn--primary`}
+      className={`tl-btn tl-btn--${size} tl-btn--secondary`}
       href={STORE_URL}
       target="_blank"
       rel="noopener noreferrer"

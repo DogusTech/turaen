@@ -9,7 +9,7 @@
 }
 
 @theme inline {
-  --font-display: 'Turaen Sans';
+  --font-display: var(--font-sans);
   /* Explicit brand type remains available on marketing surfaces. */
   --font-unnamed: 'Turaen Sans';
   --default-font-family: var(--font-sans);

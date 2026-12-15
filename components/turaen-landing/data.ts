@@ -11,8 +11,8 @@ export const STORE_URL =
 /** Conversion + navigation targets. */
 export const ROUTES = {
   webApp: "/mac-test",
-  signIn: "/login",
-  register: "/register",
+  signIn: "/signin",
+  register: "/signup",
   getStarted: "/get-started",
   support: "/support",
   docs: "/docs",

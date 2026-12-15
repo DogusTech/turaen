@@ -69,7 +69,7 @@ export function AccountAccess({signup}:{signup:boolean}) {
   const primary="w-full rounded-lg bg-[#171717] px-4 py-3 font-medium text-white disabled:opacity-50"
   const secondary="flex w-full items-center justify-center gap-3 rounded-lg border border-[#d1d1d1] bg-white px-4 py-2.5 hover:bg-[#f4f4f4] disabled:opacity-50"
   const field="w-full rounded-lg border border-[#ccc] bg-white px-3 py-3 text-[#111]"
-  return <main style={{fontFamily:"'Turaen Sans', sans-serif",colorScheme:"light"}} className="grid min-h-dvh bg-[#fafafa] text-[#111] md:grid-cols-2">
+  return <main style={{fontFamily:"var(--font-inter)",colorScheme:"light"}} className="grid min-h-dvh bg-[#fafafa] text-[#111] md:grid-cols-2">
     <aside className="relative hidden min-h-full overflow-hidden md:block"><div className="absolute inset-0"><NightSky/></div></aside>
     <section className="m-auto w-full max-w-md px-5 py-10 text-center"><div className="flex justify-center"><RobotEmblem/></div>
       <h1 className="mb-7 mt-4 text-3xl font-semibold">{id?"Check your email":signup?"Create your Turaen account":"Welcome back to Turaen"}</h1>

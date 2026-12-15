@@ -13,11 +13,11 @@ export function ClosingCta() {
           first local session in under a minute. Hand off the rest overnight.
         </p>
         <div className="tl-cta__actions">
-          <StoreButton />
-          <Link className="tl-btn tl-btn--lg tl-btn--ghost" href={ROUTES.webApp}>
-            Launch Web Workspace
+          <Link className="tl-btn tl-btn--lg tl-btn--primary" href={ROUTES.getStarted}>
+            Get started
             <ArrowRight className="tl-btn__icon" />
           </Link>
+          <StoreButton />
         </div>
       </div>
     </section>

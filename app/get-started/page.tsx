@@ -8,12 +8,6 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 }
 
-/**
- * Get Started — the three-path entry into Turaen (Reference Image 2 card):
- * Sign Up (free account for Overnight Cloud & sync) · Log In · Continue as
- * Guest (Local Mode, zero account). Used as the auth entry the desktop app
- * opens externally, returning through the `turaen://auth-callback` deep link.
- */
 export default function GetStartedPage() {
   return <GetStartedClient />
 }

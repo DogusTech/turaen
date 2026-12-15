@@ -22,10 +22,9 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-// The Turaen landing page is intentionally obsidian dark-mode only.
 export const viewport: Viewport = {
-  colorScheme: 'dark',
-  themeColor: '#0a0a0a',
+  colorScheme: 'light',
+  themeColor: '#fafafa',
 };
 
 export default function TuraenLandingLayout({ children }: Readonly<{ children: React.ReactNode }>) {

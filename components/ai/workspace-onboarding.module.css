@@ -1,6 +1,6 @@
 .page {
   color-scheme: only light;
-  font-family: "Turaen Sans", sans-serif;
+  font-family: var(--font-inter);
   color: #111827;
   background-color: #fafafa;
 }
