@@ -3,7 +3,7 @@ import { getAdminAuth } from "@/lib/firebase-admin"
 import { getResendClient, resolveFromEmail } from "@/lib/email/mailer"
 import { authBody, authError, reply } from "./auth-http"
 import { AuthFailure, cooldown, emailAddress } from "./code-policy"
-import { reserve, consume } from "./code-store"
+import { reserve, redeem } from "./code-store"
 
 function purposeOf(value:unknown) {
   if(value==="signup"||value==="signin"||value==="password-signup"||value==="verify-password") return value
@@ -37,41 +37,47 @@ export async function sendAuthCode(request:Request) {
   } catch(error){return authError(error, operation, "We couldn't send a sign-in code. Try again shortly or use another sign-in method.")}
 }
 
-async function passwordlessAccount(email: string) {
+async function accountForMailbox(email: string, password?: string) {
   const admin = getAdminAuth()
   try { return await admin.getUserByEmail(email) }
   catch (error) { if ((error as { code?: string }).code !== "auth/user-not-found") throw error }
-  try { return await admin.createUser({ email, emailVerified: true }) }
+  try { return await admin.createUser({ email, emailVerified: true, ...(password !== undefined && { password }) }) }
   catch (error) {
     if ((error as { code?: string }).code !== "auth/email-already-exists") throw error
     return admin.getUserByEmail(email)
   }
 }
-export async function verifyAuthCode(request:Request) {
-  try {
-    const b=await authBody(request),email=emailAddress(b.email),purpose=purposeOf(b.purpose)
-    if(purpose==="password-signup" && (typeof b.password!=="string"||b.password.length<8||b.password.length>128)) throw new AuthFailure("Choose a password between 8 and 128 characters.")
-    const owner=purpose==="verify-password"?await passwordOwner(email,b.idToken):null
-    await consume(email,String(b.id),b.code,purpose)
+async function issueCredential(email: string, purpose: ReturnType<typeof purposeOf>, owner: string | null, password: unknown) {
     const admin=getAdminAuth()
-    let user
     if(owner) {
       const existing=await admin.getUser(owner)
       if(existing.disabled || existing.email?.toLowerCase()!==email)throw new AuthFailure("Sign in again to verify your email.",401)
       await admin.updateUser(owner,{emailVerified:true})
       return reply({verified:true})
-    } else if(purpose==="signin" || purpose==="signup") {
-      user=await passwordlessAccount(email)
-      if(user.disabled || !user.emailVerified || user.multiFactor?.enrolledFactors?.length) throw new AuthFailure("Use your original sign-in method for this account.",403)
-    } else {
-      // Never attach a password to an existing identity or verify an account created by someone else.
-      user=await admin.createUser({email,emailVerified:true,...(purpose==="password-signup"?{password:b.password as string}:{})})
     }
-    return reply({token:await admin.createCustomToken(user.uid)})
+    const user = await accountForMailbox(email, purpose === "password-signup" ? password as string : undefined)
+    if (user.disabled || user.multiFactor?.enrolledFactors?.length) throw new AuthFailure("Use your original sign-in method for this account.",403)
+    // Proof applies to this session, not to any previously registered, unverified password.
+    const token = await admin.createCustomToken(user.uid, { turaenOtpEmail: email })
+    return reply({token})
+}
+
+export async function verifyAuthCode(request:Request) {
+  try {
+    const b=await authBody(request),email=emailAddress(b.email),purpose=purposeOf(b.purpose)
+    if(purpose==="password-signup" && (typeof b.password!=="string"||b.password.length<8||b.password.length>128)) throw new AuthFailure("Choose a password between 8 and 128 characters.")
+    const owner=purpose==="verify-password"?await passwordOwner(email,b.idToken):null
+    const id = String(b.id)
+    return await redeem(email,id,b.code,purpose,() => issueCredential(email,purpose,owner,b.password).catch(error => {
+      if (error instanceof AuthFailure) throw error
+      // Keep Firebase diagnostics server-side; never log tokens, email addresses or request bodies.
+      console.error("Firebase credential issuance failed", {code:error?.code ?? "unknown", name:error?.name})
+      throw new AuthFailure("Your code matched, but Firebase could not complete sign-in. Try verifying again.",502)
+    }))
   } catch(error){
     const code=(error as {code?:string})?.code
     if(code==="auth/email-already-exists") return authError(new AuthFailure("An account already uses this email. Sign in instead.",409))
     if(code==="auth/user-not-found") return authError(new AuthFailure("No account uses this email yet. Choose Sign up to create one.",404))
-    return authError(error, "verify-email-challenge", "We couldn't finish verifying your email. Request another code or use another sign-in method.")
+    return authError(error, "otp-store", "The verification database is unavailable. Please try again shortly.")
   }
 }

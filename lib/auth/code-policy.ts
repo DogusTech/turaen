@@ -20,7 +20,7 @@ export function digest(secret: string, ...values: string[]) {
 export const nonce = () => randomBytes(32).toString("hex")
 export const newCode = () => randomInt(1_000_000).toString().padStart(6, "0")
 
-export type Challenge = { id: string; proof: string; purpose: Purpose; expires: number; attempts: number }
+export type Challenge = { id: string; proof: string; purpose: Purpose; expires: number; attempts: number; lease?: { owner: string; until: number } | null }
 export function evaluate(challenge: Challenge | undefined, id: string, purpose: Purpose, proof: string, now: number) {
   if (!challenge || id !== challenge.id || purpose !== challenge.purpose ||
       now >= challenge.expires || challenge.attempts >= 5) return "inactive"

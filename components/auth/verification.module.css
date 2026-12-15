@@ -1,0 +1,8 @@
+@media (prefers-reduced-motion: no-preference) {
+  .sky > g:last-child {
+    animation: float 5s ease-in-out infinite;
+  }
+  @keyframes float {
+    50% { translate: 0 -3px; }
+  }
+}

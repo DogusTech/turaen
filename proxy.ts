@@ -51,7 +51,7 @@ export function proxy(request: NextRequest) {
   const isAiLandingPath = url.pathname === '/ai-landing-page' || url.pathname.startsWith('/ai-landing-page/')
   const aliases: Record<string, string> = {
     '/ai/login': '/signin', '/ai/register': '/signup',
-    '/dashboard': '/mac-test', '/ai/dashboard': '/app',
+    '/ai/dashboard': '/app',
   }
   if (Object.hasOwn(aliases, url.pathname)) {
     return NextResponse.redirect(new URL(aliases[url.pathname] + url.search, request.url))

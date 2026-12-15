@@ -51,7 +51,7 @@ export default function RootLayoutClient({ children }: { children: React.ReactNo
   // Detect a missing token/stylesheet after paint and trigger ONE safe,
   // cache-bypassing reload, guarded by sessionStorage so it can never loop.
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (process.env.NODE_ENV !== "development" || typeof window === "undefined") return;
     const RELOAD_FLAG = "turaen_css_guard_reloaded";
     const checkStyles = () => {
       if (window.sessionStorage.getItem(RELOAD_FLAG) === "1") return;

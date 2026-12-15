@@ -173,6 +173,11 @@ const EXTERNAL_BROWSER_COMMANDS = {
 async function openPreferredExternalBrowser(url, preferredBrowser) {
   if (workspaceSettings?.localOnly) return { success:false, error:'External browsing is disabled in local-only mode.' };
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return { success: false, error: 'Only http(s) URLs can be opened externally.' };
+  // OAuth URLs contain query separators; dispatch through the OS URL handler, not cmd.exe.
+  if (new URL(url).searchParams.get('desktop_auth') === '1') {
+    await shell.openExternal(url);
+    return { success: true, browser: 'system' };
+  }
   const preference = typeof preferredBrowser === 'string' ? preferredBrowser : 'edge';
   if (preference !== 'system' && process.platform === 'win32') {
     const command = EXTERNAL_BROWSER_COMMANDS[preference];

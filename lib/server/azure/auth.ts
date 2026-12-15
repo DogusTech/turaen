@@ -21,7 +21,7 @@ export async function verifiedUid(request: Request) {
     const auth = bearer?.startsWith("Bearer ") ? await within(getAdminAuth().verifyIdToken(bearer.slice(7), true))
       : !bearer && session ? await within(getAdminAuth().verifySessionCookie(session, true))
       : !bearer && id ? await within(getAdminAuth().verifyIdToken(id, true)) : null
-    if (auth?.uid && cloudIdentity(auth.firebase?.sign_in_provider,auth.email_verified)) {
+    if (auth?.uid && cloudIdentity(auth.firebase?.sign_in_provider,auth.email_verified,auth.email,auth.turaenOtpEmail)) {
       verified.set(request, auth.uid)
       return auth.uid
     }

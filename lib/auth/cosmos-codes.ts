@@ -33,3 +33,7 @@ export async function consumeCosmos(key: string, id: string, purpose: Purpose, p
   })
   return accepted
 }
+
+export async function updateCosmosChallenge(key: string, update: (challenge?: Challenge) => Challenge | null) {
+  await mutate(key, state => ({ budget: state.budget, challenge: update(state.challenge ?? undefined) }))
+}

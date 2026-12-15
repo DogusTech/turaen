@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import type { User } from "firebase/auth"
 import { buildDesktopAuthCallbackUrl, isDesktopAuthFlow } from "@/lib/desktop-auth"
+import { isRunningInDesktopApp } from "@/lib/external-browser"
 
 /**
  * Builds the `turaen://auth-callback` deep link for a signed-in Firebase user.
@@ -10,7 +11,7 @@ import { buildDesktopAuthCallbackUrl, isDesktopAuthFlow } from "@/lib/desktop-au
  */
 export async function desktopAuthCallbackForUser(user: User): Promise<string | null> {
   if (typeof window === "undefined") return null
-  if (!isDesktopAuthFlow(window.location.search)) return null
+  if (isRunningInDesktopApp() || !isDesktopAuthFlow(window.location.search)) return null
   const idToken = await user.getIdToken()
   return buildDesktopAuthCallbackUrl({
     idToken,

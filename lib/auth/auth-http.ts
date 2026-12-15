@@ -17,7 +17,8 @@ export function authError(error: unknown, operation = "sign-in", message = "We c
   const known = error instanceof AuthFailure
   if (!known) {
     const code = String((error as {code?: unknown} | null)?.code ?? "unknown")
-    console.error("Authentication operation failed", { operation, code: /^[\w/-]{1,64}$/.test(code) ? code : "unknown" })
+    const cause = error as {name?:string; activityId?:string} | null
+    console.error("Authentication operation failed", { operation, code: /^[\w/-]{1,64}$/.test(code) ? code : "unknown", name: cause?.name, activityId: cause?.activityId })
   }
   return NextResponse.json({ error: known ? error.message : message }, {
     status: known ? error.status : 503, headers: { "Cache-Control": "no-store", ...(known && error.retry ? { "Retry-After": String(error.retry) } : {}) },

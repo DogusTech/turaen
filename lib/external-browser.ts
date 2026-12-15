@@ -63,7 +63,7 @@ function electronBridge(): ElectronBridge | null {
 /** True when the code is running inside the Turaen Electron desktop app. */
 export function isRunningInDesktopApp(): boolean {
   const bridge = electronBridge()
-  return Boolean(bridge?.isElectron)
+  return Boolean(bridge?.isElectron || (typeof navigator !== "undefined" && /\bElectron\//i.test(navigator.userAgent)))
 }
 
 /**
@@ -80,8 +80,8 @@ export async function openExternalBrowser(url: string): Promise<boolean> {
   if (bridge?.isElectron) {
     try {
       const result = await bridge.invoke("shell:open-external-browser", url, readPreferredBrowser())
-      if (result?.success !== false) return true
-    } catch { /* fall through to window.open */ }
+      return result?.success === true
+    } catch { return false }
   }
   try {
     window.open(url, "_blank", "noopener,noreferrer")

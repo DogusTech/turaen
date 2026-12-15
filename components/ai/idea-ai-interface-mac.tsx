@@ -2254,7 +2254,14 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
       if (currentUser && !currentUser.isAnonymous) {
         setUserEmail(currentUser.email)
         setUserName(currentUser.displayName || currentUser.email?.split("@")[0] || "Member")
-        const real = currentUser.emailVerified || currentUser.providerData.some(p=>cloudIdentity(p.providerId,false))
+        let real = currentUser.emailVerified || currentUser.providerData.some(p=>cloudIdentity(p.providerId,false))
+        if (!real) {
+          try {
+            const token = await currentUser.getIdTokenResult()
+            real = cloudIdentity(token.signInProvider ?? undefined, false, currentUser.email, token.claims.turaenOtpEmail)
+          } catch { setError(new Error("Your workspace session could not be verified. Please sign in again.")) }
+          if (identityRevision.current !== current || signingOut.current) return
+        }
         setIsAuthenticated(real)
         if (real) {
           setSetupDone(true); writeStorage("turaen_setup_complete","1"); setAuthGateReason(null)
@@ -3665,7 +3672,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
   }
   if (showStartupGate) {
     return (
-      <div data-research-lab className="turaen-shell turaen-shell--edge relative h-screen w-full overflow-hidden">
+      <div data-research-lab className="turaen-shell turaen-shell--edge fixed inset-0 overflow-hidden">
         <div className="turaen-interface ideaai-workspace-frame flex h-full w-full flex-col overflow-hidden">
           <DesktopTitlebar
             projectName={null}
@@ -3686,7 +3693,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
   return (
     <div
       data-research-lab
-      className="turaen-shell turaen-shell--edge relative h-screen w-full overflow-hidden"
+      className="turaen-shell turaen-shell--edge fixed inset-0 overflow-hidden"
     >
       <div className="turaen-interface ideaai-workspace-frame flex h-full w-full select-none flex-col overflow-hidden">
       <input type="file" ref={folderInputRef} onChange={handleFolderFallback} className="hidden" />

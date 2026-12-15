@@ -1,6 +1,6 @@
 {
   "name": "turaen-desktop",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "private": true,
   "packageManager": "pnpm@9.15.4",
   "scripts": {
@@ -88,7 +88,7 @@
   "build": {
     "appId": "com.aeternexus.turaen",
     "productName": "Turaen",
-    "buildVersion": "0.1.13",
+    "buildVersion": "0.1.14",
     "directories": {
       "output": "release"
     },

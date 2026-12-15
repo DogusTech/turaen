@@ -51,6 +51,45 @@ export async function consume(email: string, id: string, code: unknown, purpose:
     if (result === "count") tx.update(ref, { attempts: challenge!.attempts + 1 })
     return result === "consume"
   })
-  // Reject only after commit so failed attempts actually persist.
   if (!ok) throw invalid()
+}
+
+async function updateChallenge(key: string, update: (challenge?: Challenge) => Challenge | null) {
+  if (useCosmos()) {
+    const { updateCosmosChallenge } = await import("./cosmos-codes")
+    return updateCosmosChallenge(key, update)
+  }
+  const ref = docs().doc(key)
+  await getAdminDb().runTransaction(async tx => {
+    const next = update((await tx.get(ref)).data() as Challenge | undefined)
+    if (next) tx.set(ref, { ...next, deleteAfter: new Date(next.expires) })
+    else tx.delete(ref)
+  })
+}
+
+/** Only the lease owner may publish a credential. An interrupted request leaves a bounded lease. */
+export async function redeem<T>(email: string, id: string, code: unknown, purpose: Purpose, issue: () => Promise<T>) {
+  const invalid = () => new AuthFailure("That code is invalid or has expired. Use the most recent email.")
+  if (!/^[a-f0-9]{64}$/.test(id) || typeof code !== "string" || !/^\d{6}$/.test(code)) throw invalid()
+  const key = mailbox(email), proof = digest(secret(), id, code), owner = nonce()
+  let accepted = false
+  await updateChallenge(key, challenge => {
+    const now = Date.now()
+    if (!challenge || challenge.id !== id || challenge.purpose !== purpose) throw new AuthFailure("This verification request is no longer active. Request a new code.",409)
+    if (challenge.attempts >= 5) throw new AuthFailure("Too many incorrect attempts. Request a new code.",429)
+    const decision = evaluate(challenge, id, purpose, proof, now)
+    if (!challenge || decision === "inactive") throw invalid()
+    if (challenge.lease && challenge.lease.until > now) throw new AuthFailure("Verification is already in progress. Please wait.", 409)
+    accepted = decision === "consume"
+    return accepted ? { ...challenge, lease: { owner, until: now + 60000 } } : { ...challenge, attempts: challenge.attempts + 1 }
+  })
+  if (!accepted) throw invalid()
+  const settle = (consume: boolean) => updateChallenge(key, current => {
+    if (current?.id !== id || current.lease?.owner !== owner) throw new AuthFailure("A newer verification request replaced this one.", 409)
+    return consume ? null : { ...current, lease: null }
+  })
+  let result: T
+  try { result = await issue() } catch (error) { await settle(false); throw error }
+  await settle(true)
+  return result
 }

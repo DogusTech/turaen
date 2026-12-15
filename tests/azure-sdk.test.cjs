@@ -21,6 +21,9 @@ test("dedicated Cosmos sessions preserve owner isolation with either supported p
       for(const pk of ["alice","bob"])await store.createItem({pk,id:"conversation-abc",sessionId:"abc",kind:"conversation"})
       assert.equal((await store.findItem("alice","conversation-abc")).userId,"alice")
       assert.equal(await store.findItem("mallory","conversation-abc"),null)
+      const mailbox="ab".repeat(32),owner=`auth-code-${mailbox}`
+      await store.createItem({pk:owner,id:mailbox,sessionId:mailbox,kind:"email-auth"})
+      assert.equal((await store.findItem(owner,mailbox)).id,`${owner}:${mailbox}`)
       assert.deepEqual((await store.recentItems("bob","conversation")).map(x=>x.userId),["bob"])
     }
   } finally {Module._load=original}
