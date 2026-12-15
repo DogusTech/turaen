@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const projectRoot = dirname(fileURLToPath(import.meta.url));
 
 const nextConfig = {
+  output: 'standalone',
   reactStrictMode: false,
   serverExternalPackages: ['@azure/cosmos', '@azure/service-bus'],
   devIndicators: false,
