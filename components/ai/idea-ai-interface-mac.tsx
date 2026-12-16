@@ -432,11 +432,6 @@ function compactWorkspaceTree(entries: WorkspaceEntry[]) {
     .join("\n")
 }
 
-function usesMinimalLocalAgent(model: string) {
-  const size = model.match(/(?:^|[:_-])(\d+(?:\.\d+)?)b(?:$|[:_-])/i)
-  return !size || Number(size[1]) <= 8
-}
-
 function shouldUseLocalFastPath(messages: ChatMessage[]) {
   const latest = [...messages].reverse().find((message) => message.role === "user")
   if (!latest) return false
@@ -1896,52 +1891,44 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
   const runLocalAgent = async (workspaceRoot: string, initialMessages: ChatMessage[]): Promise<AgentRunResult> => {
     const emit = activityEmitter.current
     const latest = [...initialMessages].reverse().find(message => message.role === "user")
-    const minimal = usesMinimalLocalAgent(selectedModel)
+    if (!latest) throw new Error("A local turn requires a user message.")
     if (shouldUseLocalFastPath(initialMessages)) {
       const result = await observe(emit, { kind: "thinking" }, () => AgentBridge.askLocalAI([
         { role: "system", content: `${AMERICAN_ENGLISH_INSTRUCTION} You are Turaen's fast local assistant. Answer briefly and directly. Do not inspect files, use tools, or provide a generic summary.` },
         toModelMessage(latest ?? { id: "latest", role: "user", content: "" }),
-      ], { fastPath: true, minimal, model: selectedModel }), r => ({ success: r.success }))
+      ], { fastPath: true, minimal: true, model: selectedModel }), r => ({ success: r.success }))
       if (!result.success) throw new Error(result.error || "Local Ollama request failed")
       return { text: String(result.text || result.content || ""), applied: [], phaseSummaries: [], changes: [], toolActivity: [] }
     }
-    if (minimal && latest) {
-      const run = crypto.randomUUID()
-      const signal = abortControllerRef.current!.signal
-      const task = [extractUserIntent(latest.content), ...Array.from(latest.content.matchAll(/\[(?:Workspace|Attached) file:\s*([^\]]+)\]/gi), m => m[1])].join("\n").slice(0, 4000)
-      const requested = requestsLocalAction(extractUserIntent(latest.content))
-      const step = (a: import("@/lib/autonomous/local-workspace").LocalAction) => AgentBridge.localWorkspaceStep(run, workspaceRoot, a)
-      setVerdict(null)
-      try {
-        const explorer = await observe(emit, { kind: "search", target: "Workspace files" }, () => step({ tool: "explore", query: task, readOnly: !requested }), r => ({ success: r.success, count: r.count }))
-        if (!explorer.success) throw new Error(explorer.error || "Local workspace inspection failed.")
-        const r = await runMinimalAgent(task, explorer, {
-          emit,
-          ask: async content => {
-            const response = await AgentBridge.askLocalAI([
-              { role: "system", content: MINIMAL }, toModelMessage({ ...latest, content }),
-            ], { minimal: true, model: selectedModel })
-            if (!response.success) throw new Error(response.error || "Local Ollama request failed.")
-            return response.text || ""
-          },
-          execute: step,
-          // Desktop IPC owns compact-run approvals; do not prompt twice.
-          approve: async () => true,
-          check: () => signal.throwIfAborted(),
-          autoVerify: () => latestSettings.current.autoVerify,
-        }, requested)
-        signal.throwIfAborted()
-        const localOutcome = r.partial ? "partial" : r.stopped || r.testFailed ? "failed" : r.testPassed || (!requested && !r.changes.length) ? "completed" : "unverified"
-        setVerdict((localOutcome === "completed" || r.partial) && !requested ? null : r.testPassed ? "passed" : r.testFailed ? "failed" : "blocked")
-        return { ...r, localOutcome }
-      } finally { await step({ tool: "close" }) }
-    }
-    return runAgentWithTools(workspaceRoot, initialMessages, async (conversation) => {
-      const withDepth = applyThinkingDepthToMessages(conversation as any[], thinkingDepth)
-      const result = await AgentBridge.askLocalAI(sanitizeToolMessageOrder(withDepth) as any, { model:selectedModel, structured: false, repeat_penalty: 1.15, max_tokens: thinkingDepthMaxTokens(thinkingDepth), thinkingDepth } as any)
-      if (!result.success) throw new Error(result.error || "Local Ollama request failed")
-      return toAgentModelReply(String(result.text || result.content || ""))
-    }, LOCAL_OLLAMA_NUM_CTX)
+    const run = crypto.randomUUID()
+    const signal = abortControllerRef.current!.signal
+    const task = [extractUserIntent(latest.content), ...Array.from(latest.content.matchAll(/\[(?:Workspace|Attached) file:\s*([^\]]+)\]/gi), m => m[1])].join("\n").slice(0, 4000)
+    const requested = requestsLocalAction(extractUserIntent(latest.content))
+    const step = (a: import("@/lib/autonomous/local-workspace").LocalAction) => AgentBridge.localWorkspaceStep(run, workspaceRoot, a)
+    setVerdict(null)
+    try {
+      const explorer = await observe(emit, { kind: "search", target: "Workspace files" }, () => step({ tool: "explore", query: task, readOnly: !requested }), r => ({ success: r.success, count: r.count }))
+      if (!explorer.success) throw new Error(explorer.error || "Local workspace inspection failed.")
+      const r = await runMinimalAgent(task, explorer, {
+        emit,
+        ask: async content => {
+          const response = await AgentBridge.askLocalAI([
+            { role: "system", content: MINIMAL }, toModelMessage({ ...latest, content }),
+          ], { minimal: true, model: selectedModel })
+          if (!response.success) throw new Error(response.error || "Local Ollama request failed.")
+          return response.text || ""
+        },
+        execute: step,
+        // Desktop IPC owns compact-run approvals; do not prompt twice.
+        approve: async () => true,
+        check: () => signal.throwIfAborted(),
+        autoVerify: () => latestSettings.current.autoVerify,
+      }, requested)
+      signal.throwIfAborted()
+      const localOutcome = r.partial ? "partial" : r.stopped || r.testFailed ? "failed" : r.testPassed || (!requested && !r.changes.length) ? "completed" : "unverified"
+      setVerdict((localOutcome === "completed" || r.partial) && !requested ? null : r.testPassed ? "passed" : r.testFailed ? "failed" : "blocked")
+      return { ...r, localOutcome }
+    } finally { await step({ tool: "close" }) }
   }
 
   const runAzureAgent = (workspaceRoot: string, initialMessages: ChatMessage[]) =>
@@ -1962,7 +1949,9 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
         signal: abortControllerRef.current?.signal,
       })
       const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error || `Azure AI Foundry responded with ${response.status}`)
+      if (!response.ok) throw Object.assign(new Error(data.error || `Azure AI Foundry responded with ${response.status}`), {
+        upgradeTier: data.upgradeTier === "pro" ? "pro" : undefined,
+      })
       // Native tool calls returned by the route handler drive the same loop.
       return toAgentModelReply(String(data.response || ""), Array.isArray(data.toolCalls) ? data.toolCalls : undefined)
     }, LOCAL_OLLAMA_LARGE_NUM_CTX)
@@ -2890,7 +2879,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
     const workspaceName = currentProject?.name || selectedProject || "workspace"
     const readiness = analyzePromptReadiness(content, selectedModel, pastedImages.length > 0 || attachedFiles.length > 0)
 
-    const exploration = provider === "Local (Ollama)" && usesMinimalLocalAgent(selectedModel) && !requestsLocalAction(content)
+    const exploration = provider === "Local (Ollama)" && !requestsLocalAction(content)
     if (!exploration && (readiness.risk === "medium" || readiness.risk === "high") && !preFlightPrompt) {
       setPreFlightRisk(readiness)
       setPreFlightPrompt(content)

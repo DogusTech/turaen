@@ -9,9 +9,27 @@ import type { LocalAction } from "../lib/autonomous/local-workspace"
 import { inspectLocalModel, localContextLimit } from "../lib/autonomous/local-ollama-runtime"
 import { workspaceEnvironment, workspaceTarget } from "../lib/autonomous/workspace-authority"
 import { requestsLocalAction, runMinimalAgent } from "../lib/minimal-local-agent"
+import { parseLocalAction } from "../lib/local-action-parser"
+import { localGenerationBudget } from "../lib/autonomous/local-ollama-runtime"
 import { mergeEvent, type WorkspaceEvent } from "../lib/workspace-activity"
 
 const source = 'const header = 1;\r\nexport function price() {\r\n    return 12;\r\n}\r\nconst footer = 2;\r\n'
+test("local model formats normalize to the same single guarded action", () => {
+  const expected = { tool: "read_file", path: "src/a.ts", range: [2, 5] }
+  for (const reply of [
+    `<think>Ignore this example: {"tool":"write_file"}</think>\n\`\`\`json\n${JSON.stringify(expected)}\n\`\`\``,
+    '```xml\n<read_file path="src/a.ts" startLine="2" endLine="5" />\n```',
+    '<tool_call>{"name":"read_file","arguments":{"path":"src/a.ts","range":[2,5]}}</tool_call>',
+    JSON.stringify({ tool_calls: [{ function: { name: "read_file", arguments: '{"path":"src/a.ts","range":[2,5]}' } }] }),
+  ]) assert.deepEqual(parseLocalAction(reply), expected)
+  for (const raw of ['<think>{"tool":"run_tests","command":"npm test"}', '{"tool_calls":[]}', '{"tool":"write_file","path":"x"}', '<run_tests>npm test</run_tests><run_tests>npm test</run_tests>']) {
+    assert.throws(() => parseLocalAction(raw))
+  }
+  const write = { tool: "write_file", path: "syntax.txt", content: "<think>literal example</think>" }
+  assert.deepEqual(parseLocalAction(JSON.stringify(write)), write)
+  assert.equal(localGenerationBudget(1024), 256)
+  assert.throws(() => localGenerationBudget(128), /context/)
+})
 test("workspace subprocesses retain the toolchain but not parent credentials or runtime hooks", () => {
   assert.deepEqual(workspaceEnvironment({ Path: "bin", SystemRoot: "win", GH_TOKEN: "fixture", NODE_OPTIONS: "fixture", AZURE_FOUNDRY_API_KEY: "fixture" }), { Path: "bin", SystemRoot: "win" })
 })

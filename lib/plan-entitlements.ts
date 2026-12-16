@@ -147,7 +147,7 @@ export function isLocalhostHostname(host: string | null | undefined): boolean {
   if (!hostname) return false
   return hostname === "localhost"
     || hostname.endsWith(".localhost")
-    || hostname.startsWith("127.")
+    || /^127(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(hostname)
     || LOOPBACK_HOSTNAMES.has(hostname)
 }
 
@@ -156,7 +156,7 @@ export function isLoopbackAddress(address: string | null | undefined): boolean {
   const value = normalizeHostname(address)
   if (!value) return false
   return value === "localhost"
-    || value.startsWith("127.")
+    || /^127(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(value)
     || value === "::1"
     || value === "0:0:0:0:0:0:0:1"
     || value === "::ffff:127.0.0.1"

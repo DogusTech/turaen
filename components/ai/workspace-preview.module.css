@@ -1,0 +1,24 @@
+.shell {
+  --surface: #fafafa; --ink: #0a0a0a; --line: #d4d4d4; --muted: #526174;
+  color-scheme: light; min-height: 100dvh; background: var(--surface); color: var(--ink);
+  padding: clamp(1rem, 4vw, 3rem);
+}
+:global(.dark) .shell:not([data-theme="light"]), .shell[data-theme="dark"] {
+  --surface: #0a0a0a; --ink: #fafafa; --line: #373737; --muted: #a3adbc; color-scheme: dark;
+}
+.shell header, .workspace, .notice { max-width: 68rem; margin-inline: auto; }
+.shell header { display: flex; align-items: center; gap: 1rem; }
+.shell header button { margin-left: auto; }
+.shell button, .download { border: 1px solid var(--line); padding: .45rem .85rem; border-radius: .6rem; cursor: pointer; margin: .2rem; }
+.shell :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.shell button[aria-pressed="true"], .download { background: var(--ink); color: var(--surface); }
+.notice { border-block: 1px solid var(--line); padding: 2rem 1rem; text-align: center; margin-block: 1.5rem; }
+.notice h1 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 600; }
+.notice p { max-width: 44rem; margin: .75rem auto 1rem; }
+.shell p, .shell header span { color: var(--muted); }
+.download { display: inline-block; }
+.workspace { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr); gap: 2rem; }
+.workspace nav button { display: block; text-align: left; overflow-wrap: anywhere; }
+.workspace h2 { font-size: .95rem; font-weight: 600; margin-bottom: .65rem; }
+.workspace pre { border: 1px solid var(--line); padding: 1rem; margin: .75rem 0 1.5rem; min-height: 9rem; overflow: auto; font-size: .85rem; }
+@media (max-width: 640px) { .workspace { grid-template-columns: minmax(0,1fr); gap: 1rem; } .workspace nav button { display: inline-block; } }

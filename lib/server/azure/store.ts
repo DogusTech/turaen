@@ -68,8 +68,8 @@ export async function reserve(pk: string, id: string, cap: number, perMinute: nu
     const recent = current?.minute === minute ? current.recent : 0
     if (![used, recent].every(n => Number.isFinite(n) && n >= 0) || (current && typeof current._etag !== "string"))
       throw new CloudError(503, "Invalid usage ledger.")
-    if (recent >= perMinute) throw new CloudError(429, "Request rate exceeded. Try again next minute.", upgrade)
-    if (used + cost > cap) throw new CloudError(429, "Cloud usage allowance reached.", upgrade)
+    if (recent >= perMinute) throw new CloudError(429, "Request rate exceeded. Try again next minute.", upgrade, 60 - Math.floor(Date.now() / 1000) % 60)
+    if (used + cost > cap) throw new CloudError(429, `Cloud usage allowance reached. ${upgrade ? "Upgrade to Pro or wait for the quota to reset." : "Wait for the quota to reset or use your own provider key."}`, upgrade)
     const body = JSON.stringify({ pk, id, used: used + cost, minute, recent: recent + 1, ttl: 35 * 86400 })
     const res = await cosmos(pk, current ? id : "", {
       method: current ? "PUT" : "POST", body, headers: current ? { "if-match": current._etag } : {},

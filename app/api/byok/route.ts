@@ -1,15 +1,25 @@
 import { isByokProvider } from "@/lib/byok"
+import { matchesRequestOrigin } from "@/lib/auth/same-origin"
+import { CloudError, readJson } from "@/lib/server/bounded-json"
+import { requestWindow } from "@/lib/server/request-window"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
 const reply = (data: object, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } })
+const admit = requestWindow(120)
 
 // Only explicit provider/resource identifiers are accepted, never a caller-supplied URL.
 export async function POST(request: Request) {
+  if (request.headers.has("origin") && !matchesRequestOrigin(request)) return reply({ error: "Use BYOK chat from the same origin." }, 403)
+  const retry = admit(request)
+  if (retry) return Response.json({ error: "Too many BYOK requests. Wait before trying again." },
+    {status:429, headers:{"retry-after":String(retry), "cache-control":"no-store"}})
   const key = request.headers.get("x-api-key")?.trim()
-  if (!key || key.length > 4096) return reply({ error: "Enter your provider API key in Settings. No Turaen account is needed." }, 400)
+  if (!key || key.length > 4096) return reply({ error: "Enter your provider API key in Settings. No Turaen account is needed." }, 401)
   let body
-  try { body = await request.json() } catch { return reply({ error: "Invalid JSON." }, 400) }
+  try { body = await readJson(request, 2_000_000, 400) } catch (err) {
+    return reply({ error: err instanceof CloudError ? err.message : "Invalid JSON." }, err instanceof CloudError ? err.status : 400)
+  }
   const { provider, model, resource, messages } = body ?? {}
   if (!isByokProvider(provider) || typeof model !== "string" || !/^[\w./:-]{1,180}$/.test(model) ||
     !Array.isArray(messages) || !messages.length || messages.length > 200) return reply({ error: "Choose a provider and enter a valid model ID." }, 400)
@@ -29,9 +39,14 @@ export async function POST(request: Request) {
     : { ...(azure ? {} : { model }), messages: turns }
   try {
     const res = await fetch(url, {method:"POST", headers, body:JSON.stringify(payload), cache:"no-store", redirect:"error", signal:AbortSignal.any([request.signal, AbortSignal.timeout(55_000)])})
-    if (!res.ok) return reply({error:`Your provider returned HTTP ${res.status}. Check your key, model access, and provider balance.`},res.status >= 400 ? res.status : 502)
-    const result = await res.json()
+    if (!res.ok) {
+      await res.body?.cancel()
+      return reply({error:`Your provider returned HTTP ${res.status}. Check your key, model access, and provider balance.`},res.status >= 400 ? res.status : 502)
+    }
+    const result = await readJson(res, 4_194_304)
     const text = anthropic && Array.isArray(result.content) ? result.content.filter((p: {type:string})=>p.type==="text").map((p:{text:string})=>p.text).join("") : result.choices?.[0]?.message?.content
     return typeof text === "string" && text ? reply({response:text}) : reply({error:"The provider returned no text response."},502)
-  } catch { return reply({error:"The provider request was interrupted or unavailable."},502) }
+  } catch (err) {
+    return reply({error:"The provider request was interrupted or unavailable."},request.signal.aborted ? 499 : err instanceof Error && err.name === "TimeoutError" ? 504 : 502)
+  }
 }

@@ -50,11 +50,13 @@ node bin/ideaai "Analyze my repo architecture and list optimization targets"
 pnpm run dev
 ```
 
-### Compact Ollama workspace turns
+### Web preview and local Ollama workspace turns
+
+The homepage's **Explore Live UI** opens `/preview`, a public, interactive sample file tree, editor, diff and terminal transcript. It never starts inference, runs commands or accesses the visitor's files. **Download for Windows** opens the official Store listing.
 
 The main workspace shows live activity for local and cloud tool runs. Numbered rows report observed reads, searches, writes and commands, with file previews, changed-line counts and process exit codes when available. “Thinking” measures a model request; it does not reveal private reasoning. Activity stays in memory for the session, separate from model prompts and metrics. File-type artwork is served locally from Devicon v2.17.0 (MIT).
 
-The Electron workspace gives small local models a bounded path/symbol outline first, then plain, unnumbered slices. JavaScript and TypeScript outlines use the bundled Babel parser; other text formats support literal search and anchored reads. Edits must uniquely match whole lines within the last read slice. Two mismatches unlock replacement of that slice, not the whole file. A turn allows four corrections and never treats a model's assertion as a test result.
+The Electron workspace gives every local Ollama model the same bounded path/symbol outline first, then plain, unnumbered slices. Native calls, JSON and supported XML tags enter the same single-action validation and approval path; reasoning prefixes are not executed. JavaScript and TypeScript outlines use the bundled Babel parser; other text formats support literal search and anchored reads. Edits must uniquely match whole lines within the last read slice. Two mismatches unlock replacement of that slice, not the whole file. A turn allows four corrections and never treats a model's assertion as a test result.
 
 For exploratory questions, the compact agent can search and read the workspace, but cannot edit files or run commands. It answers without opening an implementation plan. Failed reads are remembered for the current task: instead of reissuing the same call, the model gets a hint to check the workspace outline or search by filename. If a symbol or anchor is missing, the agent sees a bounded identifier match or the opening lines, labeled as a preview. It must read a confirmed slice before editing.
 

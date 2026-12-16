@@ -55,20 +55,14 @@ export function sanitizeToolMessageOrder<T extends Record<string, unknown>>(
   if (!Array.isArray(messages) || messages.length === 0) return []
 
   const result: T[] = []
-
-  for (const raw of messages) {
+  const pending = new Set<string>()
+  for (const [sourceIndex, raw] of messages.entries()) {
     const message = raw as unknown as ToolMessageLike
     const role = typeof message.role === "string" ? message.role : ""
 
     if (role === "tool") {
-      // A tool result is only valid directly after the assistant turn that
-      // requested it. Verify against the last emitted message.
-      const parent = result[result.length - 1] as unknown as ToolMessageLike | undefined
-      const parentIsAssistant = !!parent && parent.role === "assistant"
-      const parentCallIds = parentIsAssistant ? announcedToolCallIds(parent) : []
       const toolCallId = typeof message.tool_call_id === "string" ? message.tool_call_id : ""
-      const matches = toolCallId.length > 0 && parentCallIds.includes(toolCallId)
-      if (!matches) {
+      if (!pending.delete(toolCallId)) {
         // Orphaned tool message (aborted/failed turn or mismatched id): drop it.
         continue
       }
@@ -76,12 +70,12 @@ export function sanitizeToolMessageOrder<T extends Record<string, unknown>>(
       continue
     }
 
+    pending.clear()
     if (role === "assistant") {
       const announced = announcedToolCallIds(message)
       if (announced.length > 0) {
         // Count the contiguous tool replies that immediately follow this
         // assistant turn in the source array so we can trim unanswered calls.
-        const sourceIndex = messages.indexOf(raw)
         const answered = new Set<string>()
         for (let i = sourceIndex + 1; i < messages.length; i += 1) {
           const next = messages[i] as unknown as ToolMessageLike
@@ -91,6 +85,7 @@ export function sanitizeToolMessageOrder<T extends Record<string, unknown>>(
         const answeredCalls = Array.isArray(message.tool_calls)
           ? message.tool_calls.filter((call) => call && typeof call.id === "string" && answered.has(call.id))
           : []
+        for (const call of answeredCalls) pending.add(call.id!)
         if (answeredCalls.length < announced.length) {
           if (answeredCalls.length === 0) {
             // No tool results survived: strip the dangling tool_calls entirely so

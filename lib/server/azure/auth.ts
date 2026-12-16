@@ -11,6 +11,8 @@ export async function verifiedUid(request: Request) {
   if (cached) return cached
   const bearer = request.headers.get("authorization")
   const origin = request.headers.get("origin")
+  if (!bearer && !/(?:^|;\s*)(?:__session|session)=[^;]+/.test(request.headers.get("cookie") || ""))
+    throw new CloudError(401, "Sign in to use managed cloud models, or choose Local or BYOK.")
   const sameOrigin = matchesRequestOrigin(request)
   const sameOriginRead = !origin && request.method === "GET" && request.headers.get("sec-fetch-site") === "same-origin"
   if ((origin || !bearer) && !sameOrigin && !sameOriginRead) throw new CloudError(403, "Same-origin request required.")

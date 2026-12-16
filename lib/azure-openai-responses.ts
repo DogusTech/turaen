@@ -20,7 +20,8 @@ import {
   AZURE_RESPONSES_MODEL,
   isAstraModel,
 } from "./model-capabilities"
-import { classifyFetchError, describeFetchFailure, isAbortError } from "./network-resilience"
+import { isAbortError, fetchWithRetry } from "./network-resilience"
+import { azureProviderUrl, providerEvents, providerSignal, providerText } from "./autonomous/azure-provider-wire"
 import type { ContentPart } from "./multimodal"
 
 /** Reasoning effort levels the composer exposes for GPT-6.2 Astra. */
@@ -89,11 +90,9 @@ export function resolveResponsesConfig(env: Record<string, string | undefined> =
 } {
   // Endpoint may be configured as the full Responses URL or as a bare base URL.
   const rawEndpoint = String(env.AZURE_OPENAI_RESPONSES_ENDPOINT ?? "").trim().replace(/\/+$/, "")
-  const endpoint = /\/responses$/i.test(rawEndpoint)
-    ? rawEndpoint
-    : rawEndpoint
-    ? `${rawEndpoint}/responses`
-    : ""
+  const url = azureProviderUrl(rawEndpoint)
+  if (url && !/\/responses\/?$/i.test(url.pathname)) url.pathname = url.pathname.replace(/\/$/, "") + "/responses"
+  const endpoint = url?.href || ""
   // Reuse the existing Azure AI Foundry key; never read or log its value.
   const apiKey = String(env.AZURE_FOUNDRY_API_KEY ?? "").trim()
   return { endpoint, apiKey }
@@ -151,28 +150,27 @@ function buildHeaders(apiKey: string): Record<string, string> {
   }
 }
 
-function actionableHttpError(status: number, body: string): { error: string; errorCode: ResponsesChatResult["errorCode"] } {
-  const detail = body.slice(0, 500)
+function actionableHttpError(status: number): { error: string; errorCode: ResponsesChatResult["errorCode"] } {
   if (status === 401 || status === 403) {
     return {
-      error: `GPT-6.2 Astra rejected the credentials (HTTP ${status}). Verify AZURE_FOUNDRY_API_KEY belongs to the Turaen-EU resource. Detail: ${detail}`,
+      error: `GPT-6.2 Astra rejected the managed credentials (HTTP ${status}). Contact the workspace administrator.`,
       errorCode: "HTTP_ERROR",
     }
   }
   if (status === 404) {
     return {
-      error: `The 'gpt-6.2-astra' deployment was not found (HTTP 404). Confirm the deployment name and the AZURE_OPENAI_RESPONSES_ENDPOINT value. Detail: ${detail}`,
+      error: "The 'gpt-6.2-astra' deployment was not found (HTTP 404). Confirm the deployment name and endpoint.",
       errorCode: "HTTP_ERROR",
     }
   }
   if (status === 429) {
     return {
-      error: `GPT-6.2 Astra quota/rate limit reached (HTTP 429). Retry shortly or reduce concurrency. Detail: ${detail}`,
+      error: "GPT-6.2 Astra quota/rate limit reached (HTTP 429). Retry shortly or reduce concurrency.",
       errorCode: "HTTP_ERROR",
     }
   }
   return {
-    error: `GPT-6.2 Astra request failed (HTTP ${status}). Detail: ${detail}`,
+    error: `GPT-6.2 Astra request failed (HTTP ${status}).`,
     errorCode: "HTTP_ERROR",
   }
 }
@@ -189,6 +187,7 @@ export function buildResponsesPayload(options: ResponsesChatOptions): Record<str
   const model = String(options.model ?? AZURE_RESPONSES_MODEL).trim() || AZURE_RESPONSES_MODEL
   const payload: Record<string, unknown> = {
     model,
+    store: false,
     input: options.input.map((message) => ({ role: message.role, content: message.content })),
     max_output_tokens: clampResponsesMaxTokens(options.maxOutputTokens),
   }
@@ -254,13 +253,14 @@ export async function requestResponsesChat(options: ResponsesChatOptions): Promi
     }
   }
 
+  const signal = providerSignal(options.signal)
   const send = async (withReasoning: boolean): Promise<Response> => {
     const payload = buildResponsesPayload(withReasoning ? options : { ...options, reasoningEffort: undefined })
-    return fetch(endpoint, {
+    return fetchWithRetry(endpoint, {
       method: "POST",
       headers: buildHeaders(apiKey),
       body: JSON.stringify(payload),
-      signal: options.signal,
+      signal, redirect: "error", cache: "no-store", retries: 2,
     })
   }
 
@@ -271,39 +271,35 @@ export async function requestResponsesChat(options: ResponsesChatOptions): Promi
     response = await send(wantsReasoning)
     // Graceful fallback: some deployments reject the optional `reasoning` field.
     if (!response.ok && wantsReasoning && (response.status === 400 || response.status === 422)) {
-      response = await send(false)
+      const detail = await providerText(response, 16_384).then(text => JSON.parse(text)?.error).catch(() => null)
+      if (detail && (/^reasoning(?:\.effort)?$/.test(String(detail.param)) ||
+        /(?:unsupported|not supported|unknown|unrecognized|not permitted).{0,80}reasoning|reasoning.{0,80}(?:unsupported|not supported|not permitted)/i.test(String(detail.message))))
+        response = await send(false)
     }
   } catch (error) {
-    if (options.signal?.aborted || isAbortError(error)) {
-      return { ok: false, model, content: "", status: 0, errorCode: "ABORTED", error: "GPT-6.2 Astra request aborted." }
+    if (signal.aborted || isAbortError(error)) {
+      return { ok: false, model, content: "", status: signal.reason?.name === "TimeoutError" ? 504 : 499, errorCode: "ABORTED", error: "GPT-6.2 Astra request interrupted." }
     }
-    const { transient, code } = classifyFetchError(error, options.signal)
-    const detail = describeFetchFailure({ error, signal: options.signal })
     return {
       ok: false,
       model,
       content: "",
       status: 0,
       errorCode: "NETWORK_ERROR",
-      error: `GPT-6.2 Astra is unreachable${transient ? " (transient network fault)" : ""}. Detail: ${detail}${code ? ` (${code})` : ""}`,
+      error: "GPT-6.2 Astra is unreachable. Retry shortly.",
     }
   }
 
   if (!response.ok) {
-    let body = ""
-    try {
-      body = await response.text()
-    } catch {
-      /* body already consumed or unreadable */
-    }
-    return { ok: false, model, content: "", status: response.status, ...actionableHttpError(response.status, body) }
+    void response.body?.cancel().catch(() => {})
+    return { ok: false, model, content: "", status: response.status, ...actionableHttpError(response.status) }
   }
 
   if (options.stream) {
-    return readResponsesStream(response, model, options.onToken)
+    return readResponsesStream(response, model, signal, options.onToken)
   }
 
-  return readResponsesJson(response, model)
+  return readResponsesJson(response, model, signal)
 }
 
 
@@ -335,15 +331,15 @@ export function extractResponsesOutputText(data: unknown): string {
 }
 
 /** Parses a non-streaming Responses API response. */
-async function readResponsesJson(response: Response, model: string): Promise<ResponsesChatResult> {
+async function readResponsesJson(response: Response, model: string, signal: AbortSignal): Promise<ResponsesChatResult> {
   try {
-    const data = (await response.json()) as {
+    const data = JSON.parse(await providerText(response, 4_194_304)) as {
       error?: { message?: string }
       status?: string
       incomplete_details?: { reason?: string }
     }
-    if (data.error?.message) {
-      return { ok: false, model, content: "", status: response.status, errorCode: "HTTP_ERROR", error: data.error.message }
+    if (data.error || (data.status && data.status !== "completed")) {
+      return { ok: false, model, content: "", status: 502, errorCode: "HTTP_ERROR", error: "GPT-6.2 Astra did not complete the response." }
     }
     const content = extractResponsesOutputText(data)
     if (!content) {
@@ -357,15 +353,14 @@ async function readResponsesJson(response: Response, model: string): Promise<Res
       }
     }
     return { ok: true, model, content, status: response.status }
-  } catch (error) {
-    const detail = describeFetchFailure({ error, status: response.status })
+  } catch {
     return {
       ok: false,
       model,
       content: "",
-      status: response.status,
+      status: signal.aborted ? (signal.reason?.name === "TimeoutError" ? 504 : 499) : 502,
       errorCode: "HTTP_ERROR",
-      error: `GPT-6.2 Astra returned an unreadable response body (HTTP ${response.status}). Detail: ${detail}`,
+      error: "GPT-6.2 Astra returned an unreadable response body.",
     }
   }
 }
@@ -374,101 +369,35 @@ async function readResponsesJson(response: Response, model: string): Promise<Res
 async function readResponsesStream(
   response: Response,
   model: string,
+  signal: AbortSignal,
   onToken?: (token: string) => void,
 ): Promise<ResponsesChatResult> {
-  const reader = response.body?.getReader()
-  if (!reader) {
-    return {
-      ok: false,
-      model,
-      content: "",
-      status: response.status,
-      errorCode: "EMPTY_RESPONSE",
-      error: "GPT-6.2 Astra did not return a readable stream.",
-    }
-  }
-
-  // Decode strictly as UTF-8 so multi-byte characters split across TCP chunks
-  // are reassembled correctly (never re-encode through Latin-1/Windows-1252,
-  // which is what produces `Â¡ÃƒfÆ’`-style mojibake).
-  const decoder = new TextDecoder("utf-8")
-  let buffer = ""
   let content = ""
-  let streamError: string | null = null
+  let completed = false
 
   try {
-    while (true) {
-      const { done, value } = await reader.read()
-      // `stream: true` keeps a trailing partial multi-byte sequence buffered
-      // until the next chunk completes it; the final read flushes it.
-      buffer += decoder.decode(value ?? new Uint8Array(), { stream: !done })
-      // SSE frames are separated by a blank line; be tolerant of CRLF, LF and
-      // lone-CR line endings by normalising them before splitting.
-      buffer = buffer.replace(/\r\n?/g, "\n")
-      const lines = buffer.split("\n")
-      buffer = lines.pop() ?? ""
-      for (const line of lines) {
-        const trimmed = line.trim()
-        // Responses SSE frames are `event: <type>` + `data: {...}` pairs; only
-        // the `data:` payload carries the fields we need.
-        if (!trimmed || !trimmed.startsWith("data:")) continue
-        const raw = trimmed.slice(5).trim()
-        if (!raw || raw === "[DONE]") continue
-        let chunk: {
-          type?: string
-          error?: { message?: string }
-          delta?: string
-          response?: { output_text?: string; output?: unknown }
+    for await (const raw of providerEvents(response)) {
+      if (raw === "[DONE]") break
+      const chunk = JSON.parse(raw)
+      if (["error", "response.failed", "response.incomplete", "response.cancelled"].includes(chunk.type)) throw new Error()
+      if (chunk.type === "response.output_text.delta" && typeof chunk.delta === "string" && chunk.delta) {
+        content += chunk.delta
+        onToken?.(chunk.delta)
+      } else if (chunk.type === "response.completed") {
+        // Some gateways only deliver the final text on `response.completed`.
+        const finalText = extractResponsesOutputText(chunk.response)
+        if (!content && finalText) {
+          content = finalText
+          onToken?.(finalText)
         }
-        try {
-          chunk = JSON.parse(raw)
-        } catch {
-          continue
-        }
-        if (chunk.type === "error" && chunk.error?.message) {
-          streamError = chunk.error.message
-          continue
-        }
-        if (chunk.type === "response.output_text.delta" && typeof chunk.delta === "string" && chunk.delta) {
-          content += chunk.delta
-          onToken?.(chunk.delta)
-        } else if (chunk.type === "response.completed" && !content) {
-          // Some gateways only deliver the final text on `response.completed`.
-          const finalText = extractResponsesOutputText(chunk.response)
-          if (finalText) {
-            content = finalText
-            onToken?.(finalText)
-          }
-        }
+        completed = true
+        break
       }
-      if (done) break
     }
-    // Flush any bytes still held by the decoder (e.g. a final partial sequence).
-    buffer += decoder.decode()
-  } catch (error) {
-    if (isAbortError(error)) {
-      return { ok: false, model, content, status: response.status, errorCode: "ABORTED", error: "GPT-6.2 Astra stream aborted." }
-    }
-    const detail = describeFetchFailure({ error, status: response.status })
-    const { transient, code } = classifyFetchError(error)
-    return {
-      ok: false,
-      model,
-      content,
-      status: response.status,
-      errorCode: transient ? "NETWORK_ERROR" : "HTTP_ERROR",
-      error: `GPT-6.2 Astra stream failed${code ? ` (${code})` : ""}. Detail: ${detail}`,
-    }
-  } finally {
-    try {
-      reader.releaseLock()
-    } catch {
-      /* stream already released */
-    }
-  }
-
-  if (streamError) {
-    return { ok: false, model, content, status: response.status, errorCode: "HTTP_ERROR", error: streamError }
+    if (!completed) throw new Error()
+  } catch {
+    return { ok: false, model, content: "", status: signal.aborted ? (signal.reason?.name === "TimeoutError" ? 504 : 499) : 502,
+      errorCode: signal.aborted ? "ABORTED" : "HTTP_ERROR", error: "GPT-6.2 Astra stream did not complete." }
   }
   if (!content) {
     return {

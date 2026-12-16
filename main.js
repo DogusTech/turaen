@@ -569,8 +569,8 @@ function truncateOllamaText(value, maxTokens, marker = '\n… [context truncated
 }
 
 function packOllamaMessages(messages, contextWindow, reserveTokens = LOCAL_OLLAMA_OUTPUT_RESERVE_TOKENS) {
-  const windowSize = Math.max(1024, Math.floor(Number(contextWindow) || LOCAL_OLLAMA_MIN_NUM_CTX));
-  const contentBudget = Math.max(768, windowSize - Math.max(0, reserveTokens) - estimateOllamaTokens(LOCAL_CONTEXT_TRUNCATION_MARKER) - 8);
+  const windowSize = Math.floor(Number(contextWindow) || LOCAL_OLLAMA_MIN_NUM_CTX);
+  const contentBudget = Math.max(1, windowSize - Math.min(windowSize >> 1, reserveTokens) - estimateOllamaTokens(LOCAL_CONTEXT_TRUNCATION_MARKER) - 64);
   const normalized = (Array.isArray(messages) ? messages : [])
     .filter((message) => message && typeof message.content === 'string')
     .map((message) => {
@@ -583,10 +583,10 @@ function packOllamaMessages(messages, contextWindow, reserveTokens = LOCAL_OLLAM
 
   const systemContent = truncateOllamaText(
     normalized.filter((message) => message.role === 'system').map((message) => message.content).join('\n\n'),
-    Math.max(256, Math.floor(contentBudget * 0.6))
+    Math.floor(contentBudget * 0.6)
   );
   const conversational = normalized.filter((message) => message.role !== 'system');
-  let remaining = Math.max(256, contentBudget - estimateOllamaTokens(systemContent));
+  let remaining = contentBudget - estimateOllamaTokens(systemContent);
   const selected = [];
   for (const message of [...conversational].reverse()) {
     if (selected.length >= 23 || remaining <= 24) break;
@@ -596,7 +596,7 @@ function packOllamaMessages(messages, contextWindow, reserveTokens = LOCAL_OLLAM
       remaining -= tokens;
       continue;
     }
-    const truncated = truncateOllamaText(message.content, Math.max(64, remaining - 8));
+    const truncated = truncateOllamaText(message.content, remaining - 8);
     if (truncated) selected.push({ ...message, content: truncated });
     break;
   }
@@ -1740,7 +1740,7 @@ ipcMain.handle('ask-local-ai', async (event, messages, options = {}) => {
     event.sender.once('destroyed', onDestroy);
   }
   try {
-    const { loopbackOrigin, inspectLocalModel } = require('./dist/autonomous/local-ollama-runtime');
+    const { loopbackOrigin, localModelProfile, localNativeTools, localGenerationBudget } = require('./dist/autonomous/local-ollama-runtime');
     const origin = loopbackOrigin(ollamaBaseUrl());
     const ready = await ensureOllamaReady();
     if (!ready.success) return { success: false, error: ready.error };
@@ -1762,10 +1762,8 @@ ipcMain.handle('ask-local-ai', async (event, messages, options = {}) => {
     const runtimeOptions = options?.minimal
       ? { temperature: 0.1, keep_alive: '15m' }
       : getOllamaRuntimeOptions(machine, fastPath);
-    if (options?.minimal || workspaceSettings?.localOnly) {
-      const modelLimit = await inspectLocalModel(origin, model, controller.signal);
-      runtimeOptions.num_ctx = Math.min(modelLimit, runtimeOptions.num_ctx || LOCAL_OLLAMA_MIN_NUM_CTX);
-    }
+    const profile = await localModelProfile(origin, model, controller.signal);
+    runtimeOptions.num_ctx = Math.min(profile.context, runtimeOptions.num_ctx || LOCAL_OLLAMA_MIN_NUM_CTX);
     const contextWindow = Number(runtimeOptions.num_ctx) || LOCAL_OLLAMA_MIN_NUM_CTX;
     // Images are budgeted as text for packing, then re-attached as base64 so the
     // `images` array survives context trimming instead of being silently dropped.
@@ -1780,9 +1778,10 @@ ipcMain.handle('ask-local-ai', async (event, messages, options = {}) => {
       if (images.length) result.images = images;
       return result;
     });
-    const packedMessages = pack(contextWindow);
+    const reserve = localGenerationBudget(contextWindow);
+    const packedMessages = pack(contextWindow, reserve);
     const { keep_alive, ...generation } = runtimeOptions;
-    if (options?.minimal) generation.num_predict = Math.min(2048, Math.max(128, Math.floor(contextWindow / 4)));
+    if (options?.minimal) generation.num_predict = reserve;
     const basePayload = { model, messages: packedMessages, stream: true, keep_alive, options: generation };
     const structured = Boolean(options?.structured) && !fastPath;
     const supportsThinking = /(^|[-:])(deepseek-r1|qwen3|qwq)(?=[:\-]|$)/i.test(model);
@@ -1809,6 +1808,8 @@ ipcMain.handle('ask-local-ai', async (event, messages, options = {}) => {
       if (/context|token|length|too long|prompt/i.test(firstError)) {
         retryMessages = pack(Math.floor(contextWindow * 0.5), 512);
         response = await requestChat({ ...requestPayload, messages: retryMessages });
+      } else if (options?.minimal && /think|format|json|structured/i.test(firstError)) {
+        response = await requestChat({ ...basePayload, ...(profile.tools && !fastPath ? { tools: localNativeTools } : {}) });
       }
       if (!response.ok && structured) response = await requestChat({ ...requestPayload, messages: retryMessages, format: 'json' });
       if (!response.ok && !options?.minimal) response = await requestChat({ ...basePayload, messages: retryMessages });
@@ -1830,6 +1831,7 @@ ipcMain.handle('ask-local-ai', async (event, messages, options = {}) => {
     const decoder = new TextDecoder();
     let buffer = '';
     let text = '';
+    const calls = [];
     const emit = (payload) => {
       try { if (!event.sender.isDestroyed()) event.sender.send('ollama:token', payload); } catch {}
     };
@@ -1838,10 +1840,12 @@ ipcMain.handle('ask-local-ai', async (event, messages, options = {}) => {
       buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
       const lines = buffer.split(/\r?\n/);
       buffer = lines.pop() || '';
+      if (done && buffer.trim()) { lines.push(buffer); buffer = ''; }
       for (const line of lines) {
         if (!line.trim()) continue;
         const item = JSON.parse(line);
         if (item.error) throw new Error(item.error);
+        if (Array.isArray(item.message?.tool_calls)) calls.push(...item.message.tool_calls);
         const token = String(item.message?.content || '');
         if (token) {
           text += token;
@@ -1850,13 +1854,8 @@ ipcMain.handle('ask-local-ai', async (event, messages, options = {}) => {
       }
       if (done) break;
     }
-    if (buffer.trim()) {
-      const item = JSON.parse(buffer);
-      const token = String(item.message?.content || '');
-      if (token) { text += token; emit({ token: options?.minimal && !fastPath ? '' : token, done: false }); }
-    }
     emit({ token: '', done: true });
-    return { success: true, text };
+    return { success: true, text: options?.minimal && !fastPath && calls.length ? JSON.stringify({ tool_calls: calls }) : text };
     
   } catch (error) {
     if (error?.name === 'AbortError' || controller.signal.aborted) {
@@ -1988,7 +1987,10 @@ const FOUNDRY_SYSTEM_PROMPT = [
 const activeCloudControllers = new Map();
 
 function foundryEndpoint() {
-  return String(process.env.AZURE_FOUNDRY_ENDPOINT || DEFAULT_FOUNDRY_ENDPOINT).trim().replace(/\/+$/, '') || DEFAULT_FOUNDRY_ENDPOINT;
+  const { azureProviderUrl } = require('./dist/autonomous/azure-provider-wire');
+  const url = azureProviderUrl(process.env.AZURE_FOUNDRY_ENDPOINT?.trim() || DEFAULT_FOUNDRY_ENDPOINT);
+  if (!url) throw new Error('Configure a supported HTTPS Azure inference endpoint.');
+  return url.href;
 }
 
 function foundryApiKey() {
@@ -2072,10 +2074,12 @@ async function fetchWithBoundedRetry(url, init = {}) {
       const code = readNetworkErrorCode(error);
       const reason = deepestNetworkCause(error)?.message || error?.message || 'unknown error';
       const transient = TRANSIENT_NETWORK_CODES.has(code) || TRANSIENT_NETWORK_PATTERN.test(`${code} ${reason}`);
-      if (!transient || attempt >= retries) throw error;
+      // A reset after upload can mean inference already started. Only retry
+      // failures known to occur before a connection was established.
+      if (!transient || !['ECONNREFUSED', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT'].includes(code) || attempt >= retries) throw error;
       const delayMs = Math.min(4000, baseDelayMs * 2 ** attempt) + Math.floor(Math.random() * 120);
       onRetry?.({ attempt: attempt + 1, delayMs, code, reason });
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      await require('node:timers/promises').setTimeout(delayMs, undefined, { signal });
     }
   }
 }
@@ -2192,21 +2196,21 @@ function clampFoundryMaxTokens(requested) {
 }
 
 /** Actionable, user-facing message for a non-200 Azure AI Foundry response. */
-function foundryHttpError(status, body) {
-  const detail = String(body || '').slice(0, 500);
+function foundryHttpError(status) {
   if (status === 401 || status === 403) {
-    return `Azure AI Foundry rejected the credentials (HTTP ${status}). Verify AZURE_FOUNDRY_API_KEY belongs to the Turaen-EU resource. Detail: ${detail}`;
+    return `Azure AI Foundry rejected the credentials (HTTP ${status}). Verify the configured key belongs to this Azure resource.`;
   }
   if (status === 404) {
-    return `Azure AI Foundry could not find the '${ACTIVE_CLOUD_MODEL}' deployment (HTTP 404). Confirm the deployment name and AZURE_FOUNDRY_ENDPOINT. Detail: ${detail}`;
+    return `Azure AI Foundry could not find the '${ACTIVE_CLOUD_MODEL}' deployment (HTTP 404). Confirm the deployment name and endpoint.`;
   }
   if (status === 429) {
-    return `Azure AI Foundry quota/rate limit reached (HTTP 429). Retry shortly. Detail: ${detail}`;
+    return 'Azure AI Foundry rate limit reached (HTTP 429). Wait before retrying or use a local model.';
   }
-  return `Azure AI Foundry request failed (HTTP ${status}). Detail: ${detail}`;
+  return `Azure AI Foundry request failed (HTTP ${status}).`;
 }
 
 ipcMain.handle('abort-cloud-ai', async (event) => {
+  if (!isTrustedModelRenderer(event)) return { success: false, error: 'Untrusted renderer.' };
   const senderId = event?.sender?.id;
   if (senderId === undefined) return { success: true };
   const existing = activeCloudControllers.get(senderId);
@@ -2260,7 +2264,7 @@ ipcMain.handle('ask-cloud-ai', async (event, messages, options = {}) => {
         headers: { 'Content-Type': 'application/json', Origin: 'https://turaen.com' },
         body: JSON.stringify({ model: ACTIVE_CLOUD_MODEL, messages, stream: false, max_tokens: clampFoundryMaxTokens(options?.maxTokens) }),
       });
-      if (!response.ok) return { success: false, error: `Hosted chat returned HTTP ${response.status}.` };
+      if (!response.ok) return { success: false, error: response.status === 401 ? 'Sign in to Turaen to use hosted chat.' : response.status === 429 ? 'Hosted usage limit reached. Check your plan or use a local model.' : `Hosted chat returned HTTP ${response.status}.` };
       const result = await response.json();
       return { success: true, text: result.response, content: result.response, toolCalls: result.toolCalls };
     }
@@ -2293,6 +2297,7 @@ ipcMain.handle('ask-cloud-ai', async (event, messages, options = {}) => {
 
     const response = await fetchWithBoundedRetry(endpoint, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         'api-key': apiKey,
@@ -2300,24 +2305,21 @@ ipcMain.handle('ask-cloud-ai', async (event, messages, options = {}) => {
       },
       body: JSON.stringify(payload),
       signal: controller.signal,
-      onRetry: ({ attempt, delayMs, code, reason }) => {
-        console.warn(`[foundry] transient network failure on attempt ${attempt} (${code || 'unknown'}${reason ? `: ${reason}` : ''}); retrying in ${delayMs}ms`);
+      onRetry: ({ attempt, delayMs, code }) => {
+        console.warn(`[foundry] connection failed on attempt ${attempt} (${code}); retrying in ${delayMs}ms`);
       },
     });
 
     if (!response.ok) {
-      let body = '';
-      try { body = await response.text(); } catch {}
-      return { success: false, code: 'FOUNDRY_HTTP_ERROR', action: 'retry', error: foundryHttpError(response.status, body) };
+      await response.body?.cancel();
+      return { success: false, code: 'FOUNDRY_HTTP_ERROR', action: response.status === 401 || response.status === 403 ? 'configure_key' : 'retry', error: foundryHttpError(response.status) };
     }
 
-    const reader = response.body?.getReader();
-    if (!reader) {
+    if (!response.body) {
       return { success: false, code: 'FOUNDRY_STREAM_ERROR', action: 'retry', error: 'Azure AI Foundry did not return a readable stream.' };
     }
-
-    const decoder = new TextDecoder();
-    let buffer = '';
+    const { providerEvents } = require('./dist/autonomous/azure-provider-wire');
+    let complete = false;
     let text = '';
     // Native tool calls stream as indexed deltas; accumulate them per index.
     const toolCallAccumulator = new Map();
@@ -2334,37 +2336,32 @@ ipcMain.handle('ask-cloud-ai', async (event, messages, options = {}) => {
         toolCallAccumulator.set(index, existing);
       }
     };
-    while (true) {
-      const { done, value } = await reader.read();
-      buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
-      const lines = buffer.split(/\r?\n/);
-      buffer = lines.pop() || '';
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed || !trimmed.startsWith('data:')) continue;
-        const data = trimmed.slice(5).trim();
-        if (!data || data === '[DONE]') continue;
-        let chunk;
-        try { chunk = JSON.parse(data); } catch { continue; }
-        if (chunk.error?.message) throw new Error(chunk.error.message);
-        const choice = chunk.choices?.[0];
-        accumulateToolCalls(choice?.delta?.tool_calls ?? choice?.message?.tool_calls);
-        const delta = choice?.delta?.content ?? choice?.message?.content ?? choice?.text ?? '';
-        if (delta) {
-          text += delta;
-          emit({ token: delta, done: false });
-        }
+    for await (const data of providerEvents(response)) {
+      if (data.trim() === '[DONE]') { complete = true; break; }
+      const chunk = JSON.parse(data);
+      if (chunk.error) throw new Error('Azure reported an error in the response stream.');
+      const choice = chunk.choices?.[0];
+      if (choice?.finish_reason === 'length' || choice?.finish_reason === 'content_filter') throw new Error('Incomplete Azure response.');
+      if (choice?.finish_reason) complete = true;
+      accumulateToolCalls(choice?.delta?.tool_calls ?? choice?.message?.tool_calls);
+      const delta = choice?.delta?.content ?? choice?.message?.content ?? choice?.text ?? '';
+      if (delta) {
+        text += delta;
+        emit({ token: delta, done: false });
       }
-      if (done) break;
     }
-    try { reader.releaseLock(); } catch {}
+    if (!complete) throw new Error('Azure stream ended before completion.');
 
     const toolCalls = Array.from(toolCallAccumulator.entries())
       .sort((a, b) => a[0] - b[0])
       .map(([, call], index) => {
         const name = String(call.function?.name || '');
-        let args = {};
-        try { args = JSON.parse(String(call.function?.arguments || '{}')); } catch { args = {}; }
+        const args = JSON.parse(call.function?.arguments || 'null');
+        const schema = WORKSPACE_CHAT_TOOLS.find(tool => tool.function.name === name)?.function.parameters;
+        if (!schema || !args || typeof args !== 'object' || Array.isArray(args) ||
+            schema.required.some(k => !Object.hasOwn(args, k)) ||
+            Object.entries(args).some(([k,v]) => !Object.hasOwn(schema.properties, k) ||
+              (schema.properties[k].type === 'integer' ? !Number.isSafeInteger(v) : typeof v !== schema.properties[k].type))) throw new Error('Invalid Azure tool call.');
         return { id: call.id || `call_${index}`, name, args };
       })
       .filter((call) => call.name);
@@ -2381,7 +2378,7 @@ ipcMain.handle('ask-cloud-ai', async (event, messages, options = {}) => {
       return { success: false, aborted: true, error: 'Azure AI Foundry request aborted.' };
     }
     const detail = describeNetworkError(error);
-    console.error('Azure Foundry error:', detail);
+    console.error('Azure Foundry request failed', { code: readNetworkErrorCode(error) || 'INVALID_RESPONSE' });
     const code = readNetworkErrorCode(error);
     const unreachable = Boolean(code) || TRANSIENT_NETWORK_PATTERN.test(detail);
     return {
@@ -2389,8 +2386,8 @@ ipcMain.handle('ask-cloud-ai', async (event, messages, options = {}) => {
       code: unreachable ? 'FOUNDRY_UNREACHABLE' : 'FOUNDRY_ERROR',
       action: 'retry',
       error: unreachable
-        ? `Azure AI Foundry is unreachable at ${foundryEndpoint()} after ${FOUNDRY_FETCH_RETRIES + 1} attempts. Detail: ${detail}`
-        : `Azure AI Foundry request failed. Detail: ${detail}`,
+        ? 'Azure AI Foundry is unreachable. Check the network and configured endpoint.'
+        : 'Azure AI Foundry returned an invalid response or endpoint configuration.',
     };
   } finally {
     clearTimeout(timeoutId);

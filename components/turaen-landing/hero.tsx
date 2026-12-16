@@ -1,8 +1,7 @@
 import Link from "next/link"
-import { ROUTES } from "./data"
+import { ROUTES, STORE_URL } from "./data"
 import { ArrowRight, CloudIcon, CpuIcon, ShieldIcon } from "./icons"
 import { DesktopShowcase } from "./desktop-showcase"
-import { DownloadButton } from "./navbar"
 
 export function Hero() {
   return (
@@ -24,11 +23,13 @@ export function Hero() {
         </p>
 
         <div className="tl-hero__actions">
-          <Link className="tl-btn tl-btn--lg tl-btn--primary" href={ROUTES.getStarted}>
-            Get started
+          <a className="tl-btn tl-btn--lg tl-btn--primary" href={STORE_URL}>
+            Download for Windows
+          </a>
+          <Link className="tl-btn tl-btn--lg tl-btn--secondary" href={ROUTES.preview}>
+            Explore Live UI
             <ArrowRight className="tl-btn__icon" />
           </Link>
-          <DownloadButton />
         </div>
 
         <p className="tl-hero__promise">

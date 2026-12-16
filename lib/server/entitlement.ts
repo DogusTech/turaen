@@ -42,6 +42,7 @@ export function requestHostname(request: Request): string | null {
  * and a proxy-forwarded public domain can never be relabelled as localhost.
  */
 export function isLocalDevRequest(request: Request): boolean {
+  if (process.env.VERCEL) return false
   if (isDevelopmentRuntime()) return true
 
   const urlHost = requestUrlHostname(request)
@@ -49,7 +50,7 @@ export function isLocalDevRequest(request: Request): boolean {
   const forwardedHost = firstHeaderValue(request.headers.get("x-forwarded-host"))
   const forwardedFor = firstHeaderValue(request.headers.get("x-forwarded-for"))
 
-  if (!isLocalhostHostname(urlHost) && !isLocalhostHostname(headerHost)) return false
+  if (!isLocalhostHostname(urlHost) || (headerHost && !isLocalhostHostname(headerHost))) return false
 
   if (forwardedHost && !isLocalhostHostname(forwardedHost)) return false
   if (isProductionRuntime() && forwardedFor && !isLoopbackAddress(forwardedFor)) return false

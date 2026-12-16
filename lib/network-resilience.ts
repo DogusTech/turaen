@@ -111,7 +111,7 @@ export function errorCode(error: unknown): string {
 /** True for `AbortError` raised by an `AbortController`/`AbortSignal.timeout`. */
 export function isAbortError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
-  if (error.name === "AbortError") return true;
+  if (error.name === "AbortError" || error.name === "TimeoutError") return true;
   const cause = error.cause;
   return cause instanceof Error && cause.name === "AbortError";
 }
@@ -136,9 +136,7 @@ export function classifyFetchError(error: unknown, signal?: AbortSignal): {
 
   const transient =
     !aborted &&
-    (TRANSIENT_ERROR_CODES.has(code) ||
-      TRANSIENT_TLS_ERROR_CODES.has(code) ||
-      TRANSIENT_MESSAGE_PATTERN.test(text));
+    (code ? TRANSIENT_ERROR_CODES.has(code) || TRANSIENT_TLS_ERROR_CODES.has(code) : TRANSIENT_MESSAGE_PATTERN.test(text));
 
   return { aborted, transient, code, reason };
 }
@@ -192,9 +190,8 @@ export interface FetchWithRetryOptions extends RequestInit {
 /**
  * `fetch` with bounded retry for transient DNS/TLS/socket failures.
  *
- * Retries happen only when the request never produced a response
- * (connection-stage failure), so no mutation was applied server-side and
- * non-idempotent bodies are safe to resend.
+ * Mutating requests can be replayed only on known pre-dispatch connection
+ * failures. A response lost after dispatch is not evidence that a POST failed.
  *
  * HTTP responses are returned as-is: 4xx auth/validation errors are never
  * retried, and 5xx/429 are left to the caller's own policy.
@@ -221,7 +218,9 @@ export async function fetchWithRetry(url: string, init: FetchWithRetryOptions = 
         throw abortError;
       }
       const { transient, code, reason } = classifyFetchError(error, signal);
-      if (!transient || attempt >= retries) throw error;
+      const readOnly = /^(GET|HEAD|OPTIONS)$/i.test(requestInit.method || "GET");
+      const beforeDispatch = /^(EAI_AGAIN|ENOTFOUND|ECONNREFUSED|ENETUNREACH|EHOSTUNREACH|UND_ERR_CONNECT_TIMEOUT)$/.test(code);
+      if (!transient || (!readOnly && !beforeDispatch) || attempt >= retries) throw error;
 
       const delayMs = Math.min(maxDelayMs, baseDelayMs * 2 ** attempt) + Math.floor(Math.random() * 120);
       onRetry?.({ attempt: attempt + 1, delayMs, code, reason });

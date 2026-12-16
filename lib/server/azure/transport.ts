@@ -1,10 +1,8 @@
 import "server-only"
 import { readFile } from "node:fs/promises"
 import { dependency } from "./insights"
-
-export class CloudError extends Error {
-  constructor(readonly status: number, message: string, readonly upgrade = false) { super(message) }
-}
+import { CloudError, readJson } from "../bounded-json"
+export { CloudError, readJson }
 
 export async function within<T>(work: Promise<T>, ms = 6000): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -13,26 +11,6 @@ export async function within<T>(work: Promise<T>, ms = 6000): Promise<T> {
       timer = setTimeout(() => reject(new CloudError(503, "Cloud service deadline exceeded.")), ms)
     })])
   } finally { clearTimeout(timer) }
-}
-
-export async function readJson(input: Request | Response, limit: number, status = 502) {
-  const reader = input.body?.getReader()
-  if (!reader) throw new CloudError(status, "Missing body.")
-  const chunks: Uint8Array[] = []
-  let bytes = 0
-  try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      if ((bytes += value.length) > limit) {
-        await reader.cancel()
-        throw new CloudError(status === 400 ? 413 : status, "Payload exceeds the size limit.")
-      }
-      chunks.push(value)
-    }
-    try { return JSON.parse(Buffer.concat(chunks).toString("utf8")) }
-    catch { throw new CloudError(status, "Invalid JSON.") }
-  } finally { reader.releaseLock() }
 }
 
 export const audiences = {

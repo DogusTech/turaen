@@ -18,7 +18,8 @@ import {
   AZURE_FOUNDRY_MAX_OUTPUT_TOKENS,
   isAllowedCloudModel,
 } from "./model-capabilities"
-import { classifyFetchError, describeFetchFailure, fetchWithRetry, isAbortError } from "./network-resilience"
+import { fetchWithRetry, isAbortError } from "./network-resilience"
+import { azureProviderUrl, providerEvents, providerSignal, providerText } from "./autonomous/azure-provider-wire"
 import type { ContentPart } from "./multimodal"
 import {
   CLOUD_AGENT_SYSTEM_PROMPT,
@@ -91,12 +92,13 @@ export function resolveFoundryConfig(env: Record<string, string | undefined> = p
 } {
   const endpoint = String(env.AZURE_FOUNDRY_ENDPOINT ?? "").trim().replace(/\/+$/, "")
   const apiKey = String(env.AZURE_FOUNDRY_API_KEY ?? "").trim()
-  return { endpoint: endpoint || AZURE_FOUNDRY_DEFAULT_ENDPOINT, apiKey }
+  return { endpoint: azureProviderUrl(endpoint || AZURE_FOUNDRY_DEFAULT_ENDPOINT)?.href || "", apiKey }
 }
 
 /** True when an Azure AI Foundry API key is configured. */
 export function isFoundryConfigured(env: Record<string, string | undefined> = process.env): boolean {
-  return resolveFoundryConfig(env).apiKey.length > 0
+  const { apiKey, endpoint } = resolveFoundryConfig(env)
+  return !!(endpoint && apiKey)
 }
 
 /** Retries after the initial attempt for transient DNS/TLS/socket faults. */
@@ -121,28 +123,27 @@ function buildHeaders(apiKey: string): Record<string, string> {
   }
 }
 
-function actionableHttpError(status: number, body: string): { error: string; errorCode: FoundryChatResult["errorCode"] } {
-  const detail = body.slice(0, 500)
+function actionableHttpError(status: number): { error: string; errorCode: FoundryChatResult["errorCode"] } {
   if (status === 401 || status === 403) {
     return {
-      error: `Azure AI Foundry rejected the credentials (HTTP ${status}). Verify AZURE_FOUNDRY_API_KEY belongs to the Turaen-EU resource. Detail: ${detail}`,
+      error: `Azure AI Foundry rejected the managed credentials (HTTP ${status}). Contact the workspace administrator.`,
       errorCode: "HTTP_ERROR",
     }
   }
   if (status === 404) {
     return {
-      error: `Azure AI Foundry could not find the '${ALLOWED_CLOUD_MODEL}' deployment (HTTP 404). Confirm the deployment name and AZURE_FOUNDRY_ENDPOINT. Detail: ${detail}`,
+      error: `Azure AI Foundry could not find the '${ALLOWED_CLOUD_MODEL}' deployment (HTTP 404). Confirm the deployment name and endpoint.`,
       errorCode: "HTTP_ERROR",
     }
   }
   if (status === 429) {
     return {
-      error: `Azure AI Foundry quota/rate limit reached (HTTP 429). Retry shortly or reduce concurrency. Detail: ${detail}`,
+      error: "Azure AI Foundry quota/rate limit reached (HTTP 429). Retry shortly or reduce concurrency.",
       errorCode: "HTTP_ERROR",
     }
   }
   return {
-    error: `Azure AI Foundry request failed (HTTP ${status}). Detail: ${detail}`,
+    error: `Azure AI Foundry request failed (HTTP ${status}).`,
     errorCode: "HTTP_ERROR",
   }
 }
@@ -169,6 +170,7 @@ export async function requestFoundryChat(options: FoundryChatOptions): Promise<F
     }
   }
 
+  if (!endpoint) return { ok: false, model, content: "", status: 503, errorCode: "HTTP_ERROR", error: "Configure a trusted Azure AI Foundry endpoint." }
   if (!apiKey) {
     return {
       ok: false,
@@ -196,53 +198,42 @@ export async function requestFoundryChat(options: FoundryChatOptions): Promise<F
     payload.tool_choice = options.toolChoice ?? "auto"
   }
 
+  const signal = providerSignal(options.signal)
   let response: Response
   try {
     response = await fetchWithRetry(endpoint, {
       method: "POST",
       headers: buildHeaders(apiKey),
       body: JSON.stringify(payload),
-      signal: options.signal,
+      signal, redirect: "error", cache: "no-store",
       retries: FOUNDRY_FETCH_RETRIES,
       baseDelayMs: FOUNDRY_FETCH_BASE_DELAY_MS,
-      onRetry: ({ attempt, delayMs, code, reason }) => {
-        console.warn(
-          `[azure-foundry] transient network failure on attempt ${attempt} (${code || "unknown"}${reason ? `: ${reason}` : ""}); retrying in ${delayMs}ms`,
-        )
-      },
     })
   } catch (error) {
-    if (options.signal?.aborted || isAbortError(error)) {
-      return { ok: false, model, content: "", status: 0, errorCode: "ABORTED", error: "Azure AI Foundry request aborted." }
+    if (signal.aborted || isAbortError(error)) {
+      return { ok: false, model, content: "", status: signal.reason?.name === "TimeoutError" ? 504 : 499, errorCode: "ABORTED", error: "Azure AI Foundry request interrupted." }
     }
-    const { transient, code } = classifyFetchError(error, options.signal)
-    const detail = describeFetchFailure({ error, signal: options.signal })
     return {
       ok: false,
       model,
       content: "",
       status: 0,
       errorCode: "NETWORK_ERROR",
-      error: `Azure AI Foundry is unreachable at ${endpoint}${transient ? ` after ${FOUNDRY_FETCH_RETRIES + 1} attempts` : ""}. Detail: ${detail}${code ? ` (${code})` : ""}`,
+      error: "Azure AI Foundry is unreachable. Retry shortly.",
     }
   }
 
   if (!response.ok) {
-    let body = ""
-    try {
-      body = await response.text()
-    } catch {
-      /* body already consumed or unreadable */
-    }
-    return { ok: false, model, content: "", status: response.status, ...actionableHttpError(response.status, body) }
+    void response.body?.cancel().catch(() => {})
+    return { ok: false, model, content: "", status: response.status, ...actionableHttpError(response.status) }
   }
 
   if (options.stream) {
-    return readFoundryStream(response, model, options.onToken)
+    return readFoundryStream(response, model, signal, options.onToken)
   }
 
   try {
-    const data = (await response.json()) as {
+    const data = JSON.parse(await providerText(response, 4_194_304)) as {
       choices?: Array<{
         message?: { content?: string | null; tool_calls?: RawToolCall[] }
         text?: string
@@ -252,7 +243,7 @@ export async function requestFoundryChat(options: FoundryChatOptions): Promise<F
     const content = message?.content ?? data.choices?.[0]?.text ?? ""
     const toolCalls = normalizeRawToolCalls(message?.tool_calls)
     // A tool-call turn legitimately has no text content.
-    if (!content && toolCalls.length === 0) {
+    if (typeof content !== "string" || (!content && toolCalls.length === 0)) {
       return {
         ok: false,
         model,
@@ -263,15 +254,14 @@ export async function requestFoundryChat(options: FoundryChatOptions): Promise<F
       }
     }
     return { ok: true, model, content, toolCalls, status: response.status }
-  } catch (error) {
-    const detail = describeFetchFailure({ error, status: response.status })
+  } catch {
     return {
       ok: false,
       model,
       content: "",
-      status: response.status,
+      status: signal.aborted ? (signal.reason?.name === "TimeoutError" ? 504 : 499) : 502,
       errorCode: "HTTP_ERROR",
-      error: `Azure AI Foundry returned an unreadable response body (HTTP ${response.status}). Detail: ${detail}`,
+      error: "Azure AI Foundry returned an unreadable response body.",
     }
   }
 }
@@ -318,82 +308,32 @@ function accumulateStreamToolCalls(accumulator: Map<number, RawToolCall>, raw?: 
 async function readFoundryStream(
   response: Response,
   model: string,
+  signal: AbortSignal,
   onToken?: (token: string) => void,
 ): Promise<FoundryChatResult> {
-  const reader = response.body?.getReader()
-  if (!reader) {
-    return {
-      ok: false,
-      model,
-      content: "",
-      status: response.status,
-      errorCode: "EMPTY_RESPONSE",
-      error: "Azure AI Foundry did not return a readable stream.",
-    }
-  }
-
-  const decoder = new TextDecoder()
-  let buffer = ""
   let content = ""
+  let completed = false
   const toolCallAccumulator = new Map<number, RawToolCall>()
 
   try {
-    while (true) {
-      const { done, value } = await reader.read()
-      buffer += decoder.decode(value ?? new Uint8Array(), { stream: !done })
-      const lines = buffer.split(/\r?\n/)
-      buffer = lines.pop() ?? ""
-      for (const line of lines) {
-        const trimmed = line.trim()
-        if (!trimmed || !trimmed.startsWith("data:")) continue
-        const data = trimmed.slice(5).trim()
-        if (!data || data === "[DONE]") continue
-        let chunk: {
-          error?: { message?: string }
-          choices?: Array<{
-            delta?: { content?: string; tool_calls?: RawToolCall[] }
-            message?: { content?: string; tool_calls?: RawToolCall[] }
-            text?: string
-          }>
-        }
-        try {
-          chunk = JSON.parse(data)
-        } catch {
-          // A partial or non-JSON keep-alive frame; skip it.
-          continue
-        }
-        if (chunk.error?.message) throw new Error(chunk.error.message)
-        const choice = chunk.choices?.[0]
-        // Tool-call deltas arrive on their own frames; text only appears for prose.
-        accumulateStreamToolCalls(toolCallAccumulator, choice?.delta?.tool_calls ?? choice?.message?.tool_calls)
-        const delta = choice?.delta?.content ?? choice?.message?.content ?? choice?.text ?? ""
-        if (delta) {
-          content += delta
-          onToken?.(delta)
-        }
+    for await (const data of providerEvents(response)) {
+      if (data === "[DONE]") { completed = true; break }
+      const chunk = JSON.parse(data)
+      if (chunk.error) throw new Error()
+      const choice = chunk.choices?.[0]
+      accumulateStreamToolCalls(toolCallAccumulator, choice?.delta?.tool_calls ?? choice?.message?.tool_calls)
+      const delta = choice?.delta?.content ?? choice?.message?.content ?? choice?.text
+      if (typeof delta === "string" && delta) { content += delta; onToken?.(delta) }
+      if (choice?.finish_reason) {
+        if (!["stop", "tool_calls", "function_call"].includes(choice.finish_reason)) throw new Error()
+        completed = true
+        break
       }
-      if (done) break
     }
-  } catch (error) {
-    if (isAbortError(error)) {
-      return { ok: false, model, content, status: response.status, errorCode: "ABORTED", error: "Azure AI Foundry stream aborted." }
-    }
-    const detail = describeFetchFailure({ error, status: response.status })
-    const { transient, code } = classifyFetchError(error)
-    return {
-      ok: false,
-      model,
-      content,
-      status: response.status,
-      errorCode: transient ? "NETWORK_ERROR" : "HTTP_ERROR",
-      error: `Azure AI Foundry stream failed${code ? ` (${code})` : ""}. Detail: ${detail}`,
-    }
-  } finally {
-    try {
-      reader.releaseLock()
-    } catch {
-      /* stream already released */
-    }
+    if (!completed) throw new Error()
+  } catch {
+    return { ok: false, model, content: "", status: signal.aborted ? (signal.reason?.name === "TimeoutError" ? 504 : 499) : 502,
+      errorCode: signal.aborted ? "ABORTED" : "HTTP_ERROR", error: "Azure AI Foundry stream did not complete." }
   }
 
   const toolCalls = normalizeRawToolCalls(
