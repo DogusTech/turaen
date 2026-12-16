@@ -18,7 +18,7 @@ import { cloudIdentity } from "@/lib/auth/cloud-identity"
 import { observe, mergeEvent, type EmitActivity } from "@/lib/workspace-activity"
 import { WorkspaceActivity, type ActivityTurn } from "./workspace-activity"
 import { lineCounts } from "@/lib/autonomous/line-counts"
-import { MINIMAL, runMinimalAgent } from "@/lib/minimal-local-agent"
+import { MINIMAL, requestsLocalAction, runMinimalAgent } from "@/lib/minimal-local-agent"
 import { localModelsBridge, type InstalledOllamaModel } from "@/app/utils/local-models-bridge"
 import { BookOpenText, Check, CheckCircle2, Code2, FolderOpen, GitBranch as GitBranchIcon, History, MessageSquare, Moon, Plus, Settings2, Sparkles, Wrench, FileText, GitPullRequest, TestTube2, Eraser, Hand, ShieldCheck, ShieldAlert, ThumbsUp, ThumbsDown, Clipboard, Search, Pencil, BriefcaseBusiness } from "lucide-react"
 import {Mic} from "lucide-react"
@@ -247,7 +247,7 @@ type AgentRunResult = {
   reply?: ParsedAgentReply
   /** Set when the user asked for file/command actions but the model made no real tool calls. */
   noToolCallsExecuted?: boolean
-  localOutcome?: "completed" | "failed" | "unverified"
+  localOutcome?: "completed" | "failed" | "unverified" | "partial"
 }
 
 type ToolActivityEntry = {
@@ -339,7 +339,8 @@ const LOCAL_VERIFICATION_CHAR_LIMIT = 3000
 // --- Hard guardrails (model-tier-aware) ---
 const MAX_TURNS_PER_RUN_COMPACT = 10
 const MAX_TURNS_PER_RUN_CAPABLE = 25
-const WALL_CLOCK_TIMEOUT_MS = 180_000
+const INACTIVITY_TIMEOUT_MS = 300_000
+const WALL_CLOCK_TIMEOUT_MS = 600_000
 const PER_ACTION_RETRY_CAP = 3
 // Duplicate tool-call breaker: if the model keeps re-reading the same file range
 // turn after turn it burns context and stalls. After this many consecutive
@@ -431,6 +432,11 @@ function compactWorkspaceTree(entries: WorkspaceEntry[]) {
     .join("\n")
 }
 
+function usesMinimalLocalAgent(model: string) {
+  const size = model.match(/(?:^|[:_-])(\d+(?:\.\d+)?)b(?:$|[:_-])/i)
+  return !size || Number(size[1]) <= 8
+}
+
 function shouldUseLocalFastPath(messages: ChatMessage[]) {
   const latest = [...messages].reverse().find((message) => message.role === "user")
   if (!latest) return false
@@ -438,7 +444,7 @@ function shouldUseLocalFastPath(messages: ChatMessage[]) {
   const intent = extractUserIntent(latest.content).trim()
   if (!intent || intent.length > 220) return false
   if (/@[^\s]+|(?:^|\s)\/\w+/.test(latest.content)) return false
-  return !/\b(fix|edit|modify|change|create|write|delete|refactor|implement|debug|test|run|build|commit|pull request|file|code|repository|workspace|function|component|bug|error)\b/i.test(intent)
+  return !requestsLocalAction(intent) && !/\b(fix|edit|modify|change|create|write|delete|refactor|implement|debug|test|run|build|commit|pull request|files?|code|codebase|repo|repository|workspace|project|module|directory|folder|function|component|bug|error)\b|\b[\w-]+\.(?:tsx?|jsx?|py|go|rs|json)\b/i.test(intent)
 }
 
 export function IdeaAIInterfaceMac() {
@@ -966,8 +972,7 @@ function MainWorkspace() {
 
     const entries = Array.isArray(workspace.content) ? workspace.content as WorkspaceEntry[] : []
     const inspectFile = (path: string) => observe(emit, { kind: "view", path }, () => AgentBridge.readFileInWorkspace(workspaceRoot, path), r => ({ success: r.success }))
-    const agentsRules = await inspectFile("AGENTS.md")
-    const fallbackAgents = agentsRules.success ? agentsRules : await AgentBridge.readFile("AGENTS.md")
+    const fallbackAgents = await inspectFile("AGENTS.md")
     const tree = compactWorkspaceTree(entries)
     const latestUserMessage = [...initialMessages].reverse().find((message) => message.role === "user")
     const userIntent = latestUserMessage ? extractUserIntent(latestUserMessage.content) : ""
@@ -1239,8 +1244,7 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
       relativePath: string,
     ): Promise<{ result: WorkspaceToolResult; touchedFiles: boolean }> => {
       if (call.name === "list_files") {
-        const targetRoot = relativePath ? `${workspaceRoot}${/[\\/]$/.test(workspaceRoot) ? "" : "\\"}${relativePath}` : workspaceRoot
-        const listing = await observe(emit, { kind: "search", target: relativePath || "Workspace files" }, () => AgentBridge.listDir(targetRoot), r => ({ success: r.success, count: r.files?.length }))
+        const listing = await observe(emit, { kind: "search", target: relativePath || "Workspace files" }, () => AgentBridge.listDir(workspaceRoot, relativePath || "."), r => ({ success: r.success, count: r.files?.length }))
         const listingText = Array.isArray(listing.files)
           ? listing.files.map((entry: any) => `${entry.isDirectory ? "dir " : "file"} ${entry.name}`).join("\n")
           : `ERROR: ${listing.error}`
@@ -1892,8 +1896,7 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
   const runLocalAgent = async (workspaceRoot: string, initialMessages: ChatMessage[]): Promise<AgentRunResult> => {
     const emit = activityEmitter.current
     const latest = [...initialMessages].reverse().find(message => message.role === "user")
-    const size = selectedModel.match(/(?:^|[:_-])(\d+(?:\.\d+)?)b(?:$|[:_-])/i)
-    const minimal = !size || Number(size[1]) <= 8
+    const minimal = usesMinimalLocalAgent(selectedModel)
     if (shouldUseLocalFastPath(initialMessages)) {
       const result = await observe(emit, { kind: "thinking" }, () => AgentBridge.askLocalAI([
         { role: "system", content: `${AMERICAN_ENGLISH_INSTRUCTION} You are Turaen's fast local assistant. Answer briefly and directly. Do not inspect files, use tools, or provide a generic summary.` },
@@ -1906,11 +1909,11 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
       const run = crypto.randomUUID()
       const signal = abortControllerRef.current!.signal
       const task = [extractUserIntent(latest.content), ...Array.from(latest.content.matchAll(/\[(?:Workspace|Attached) file:\s*([^\]]+)\]/gi), m => m[1])].join("\n").slice(0, 4000)
-      const requested = /\b(fix|edit|modify|change|create|write|delete|refactor|implement|test|run|build|commit)\b/i.test(task)
+      const requested = requestsLocalAction(extractUserIntent(latest.content))
       const step = (a: import("@/lib/autonomous/local-workspace").LocalAction) => AgentBridge.localWorkspaceStep(run, workspaceRoot, a)
       setVerdict(null)
       try {
-        const explorer = await observe(emit, { kind: "search", target: "Workspace files" }, () => step({ tool: "explore", query: task }), r => ({ success: r.success, count: r.count }))
+        const explorer = await observe(emit, { kind: "search", target: "Workspace files" }, () => step({ tool: "explore", query: task, readOnly: !requested }), r => ({ success: r.success, count: r.count }))
         if (!explorer.success) throw new Error(explorer.error || "Local workspace inspection failed.")
         const r = await runMinimalAgent(task, explorer, {
           emit,
@@ -1922,13 +1925,14 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
             return response.text || ""
           },
           execute: step,
-          approve: async (kind, detail) => !needsApproval(kind, detail) || await requestApproval(kind === "file" ? "Approve file change" : "Approve terminal command", detail),
+          // Desktop IPC owns compact-run approvals; do not prompt twice.
+          approve: async () => true,
           check: () => signal.throwIfAborted(),
           autoVerify: () => latestSettings.current.autoVerify,
         }, requested)
         signal.throwIfAborted()
-        const localOutcome = r.stopped || r.testFailed ? "failed" : r.testPassed || (!requested && !r.changes.length) ? "completed" : "unverified"
-        setVerdict(r.testPassed ? "passed" : r.testFailed ? "failed" : "blocked")
+        const localOutcome = r.partial ? "partial" : r.stopped || r.testFailed ? "failed" : r.testPassed || (!requested && !r.changes.length) ? "completed" : "unverified"
+        setVerdict((localOutcome === "completed" || r.partial) && !requested ? null : r.testPassed ? "passed" : r.testFailed ? "failed" : "blocked")
         return { ...r, localOutcome }
       } finally { await step({ tool: "close" }) }
     }
@@ -2459,11 +2463,11 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
       localStreamClosedRef.current = true
       abortControllerRef.current?.abort()
       void AgentBridge.abortLocalAI(); void AgentBridge.abortCloudAI()
-      setError(new Error("Turn exceeded maximum execution time (180s)."))
+      setError(new Error("Turn exceeded maximum execution time (10 minutes)."))
       setStatus("ready")
       setPlanSteps((current) => current.map((step) => (step.state === "running" ? { ...step, state: "failed" } : step)))
-      appendStreamNotice("**Execution Timeout:** Turn exceeded the 180-second limit and was stopped. Please retry or switch models.")
-    }, 180_000)
+      appendStreamNotice("**Execution Timeout:** Turn exceeded the 10-minute limit and was stopped.")
+    }, WALL_CLOCK_TIMEOUT_MS)
   }, [appendStreamNotice, clearHardTurnTimer, clearInactivityTimer])
 
   const resetInactivityTimer = useCallback((runId: number) => {
@@ -2477,8 +2481,8 @@ ${truncateLocalText(tree, LOCAL_WORKSPACE_TREE_TOKEN_BUDGET)}`,
       setError(new Error("The model stopped responding (inactivity timeout)."))
       setStatus("ready")
       setPlanSteps((current) => current.map((step) => (step.state === "running" ? { ...step, state: "failed" } : step)))
-      appendStreamNotice("**Execution Timeout:** No progress received for 90 seconds. Please retry or switch models.")
-    }, 90_000)
+      appendStreamNotice("**Execution Timeout:** No progress received for 5 minutes. Please retry or switch models.")
+    }, INACTIVITY_TIMEOUT_MS)
   }, [appendStreamNotice, clearInactivityTimer])
 
   useEffect(() => {
@@ -2886,7 +2890,8 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
     const workspaceName = currentProject?.name || selectedProject || "workspace"
     const readiness = analyzePromptReadiness(content, selectedModel, pastedImages.length > 0 || attachedFiles.length > 0)
 
-    if ((readiness.risk === "medium" || readiness.risk === "high") && !preFlightPrompt) {
+    const exploration = provider === "Local (Ollama)" && usesMinimalLocalAgent(selectedModel) && !requestsLocalAction(content)
+    if (!exploration && (readiness.risk === "medium" || readiness.risk === "high") && !preFlightPrompt) {
       setPreFlightRisk(readiness)
       setPreFlightPrompt(content)
       return // Show inline banner; wait for user to Refine & Send or Send Anyway
@@ -2898,9 +2903,13 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
     // A real prompt always leaves the fresh welcome view and shows the thread.
     setFreshWelcome(false)
 
-    setPlanSteps(makePlan(content.trim() || "Review the attached files and images"))
-    setInspectorOpen(true)
-    setInspectorTab("plan")
+    if (exploration) {
+      setPlanSteps([])
+    } else {
+      setPlanSteps(makePlan(content.trim() || "Review the attached files and images"))
+      setInspectorOpen(true)
+      setInspectorTab("plan")
+    }
 
     sendMessage({
       id: createMessageId(),
@@ -3971,7 +3980,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
                   </div>
                   <div className="mt-1.5 flex items-center justify-between text-[10px]">
                     <span className="text-[var(--turaen-ink-subtle)]">Local models</span>
-                    <span className="text-[var(--turaen-ink-muted)]">≤ 3B</span>
+                    <span className="text-[var(--turaen-ink-muted)]" title="Local Ollama models have no plan size limit. Available memory determines what fits.">Hardware dependent</span>
                   </div>
                   <button
                     type="button"

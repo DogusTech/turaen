@@ -41,6 +41,7 @@ dist
 *.tsbuildinfo
 *.pfx
 sent_emails.txt
+marketing_queue.md
 debug.txt
 togetlink_massive_dataset*.json
 !.env.example

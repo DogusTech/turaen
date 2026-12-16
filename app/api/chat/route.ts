@@ -1,4 +1,4 @@
-export const maxDuration = 60;
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import {
   LOCAL_OLLAMA_NUM_CTX,
@@ -30,9 +30,9 @@ import { conversationHasImages, extractImageParts, dataUrlToBase64, contentToTex
 import { isVisionCapableModel, visionModelRequiredMessage, RECOMMENDED_VISION_MODELS } from '@/lib/vision-models';
 import { sanitizeToolMessageOrder } from '@/lib/tool-message-sanitizer';
 
-const OLLAMA_REQUEST_TIMEOUT_MS = 60000;
+const OLLAMA_REQUEST_TIMEOUT_MS = 300000;
 const LOCAL_OLLAMA_URL = 'http://127.0.0.1:11434';
-const FOUNDRY_REQUEST_TIMEOUT_MS = 120000;
+const FOUNDRY_REQUEST_TIMEOUT_MS = 300000;
 
 const LOCAL_OLLAMA_OPTIONS = {
   num_ctx: LOCAL_OLLAMA_NUM_CTX,
@@ -163,27 +163,12 @@ Follow that profile consistently. Never invent tool results, file changes, tests
       let lastError: Error | null = null;
 
       for (const targetUrl of uniqueUrls) {
-        const requestLocalOllama = async (requestMessages: typeof messagesWithImages) => {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), OLLAMA_REQUEST_TIMEOUT_MS);
-          try {
-            return await fetch(`${targetUrl}/api/chat`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                model: 'llama3.2',
-                messages: requestMessages,
-                stream: false,
-                options: LOCAL_OLLAMA_OPTIONS,
-              }),
-              signal: controller.signal,
-            });
-          } finally {
-            clearTimeout(timeoutId);
-          }
-        };
+        const requestLocalOllama = (requestMessages: typeof messagesWithImages) => fetch(`${targetUrl}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: 'llama3.2', messages: requestMessages, stream: false, options: LOCAL_OLLAMA_OPTIONS }),
+          signal: AbortSignal.any([request.signal, AbortSignal.timeout(OLLAMA_REQUEST_TIMEOUT_MS)]),
+        });
 
         try {
           let res = await requestLocalOllama(messagesWithImages);
@@ -272,6 +257,7 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
 
       const streamRequested = body?.stream !== false;
       const abortController = new AbortController();
+      const signal = AbortSignal.any([request.signal, abortController.signal, AbortSignal.timeout(FOUNDRY_REQUEST_TIMEOUT_MS)]);
 
       // Stream SSE straight through, mapping Responses text deltas onto the
       // same `{ token, done }` frames the Turaen chat surface already consumes.
@@ -286,13 +272,14 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
               input: responsesInput,
               reasoningEffort,
               stream: true,
-              signal: abortController.signal,
+              signal,
               onToken: (token) => {
                 try {
                   controller.enqueue(encoder.encode(`data: ${JSON.stringify({ token, done: false })}\n\n`));
                 } catch { /* consumer already closed the stream */ }
               },
-            }), true, abortController.signal);
+            }), true, signal);
+            if (abortController.signal.aborted) return;
 
             if (result.ok) {
               controller.enqueue(encoder.encode(`data: ${JSON.stringify({ token: '', done: true, model: result.model, toolCalls: [] })}\n\n`));
@@ -324,7 +311,7 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
         input: responsesInput,
         reasoningEffort,
         stream: false,
-        signal: abortController.signal,
+        signal,
       }));
 
       if (!result.ok) {
@@ -383,12 +370,11 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
 
       const streamRequested = body?.stream !== false;
       const abortController = new AbortController();
-      let abortTimer: ReturnType<typeof setTimeout> | null = null;
+      const signal = AbortSignal.any([request.signal, abortController.signal, AbortSignal.timeout(FOUNDRY_REQUEST_TIMEOUT_MS)]);
 
       // Stream SSE straight through to the client while releasing the upstream
       // Foundry connection the moment the browser cancels the response.
       if (streamRequested) {
-        try {
           const encoder = new TextEncoder();
           const stream = new ReadableStream<Uint8Array>({
             async start(controller) {
@@ -397,7 +383,7 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
                 model: ALLOWED_CLOUD_MODEL,
                 messages: foundryMessages,
                 stream: true,
-                signal: abortController.signal,
+                signal,
                 // Expose the real workspace tools so the cloud model acts on
                 // disk instead of printing XML tags into the chat stream.
                 tools: WORKSPACE_CHAT_TOOLS,
@@ -407,7 +393,8 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
                     controller.enqueue(encoder.encode(`data: ${JSON.stringify({ token, done: false })}\n\n`));
                   } catch { /* consumer already closed the stream */ }
                 },
-              }), true, abortController.signal);
+              }), true, signal);
+              if (abortController.signal.aborted) return;
 
               if (upstream.ok) {
                 const toolCalls = Array.isArray(upstream.toolCalls) ? upstream.toolCalls : [];
@@ -431,19 +418,15 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
               'X-Accel-Buffering': 'no',
             },
           });
-        } finally {
-          if (abortTimer) clearTimeout(abortTimer);
-        }
       }
 
-      abortTimer = setTimeout(() => abortController.abort(), FOUNDRY_REQUEST_TIMEOUT_MS);
       try {
         const foundryResult = await observe(() => requestFoundryChat({
           env,
           model: ALLOWED_CLOUD_MODEL,
           messages: foundryMessages,
           stream: false,
-          signal: abortController.signal,
+          signal,
           tools: WORKSPACE_CHAT_TOOLS,
           toolChoice: 'auto',
         }));
@@ -471,8 +454,6 @@ Supported test commands: node --test [test-file.js/cjs/mjs], npm test, pnpm test
           { error: `Azure AI Foundry request failed. Detail: ${foundryDetail}`, code: 'NETWORK_ERROR' },
           { status: 502 }
         );
-      } finally {
-        if (abortTimer) clearTimeout(abortTimer);
       }
       });
     }

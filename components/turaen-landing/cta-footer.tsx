@@ -1,3 +1,4 @@
+import Image from "next/image"
 import Link from "next/link"
 import { COMPANY, FOOTER_LINKS, ROUTES } from "./data"
 import { ArrowRight, TuraenMark } from "./icons"
@@ -34,6 +35,15 @@ export function SiteFooter() {
             Turaen
           </span>
           <p className="tl-footer__addr">{COMPANY.address}</p>
+          <a href="https://glama.ai/mcp/connectors/com.turaen/turaen">
+            <Image
+              src="https://glama.ai/mcp/connectors/com.turaen/turaen/badges/score.svg"
+              alt="Turaen MCP server on Glama"
+              width={110}
+              height={20}
+              unoptimized
+            />
+          </a>
         </div>
 
         <nav className="tl-footer__links" aria-label="Footer">

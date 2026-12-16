@@ -10,6 +10,7 @@ const os = require('os');
 const { execFile, spawn } = require('child_process');
 const { promisify } = require('util');
 const execFileAsync = promisify(execFile);
+const { workspaceEnvironment, workspaceTarget } = require('./dist/autonomous/workspace-authority');
 
 const LOCAL_OLLAMA_NUM_CTX = 8192;
 const LOCAL_OLLAMA_OUTPUT_RESERVE_TOKENS = 1280;
@@ -107,12 +108,12 @@ async function audit(state, runId, action, detail) {
 }
 
 function run(command, commandArgs, options = {}) {
-  return execFileAsync(command, commandArgs, { windowsHide: true, timeout: options.timeout || 120000, cwd: options.cwd, maxBuffer: 8 * 1024 * 1024 });
+  return execFileAsync(command, commandArgs, { windowsHide: true, env: workspaceEnvironment(process.env), timeout: options.timeout || 120000, cwd: options.cwd, maxBuffer: 8 * 1024 * 1024 });
 }
 
 async function runShell(command, cwd, onLine) {
   return new Promise((resolve) => {
-    const child = spawn(process.platform === 'win32' ? 'powershell.exe' : 'sh', process.platform === 'win32' ? ['-NoProfile', '-NonInteractive', '-Command', command] : ['-lc', command], { cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.platform === 'win32' ? 'powershell.exe' : 'sh', process.platform === 'win32' ? ['-NoProfile', '-NonInteractive', '-Command', command] : ['-lc', command], { cwd, windowsHide: true, env: workspaceEnvironment(process.env), stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     const consume = (level, chunk) => {
@@ -189,27 +190,30 @@ async function askOllama(model, prompt, onToken) {
 }
 
 async function applyWrites(workspaceRoot, response, onWrite) {
+  let applied = 0;
   const writes = [...response.matchAll(/<write_file\s+path=["']([^"']+)["']>([\s\S]*?)<\/write_file>/gi)];
   for (const match of writes) {
     const relative = safeRelative(match[1]);
     if (!relative) continue;
-    const target = path.join(workspaceRoot, relative);
+    const target = await workspaceTarget(workspaceRoot, relative, true);
     await fsp.mkdir(path.dirname(target), { recursive: true });
     await fsp.writeFile(target, match[2], 'utf8');
     onWrite(relative);
+    applied++;
   }
   const patches = [...response.matchAll(/<patch_file\s+path=["']([^"']+)["']>([\s\S]*?)<\/patch_file>/gi)];
   for (const match of patches) {
     const relative = safeRelative(match[1]);
     const patch = match[2].match(/<<<<<<< SEARCH\s*\n([\s\S]*?)\n=======\s*\n([\s\S]*?)\n>>>>>>> REPLACE/);
     if (!relative || !patch) continue;
-    const target = path.join(workspaceRoot, relative);
-    const before = await fsp.readFile(target, 'utf8').catch(() => '');
-    if (!before.includes(patch[1])) continue;
+    const target = await workspaceTarget(workspaceRoot, relative);
+    const before = await fsp.readFile(target, 'utf8');
+    if (!before.includes(patch[1])) throw new Error(`Patch did not match ${relative}.`);
     await fsp.writeFile(target, before.replace(patch[1], patch[2]), 'utf8');
     onWrite(relative);
+    applied++;
   }
-  return writes.length + patches.length;
+  return applied;
 }
 
 function verificationCommandForFile(relative) {

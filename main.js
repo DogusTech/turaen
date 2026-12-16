@@ -54,11 +54,18 @@ ipcMain.handle('workspace-settings:get', event => {
   if (!isTrustedModelRenderer(event)) throw new Error('Untrusted renderer.');
   return workspaceSettings;
 });
-ipcMain.handle('workspace-settings:set', (event, next) => {
+ipcMain.handle('workspace-settings:set', async (event, next) => {
   if (!isTrustedModelRenderer(event) || !next || typeof next.localOnly !== 'boolean' ||
       !['manual','local-only'].includes(next.handoff) || ![100,110,120,130].includes(next.zoom)) throw new Error('Invalid workspace settings.');
   const value = JSON.stringify(next);
   if (value.length > 8192) throw new Error('Workspace settings too large.');
+  const modes = ['Manual Review','Smart Guard','Full Autonomy'];
+  if (!modes.includes(next.autonomy)) throw new Error('Invalid autonomy mode.');
+  if (modes.indexOf(next.autonomy) > modes.indexOf(workspaceSettings?.autonomy || modes[0])) {
+    const answer = await dialog.showMessageBox(mainWindow, { type: 'question', buttons: ['Cancel','Allow'], defaultId: 0, cancelId: 0,
+      message: `Allow ${next.autonomy} for workspace actions?` });
+    if (answer.response !== 1) throw new Error('Permission change declined.');
+  }
   fsSync.writeFileSync(settingsPath() + '.tmp', value, {mode: 0o600});
   fsSync.renameSync(settingsPath() + '.tmp', settingsPath());
   workspaceSettings = next;
@@ -233,17 +240,18 @@ async function saveGithubToken(token) {
   await fs.writeFile(githubConfigPath, JSON.stringify({ encryptedToken, updatedAt: new Date().toISOString() }), { encoding: 'utf8', mode: 0o600 });
 }
 
-async function getNightshiftRemoteToken() {
+async function getNightshiftRemoteToken(endpoint) {
   try {
     const config = JSON.parse(await fs.readFile(nightshiftRemoteConfigPath, 'utf8'));
-    return config.encryptedToken && safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(Buffer.from(config.encryptedToken, 'base64')) : '';
+    return endpoint && config.endpoint === endpoint && config.encryptedToken && safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(Buffer.from(config.encryptedToken, 'base64')) : '';
   } catch { return ''; }
 }
 
-async function saveNightshiftRemoteToken(token) {
+async function saveNightshiftRemoteToken(token, endpoint) {
   if (!token) { await fs.rm(nightshiftRemoteConfigPath, { force: true }); return; }
   if (!safeStorage.isEncryptionAvailable()) throw new Error('OS encrypted storage is unavailable for the remote worker token.');
-  await fs.writeFile(nightshiftRemoteConfigPath, JSON.stringify({ encryptedToken: safeStorage.encryptString(token).toString('base64') }), { encoding: 'utf8', mode: 0o600 });
+  if (new URL(endpoint).protocol !== 'https:') throw new Error('A worker bearer token requires HTTPS.');
+  await fs.writeFile(nightshiftRemoteConfigPath, JSON.stringify({ endpoint, encryptedToken: safeStorage.encryptString(token).toString('base64') }), { encoding: 'utf8', mode: 0o600 });
 }
 
 async function readSubscription() {
@@ -355,7 +363,12 @@ const RECOMMENDED_OLLAMA_MODELS = new Set([
 ]);
 
 function isTrustedModelRenderer(event) {
-  return Boolean(mainWindow && !mainWindow.isDestroyed() && event.sender.id === mainWindow.webContents.id);
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents ||
+      !event.senderFrame || event.senderFrame !== event.sender.mainFrame) return false;
+  try {
+    const expected = isDev ? process.env.TURAEN_ELECTRON_URL || 'http://localhost:3000/mac-test' : 'https://turaen.com/mac-test';
+    return new URL(event.senderFrame.url).origin === new URL(expected).origin;
+  } catch { return false; }
 }
 
 ipcMain.handle('window:minimize', (event) => {
@@ -949,11 +962,16 @@ ipcMain.handle('ollama:load', async (event, modelName) => {
     return { success: false, error: 'Download this model before loading it.' };
   }
   try {
-    const response = await fetch(`${ollamaBaseUrl()}/api/generate`, {
+    const { loopbackOrigin, inspectLocalModel } = require('./dist/autonomous/local-ollama-runtime');
+    const origin = loopbackOrigin(ollamaBaseUrl());
+    const signal = AbortSignal.timeout(300_000);
+    const num_ctx = Math.min(LOCAL_OLLAMA_MIN_NUM_CTX, await inspectLocalModel(origin, modelName, signal));
+    const response = await fetch(`${origin}/api/generate`, {
       method: 'POST',
+      redirect: 'error',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: modelName, prompt: '', stream: false, keep_alive: '10m' }),
-      signal: AbortSignal.timeout(180_000),
+      body: JSON.stringify({ model: modelName, prompt: '', stream: false, keep_alive: '10m', options: { num_ctx } }),
+      signal,
     });
     if (!response.ok) throw new Error(`Ollama returned ${response.status}.`);
     activeOllamaModel = modelName;
@@ -993,7 +1011,30 @@ function resolveInsideWorkspace(rootPath, requestedPath) {
   if (candidate !== root && !candidate.startsWith(`${root}${path.sep}`)) {
     throw new Error('Path is outside the selected workspace');
   }
+
   return candidate;
+}
+
+const grantsPath = path.join(userDataPath, 'workspace-grants.json');
+const grantedRoots = new Set();
+if (fsSync.existsSync(grantsPath)) {
+  try {
+    const roots = JSON.parse(fsSync.readFileSync(grantsPath, 'utf8'));
+    if (!Array.isArray(roots) || !roots.every(root => typeof root === 'string' && path.isAbsolute(root))) throw new Error('Invalid grants');
+    for (const root of roots) grantedRoots.add(root);
+  } catch {
+    console.warn('[workspace] Could not restore folder permissions. Re-select folders to grant access.');
+  }
+}
+if (demoWorkspace) grantedRoots.add(fsSync.realpathSync(demoWorkspace));
+async function requireWorkspace(event, raw) {
+  if (!isTrustedModelRenderer(event) || typeof raw !== 'string' || !path.isAbsolute(raw)) throw new Error('Select a workspace folder first.');
+  const root = await fs.realpath(raw);
+  if (!grantedRoots.has(root)) throw new Error('Re-select this folder in the native workspace picker to allow access.');
+  return root;
+}
+async function selectedTarget(event, root, file, writing = false) {
+  return require('./dist/autonomous/workspace-authority').workspaceTarget(await requireWorkspace(event, root), file, writing);
 }
 
 function getTerminalSession(event, id = 'default') {
@@ -1001,12 +1042,12 @@ function getTerminalSession(event, id = 'default') {
   return terminalSessions.get(`${event.sender.id}:${id}`);
 }
 
-function startTerminalSession(event, { id = 'default', cwd, workspaceRoot, shell: requestedShell } = {}) {
+async function startTerminalSession(event, { id = 'default', cwd, workspaceRoot, shell: requestedShell } = {}) {
   if (!isTrustedModelRenderer(event)) throw new Error('Untrusted terminal renderer');
   const key = `${event.sender.id}:${id}`;
   activeTerminalIds.set(event.sender.id, id);
-  const root = workspaceRoot ? path.resolve(workspaceRoot) : path.resolve(cwd || os.homedir());
-  const workingDirectory = workspaceRoot ? resolveInsideWorkspace(root, cwd || '.') : root;
+  const root = workspaceRoot || cwd ? await requireWorkspace(event, workspaceRoot || cwd) : os.homedir();
+  const workingDirectory = workspaceRoot ? await selectedTarget(event, root, cwd || '.') : root;
   const existing = terminalSessions.get(key);
   if (existing && existing.cwd === workingDirectory && existing.shellName === (requestedShell || 'PowerShell') && !existing.exited) return { success: true, id, initialOutput: existing.buffer.slice(-50000), cwd: existing.cwd };
   if (existing) { try { existing.kill(); } catch {} terminalSessions.delete(key); }
@@ -1027,7 +1068,7 @@ function startTerminalSession(event, { id = 'default', cwd, workspaceRoot, shell
     try {
       child = nodePty.spawn(shell, shellArgs, {
         cwd: workingDirectory, cols: 100, rows: 24, name: 'xterm-256color',
-        env: { ...process.env, TERM: 'xterm-256color' },
+        env: { ...require('./dist/autonomous/workspace-authority').workspaceEnvironment(process.env), TERM: 'xterm-256color' },
       });
       pty = true;
     } catch (error) {
@@ -1035,7 +1076,7 @@ function startTerminalSession(event, { id = 'default', cwd, workspaceRoot, shell
     }
   }
   if (!child) child = spawn(shell, isWindows ? [...shellArgs, ...(requestedShell === 'CMD' || requestedShell === 'WSL' || requestedShell === 'Git Bash' ? [] : ['-Command', '-'])] : ['--noprofile', '--norc', '-i'],
-    { cwd: workingDirectory, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, TERM: 'xterm-256color' } });
+    { cwd: workingDirectory, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...require('./dist/autonomous/workspace-authority').workspaceEnvironment(process.env), TERM: 'xterm-256color' } });
   const session = {
     child, pty, key, id, cwd: workingDirectory, workspaceRoot: root, shell, shellName: requestedShell || (isWindows && /cmd\.exe$/i.test(shell) ? 'CMD' : 'PowerShell'), buffer: '', exited: false,
     write: (data) => pty ? child.write(String(data)) : child.stdin.write(String(data)),
@@ -1066,16 +1107,16 @@ function startTerminalSession(event, { id = 'default', cwd, workspaceRoot, shell
   else { child.stdout.on('data', forward); child.stderr.on('data', forward); }
   const onExit = () => {
     session.exited = true;
-    terminalSessions.delete(key);
-    event.sender.send('terminal.incomingData', { id, data: '\r\n[Shell exited]\r\n' });
+    if (terminalSessions.get(key) === session) terminalSessions.delete(key);
+    if (!event.sender.isDestroyed()) event.sender.send('terminal.incomingData', { id, data: '\r\n[Shell exited]\r\n' });
   };
   if (pty) child.onExit(onExit);
   else { child.on('error', (error) => event.sender.send('terminal.incomingData', { id, data: `\r\nTerminal error: ${error.message}\r\n` })); child.on('exit', onExit); }
   return { success: true, id, cwd: workingDirectory, initialOutput: '' };
 }
 
-ipcMain.handle('terminal.start', (event, options) => {
-  try { return startTerminalSession(event, options || {}); }
+ipcMain.handle('terminal.start', async (event, options) => {
+  try { return await startTerminalSession(event, options || {}); }
   catch (error) { return { success: false, error: error.message }; }
 });
 ipcMain.handle('workspace:startup', (event) => {
@@ -1088,14 +1129,14 @@ ipcMain.handle('workspace:startup', (event) => {
 ipcMain.handle('workspace.get-git-branch', async (event, rootPath) => {
   if (!isTrustedModelRenderer(event)) return { success: false, branch: 'main' };
   try {
-    const root = path.resolve(rootPath);
-    const { stdout } = await execFileAsync('git', ['branch', '--show-current'], { cwd: root, windowsHide: true, timeout: 5000 });
+    const root = await requireWorkspace(event, rootPath);
+    const { stdout } = await runGit(root, ['branch', '--show-current'], 5000);
     return { success: true, branch: stdout.trim() || 'detached' };
   } catch { return { success: false, branch: 'main' }; }
 });
 
 function runGit(rootPath, args, timeout = 15_000) {
-  return execFileAsync('git', args, { cwd: path.resolve(rootPath), windowsHide: true, timeout, maxBuffer: 4 * 1024 * 1024 });
+  return execFileAsync('git', args, { cwd: path.resolve(rootPath), env: require('./dist/autonomous/workspace-authority').workspaceEnvironment(process.env), windowsHide: true, timeout, maxBuffer: 4 * 1024 * 1024 });
 }
 
 function parseGitRemote(remote) {
@@ -1135,7 +1176,7 @@ async function getGitStatus(rootPath) {
     success: true,
     branch,
     repository: parseGitRemote(remote),
-    remote,
+    remote: remote.replace(/^(https?:\/\/)[^/]*@/i, '$1'),
     ahead,
     behind,
     dirty: String(statusResult.stdout || '').split(/\r?\n/).some((line) => /^[ MARC?][MARCDU?]/.test(line)),
@@ -1168,12 +1209,12 @@ ipcMain.handle('github:set-token', async (event, token) => {
 
 ipcMain.handle('git_status', async (event, rootPath) => {
   if (!isTrustedModelRenderer(event)) return { success: false, error: 'Untrusted renderer.' };
-  try { return await getGitStatus(rootPath); } catch (error) { return { success: false, error: error.message || 'Could not read Git status.' }; }
+  try { return await getGitStatus(await requireWorkspace(event, rootPath)); } catch (error) { return { success: false, error: error.message || 'Could not read Git status.' }; }
 });
 
 ipcMain.handle('git_diff', async (event, rootPath) => {
   if (!isTrustedModelRenderer(event)) return { success: false, error: 'Untrusted renderer.' };
-  try { const result = await runGit(rootPath, ['diff', 'HEAD'], 30_000); return { success: true, diff: result.stdout || '' }; }
+  try { const result = await runGit(await requireWorkspace(event, rootPath), ['diff', 'HEAD'], 30_000); return { success: true, diff: result.stdout || '' }; }
   catch (error) { return { success: false, error: error.message || 'Could not read Git diff.' }; }
 });
 
@@ -1182,7 +1223,7 @@ ipcMain.handle('git_create_branch', async (event, rootPath, branchName) => {
   try {
     const branch = String(branchName || '').trim().replace(/[^a-zA-Z0-9._/-]+/g, '-').replace(/^[-/]+|[-/]+$/g, '').slice(0, 80);
     if (!branch) return { success: false, error: 'A valid branch name is required.' };
-    const result = await runGit(rootPath, ['switch', '-c', branch]);
+    const result = await runGit(await requireWorkspace(event, rootPath), ['switch', '-c', branch]);
     return { success: true, branch, output: result.stdout || result.stderr || '' };
   } catch (error) { return { success: false, error: error.message || 'Could not create Git branch.' }; }
 });
@@ -1192,6 +1233,7 @@ ipcMain.handle('git_commit', async (event, rootPath, message) => {
   try {
     const commitMessage = String(message || '').trim();
     if (!/^(feat|fix|refactor):\s+\S+/i.test(commitMessage)) return { success: false, error: 'Commit message must use feat:, fix:, or refactor:.' };
+    rootPath = await requireWorkspace(event, rootPath);
     await runGit(rootPath, ['add', '-A']);
     const result = await runGit(rootPath, ['commit', '-m', commitMessage], 30_000);
     const hash = (await runGit(rootPath, ['rev-parse', '--short', 'HEAD'])).stdout.trim();
@@ -1203,8 +1245,9 @@ ipcMain.handle('git_push', async (event, rootPath, branchName) => {
   if (workspaceSettings?.localOnly) return {success:false,error:'Git push is disabled in local-only mode.'};
   if (!isTrustedModelRenderer(event)) return { success: false, error: 'Untrusted renderer.' };
   try {
+    rootPath = await requireWorkspace(event, rootPath);
     const branch = String(branchName || '').trim() || (await runGit(rootPath, ['branch', '--show-current'])).stdout.trim();
-    const result = await runGit(rootPath, ['push', '-u', 'origin', branch], 60_000);
+    const result = await runGit(rootPath, ['push', '-u', '--', 'origin', branch], 60_000);
     return { success: true, branch, output: result.stdout || result.stderr || '' };
   } catch (error) { return { success: false, error: error.message || 'Could not push the Git branch.' }; }
 });
@@ -1213,6 +1256,7 @@ ipcMain.handle('github_create_pr', async (event, rootPath, details = {}) => {
   if (workspaceSettings?.localOnly) return {success:false,error:'GitHub is disabled in local-only mode.'};
   if (!isTrustedModelRenderer(event)) return { success: false, error: 'Untrusted renderer.' };
   try {
+    rootPath = await requireWorkspace(event, rootPath);
     const remote = String((await runGit(rootPath, ['remote', 'get-url', 'origin'])).stdout || '').trim();
     const repository = parseGitRemote(remote);
     if (!repository) throw new Error('The workspace origin is not a GitHub repository.');
@@ -1235,12 +1279,13 @@ ipcMain.handle('github_create_pr', async (event, rootPath, details = {}) => {
 ipcMain.handle('nightshift:sync', async (event, payload = {}) => {
   if (!isTrustedModelRenderer(event)) return { success: false, error: 'Untrusted renderer.' };
   const state = await readNightshiftState();
-  const remoteToken = String(payload.remoteWorker?.token || await getNightshiftRemoteToken());
-  if (Array.isArray(payload.tasks)) state.queue = payload.tasks.map((task) => ({ ...task, status: task.status || 'queued' }));
+  const endpoint = payload.remoteWorker?.endpoint ?? state.remoteWorker?.endpoint;
+  const remoteToken = String(payload.remoteWorker?.token ?? await getNightshiftRemoteToken(endpoint));
+  if (Array.isArray(payload.tasks)) state.queue = await Promise.all(payload.tasks.map(async task => ({ ...task, workspaceRoot: await requireWorkspace(event, task.workspaceRoot || payload.workspaceRoot), status: task.status || 'queued' })));
   if (payload.schedule) state.schedule = { ...state.schedule, ...payload.schedule };
   if (payload.remoteWorker) {
     state.remoteWorker = { ...state.remoteWorker, ...payload.remoteWorker, token: '' };
-    if (payload.remoteWorker.token !== undefined) await saveNightshiftRemoteToken(String(payload.remoteWorker.token || ''));
+    if (payload.remoteWorker.token !== undefined) await saveNightshiftRemoteToken(String(payload.remoteWorker.token || ''), endpoint);
   }
   await writeNightshiftState(state);
   if (!workspaceSettings?.localOnly && workspaceSettings?.handoff !== 'local-only' && state.remoteWorker?.enabled && state.remoteWorker.endpoint) {
@@ -1259,6 +1304,7 @@ ipcMain.handle('nightshift:start', async (event, payload = {}) => {
   const state = await readNightshiftState();
   if (Array.isArray(payload.tasks)) state.queue = payload.tasks.map((task) => ({ ...task, workspaceRoot: task.workspaceRoot || payload.workspaceRoot, ollamaModel: task.ollamaModel || payload.ollamaModel, status: 'queued' }));
   else if (payload.taskPrompt) state.queue = [{ id: `task-${Date.now()}`, title: payload.taskPrompt, verificationCommand: payload.defaultVerificationCommand || 'npm test', workspaceRoot: payload.workspaceRoot, ollamaModel: payload.ollamaModel, status: 'queued' }];
+  for (const task of state.queue) task.workspaceRoot = await requireWorkspace(event, task.workspaceRoot);
   await writeNightshiftState(state);
   return spawnNightshiftDaemon(['--once']);
 });
@@ -1266,7 +1312,7 @@ ipcMain.handle('nightshift:start', async (event, payload = {}) => {
 ipcMain.handle('nightshift:status', async (event) => {
   if (!isTrustedModelRenderer(event)) return { success: false, error: 'Untrusted renderer.' };
   const state = await readNightshiftState();
-  const remoteToken = await getNightshiftRemoteToken();
+  const remoteToken = await getNightshiftRemoteToken(state.remoteWorker?.endpoint);
   if (!workspaceSettings?.localOnly && workspaceSettings?.handoff !== 'local-only' && state.remoteWorker?.enabled && state.remoteWorker.endpoint && remoteToken) {
     try {
       const response = await fetch(`${String(state.remoteWorker.endpoint).replace(/\/$/, '')}/nightshift/results`, { headers: { Authorization: `Bearer ${remoteToken}` } });
@@ -1305,7 +1351,8 @@ ipcMain.handle('nightshift:test', async (event, options = {}) => {
   if (!isTrustedModelRenderer(event)) return { success: false, error: 'Untrusted renderer.' };
   const state = await readNightshiftState();
   await writeNightshiftState(state);
-  const child = spawn(nightshiftNodeCommand(), [nightshiftDaemonPath, '--test', '--state', nightshiftStatePath, '--workspace', String(options.workspaceRoot || process.cwd()), '--model', String(options.ollamaModel || 'qwen2.5-coder:3b')], { detached: true, windowsHide: true, stdio: 'ignore' });
+  const root = await requireWorkspace(event, options.workspaceRoot);
+  const child = spawn(nightshiftNodeCommand(), [nightshiftDaemonPath, '--test', '--state', nightshiftStatePath, '--workspace', root, '--model', String(options.ollamaModel || 'qwen2.5-coder:3b')], { detached: true, windowsHide: true, stdio: 'ignore' });
   nightshiftDaemonPid = child.pid || null; child.unref(); startNightshiftLogPump();
   return { success: true, runId: `health-check-${Date.now()}` };
 });
@@ -1359,7 +1406,7 @@ function runCommandInTerminal(event, command, cwd, workspaceRoot, streamId) {
         shell: true,
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, GIT_EDITOR: 'true', GIT_PAGER: 'cat', PAGER: 'cat', CI: '1', NO_COLOR: '1', TERM: 'dumb' },
+        env: { ...require('./dist/autonomous/workspace-authority').workspaceEnvironment(process.env), GIT_EDITOR: 'true', GIT_PAGER: 'cat', PAGER: 'cat', CI: '1', NO_COLOR: '1', TERM: 'dumb' },
       });
     } catch (error) {
       resolve({ success: false, stdout: '', stderr: '', error: String(error.message || '') });
@@ -1417,7 +1464,7 @@ async function collectWorkspaceEntries(rootPath, currentPath, entries, depth) {
   if (depth > 8 || entries.length >= 1000) return;
   const children = await fs.readdir(currentPath, { withFileTypes: true });
   for (const child of children) {
-    if (IGNORED_WORKSPACE_ENTRIES.has(child.name)) continue;
+    if (child.isSymbolicLink() || IGNORED_WORKSPACE_ENTRIES.has(child.name)) continue;
     const absolutePath = path.join(currentPath, child.name);
     const relativePath = path.relative(rootPath, absolutePath) || child.name;
     if (child.isDirectory()) {
@@ -1433,7 +1480,7 @@ async function collectWorkspaceEntries(rootPath, currentPath, entries, depth) {
 
 ipcMain.handle('inspect-workspace', async (event, rootPath) => {
   try {
-    const resolvedRoot = path.resolve(rootPath);
+    const resolvedRoot = await requireWorkspace(event, rootPath);
     const entries = [];
     await collectWorkspaceEntries(resolvedRoot, resolvedRoot, entries, 0);
     return { success: true, content: entries };
@@ -1444,7 +1491,7 @@ ipcMain.handle('inspect-workspace', async (event, rootPath) => {
 
 ipcMain.handle('read-file-in-workspace', async (event, rootPath, filePath, options) => {
   try {
-    const resolvedPath = resolveInsideWorkspace(rootPath, filePath);
+    const resolvedPath = await selectedTarget(event, rootPath, filePath);
     if (options?.preview) {
       if (!isTrustedModelRenderer(event)) throw new Error('Untrusted preview.');
       const real = await fs.realpath(resolvedPath);
@@ -1455,6 +1502,8 @@ ipcMain.handle('read-file-in-workspace', async (event, rootPath, filePath, optio
       if (/[\0\ufffd]/.test(text)) throw new Error('Not a UTF-8 file.');
       return { success: true, content: text.length > 32000 ? `${text.slice(0,32000)}\n… (preview truncated)` : text };
     }
+    const stat = await fs.stat(resolvedPath);
+    if (!stat.isFile() || stat.size > 8 * 1024 * 1024) throw new Error('Workspace reads require a text file of 8 MiB or less.');
     const content = await fs.readFile(resolvedPath, 'utf-8');
     if (options?.snapshot) return { success: true, content };
     const lines = content.split(/\r?\n/);
@@ -1489,7 +1538,7 @@ ipcMain.handle('read-file-in-workspace', async (event, rootPath, filePath, optio
 
 ipcMain.handle('write-file-in-workspace', async (event, rootPath, filePath, content) => {
   try {
-    const resolvedPath = resolveInsideWorkspace(rootPath, filePath);
+    const resolvedPath = await selectedTarget(event, rootPath, filePath, true);
     await fs.mkdir(path.dirname(resolvedPath), { recursive: true });
     await fs.writeFile(resolvedPath, content, 'utf-8');
     return { success: true, content: path.relative(path.resolve(rootPath), resolvedPath) };
@@ -1528,13 +1577,17 @@ function findAcrossLineEndings(haystack, needle) {
       normalizedOffset += 1;
     }
   }
-  return { start: originalStart, end: originalStart + needle.length };
+  let end = originalStart;
+  for (let i = 0; i < normalizedNeedle.length; i++) {
+    end += haystack.startsWith('\r\n', end) ? 2 : 1;
+  }
+  return { start: originalStart, end };
 }
 
 // Atomic search/replace edit used by the cloud agent's native `edit_file` tool.
 ipcMain.handle('edit-file-in-workspace', async (event, rootPath, filePath, search, replace) => {
   try {
-    const resolvedPath = resolveInsideWorkspace(rootPath, filePath);
+    const resolvedPath = await selectedTarget(event, rootPath, filePath, true);
     const before = await fs.readFile(resolvedPath, 'utf-8');
     const needle = String(search ?? '');
     if (!needle) return { success: false, error: 'edit_file requires a non-empty search string.' };
@@ -1559,7 +1612,7 @@ ipcMain.handle('edit-file-in-workspace', async (event, rootPath, filePath, searc
 ipcMain.handle('delete-file-in-workspace', async (event, rootPath, filePath) => {
   if (!isTrustedModelRenderer(event)) return { success: false, error: 'Untrusted renderer.' };
   try {
-    const target = resolveInsideWorkspace(rootPath, filePath);
+    const target = await selectedTarget(event, rootPath, filePath, true);
     const stat = await fs.lstat(target);
     if (!stat.isFile()) return { success: false, error: 'Only files can be reverted from this panel.' };
     await fs.unlink(target);
@@ -1568,33 +1621,14 @@ ipcMain.handle('delete-file-in-workspace', async (event, rootPath, filePath) => 
 });
 
 ipcMain.handle('run-command-in-workspace', async (event, rootPath, command, streamId) => {
-  try { return await runCommandInTerminal(event, command, rootPath, rootPath, streamId); }
+  try { const root = await requireWorkspace(event, rootPath); return await runCommandInTerminal(event, command, root, root, streamId); }
   catch (error) { return { success: false, stdout: '', stderr: '', error: error.message }; }
 });
 
 // --- AI Agent IPC Handlers ---
-ipcMain.handle('read-file', async (event, filePath) => {
+ipcMain.handle('list-dir', async (event, rootPath, relativePath = '.') => {
   try {
-    const content = await fs.readFile(filePath, 'utf-8');
-    return { success: true, content };
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
-});
-
-ipcMain.handle('write-file', async (event, filePath, content) => {
-  try {
-    // Klasor yoksa olustur
-    await fs.mkdir(path.dirname(filePath), { recursive: true });
-    await fs.writeFile(filePath, content, 'utf-8');
-    return { success: true };
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
-});
-
-ipcMain.handle('list-dir', async (event, dirPath) => {
-  try {
+    const dirPath = await selectedTarget(event, rootPath, relativePath);
     const files = await fs.readdir(dirPath, { withFileTypes: true });
     const result = files.map(f => ({ name: f.name, isDirectory: f.isDirectory() }));
     return { success: true, files: result };
@@ -1603,17 +1637,17 @@ ipcMain.handle('list-dir', async (event, dirPath) => {
   }
 });
 
-ipcMain.handle('run-command', async (event, command, cwd) => {
-  try { return await runCommandInTerminal(event, command, cwd, null); }
-  catch (error) { return { success: false, stdout: '', stderr: '', error: error.message }; }
-});
-
-ipcMain.handle('select-directory', async () => {
+ipcMain.handle('select-directory', async (event) => {
+  if (!isTrustedModelRenderer(event)) return { success: false, error: 'Untrusted renderer.' };
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openDirectory']
   });
   if (result.canceled) return { success: false };
-  return { success: true, path: result.filePaths[0] };
+  const root = await fs.realpath(result.filePaths[0]);
+  grantedRoots.add(root);
+  fsSync.writeFileSync(grantsPath + '.tmp', JSON.stringify([...grantedRoots]), { mode: 0o600 });
+  fsSync.renameSync(grantsPath + '.tmp', grantsPath);
+  return { success: true, path: root };
 });
 
 // --- LOCAL AI ENGINE (OLLAMA) ROUTER ---
@@ -1642,17 +1676,31 @@ ipcMain.handle('local-workspace:step', async (event, run, root, action) => {
     let entry = minimalWorkspaces.get(event.sender);
     if (action.tool === 'explore') {
       const { LocalWorkspace } = require('./dist/autonomous/local-workspace');
-      entry = { run, root, workspace: new LocalWorkspace(root) };
+      const workspace = new LocalWorkspace(await requireWorkspace(event, root));
+      entry?.controller.abort();
+      entry = { run, root, readOnly: action.readOnly !== false, controller: new AbortController(), workspace };
       minimalWorkspaces.set(event.sender, entry);
       return await entry.workspace.explore(String(action.query || '').slice(0, 4000));
     }
     if (!entry || run !== entry.run || root !== entry.root) throw new Error('Workspace run expired.');
-    if (action.tool === 'close') { minimalWorkspaces.delete(event.sender); return { success: true }; }
+    if (action.tool === 'close') { entry.controller.abort(); minimalWorkspaces.delete(event.sender); return { success: true }; }
+    entry.controller.signal.throwIfAborted();
+    if (entry.readOnly && !['search_code','read_file'].includes(action.tool)) throw new Error('This workspace run is read-only.');
+    if (['edit_block','write_file','run_command','run_tests'].includes(action.tool)) {
+      const mode = workspaceSettings?.autonomy || 'Manual Review';
+      if (mode === 'Manual Review' || (mode === 'Smart Guard' && action.tool === 'run_tests')) {
+        const answer = await dialog.showMessageBox(mainWindow, {type:'question', signal:entry.controller.signal, buttons:['Cancel','Allow'], defaultId:0, cancelId:0,
+          message: `Allow ${action.tool} in ${entry.root}?`, detail: String(action.command || action.path || '')});
+        if (answer.response !== 1) return {success:false, denied:true, error:'Approval declined; stopped.'};
+        if (entry.controller.signal.aborted || minimalWorkspaces.get(event.sender) !== entry) throw new Error('Workspace run expired.');
+      }
+    }
     if (['run_command', 'run_tests'].includes(action.tool)) {
       if (workspaceSettings?.localOnly) throw new Error('Subprocesses are not network-isolated in local-only mode; command not run.');
       const { allowsLocalCommand } = require('./dist/autonomous/local-workspace');
       if (!allowsLocalCommand(action.tool, action.command)) throw new Error('Unsupported local command.');
       await entry.workspace.checkTestPath(action.command);
+      entry.workspace.invalidateReads();
       const r = await runCommandInTerminal(event, action.command, root, root);
       const output = `${r.stdout || ''}\n${r.stderr || ''}`.trim().slice(-1800);
       return { success: r.success, exitCode: r.exitCode, content: output, error: r.success ? undefined : (Number.isInteger(r.exitCode) ? `exit ${r.exitCode}: ${output || r.error}` : r.error) };
@@ -1663,6 +1711,8 @@ ipcMain.handle('local-workspace:step', async (event, run, root, action) => {
 });
 
 ipcMain.handle('abort-local-ai', async (event) => {
+  if (!isTrustedModelRenderer(event)) return { success: false, error: 'Untrusted renderer.' };
+  minimalWorkspaces.get(event.sender)?.controller.abort();
   const senderId = event?.sender?.id;
   if (senderId === undefined) return { success: true };
   const existing = activeOllamaControllers.get(senderId);
@@ -1713,7 +1763,8 @@ ipcMain.handle('ask-local-ai', async (event, messages, options = {}) => {
       ? { temperature: 0.1, keep_alive: '15m' }
       : getOllamaRuntimeOptions(machine, fastPath);
     if (options?.minimal || workspaceSettings?.localOnly) {
-      runtimeOptions.num_ctx = await inspectLocalModel(origin, model, controller.signal);
+      const modelLimit = await inspectLocalModel(origin, model, controller.signal);
+      runtimeOptions.num_ctx = Math.min(modelLimit, runtimeOptions.num_ctx || LOCAL_OLLAMA_MIN_NUM_CTX);
     }
     const contextWindow = Number(runtimeOptions.num_ctx) || LOCAL_OLLAMA_MIN_NUM_CTX;
     // Images are budgeted as text for packing, then re-attached as base64 so the
@@ -1834,7 +1885,7 @@ ipcMain.handle('ask-local-ai', async (event, messages, options = {}) => {
 const ACTIVE_CLOUD_MODEL = 'DeepSeek-V4.1-Flash';
 const DEFAULT_FOUNDRY_ENDPOINT = 'https://turaen-eu.services.ai.azure.com/openai/v1/chat/completions';
 const FOUNDRY_MAX_OUTPUT_TOKENS = 128000;
-const FOUNDRY_REQUEST_TIMEOUT_MS = 120000;
+const FOUNDRY_REQUEST_TIMEOUT_MS = 300000;
 // Native workspace tool schemas exposed to the cloud model. Paths are relative
 // to the active workspace root; the model must call these instead of printing
 // XML tags. Kept in sync with lib/agent-tools.ts.
@@ -2167,6 +2218,7 @@ ipcMain.handle('abort-cloud-ai', async (event) => {
 });
 
 ipcMain.handle('ask-cloud-ai', async (event, messages, options = {}) => {
+  if (!isTrustedModelRenderer(event)) return { success: false, error: 'Untrusted renderer.' };
   if (workspaceSettings?.localOnly) return {success: false, error: 'Cloud models are disabled in local-only mode.'};
   const senderId = event?.sender?.id;
   if (senderId !== undefined) {
@@ -2177,14 +2229,10 @@ ipcMain.handle('ask-cloud-ai', async (event, messages, options = {}) => {
     }
   }
   const controller = new AbortController();
+  const onDestroy = () => controller.abort();
   if (senderId !== undefined) {
     activeCloudControllers.set(senderId, controller);
-    event.sender.once('destroyed', () => {
-      if (activeCloudControllers.get(senderId) === controller) {
-        activeCloudControllers.delete(senderId);
-        try { controller.abort(); } catch {}
-      }
-    });
+    event.sender.once('destroyed', onDestroy);
   }
 
   const emit = (payload) => {
@@ -2346,6 +2394,7 @@ ipcMain.handle('ask-cloud-ai', async (event, messages, options = {}) => {
     };
   } finally {
     clearTimeout(timeoutId);
+    event.sender.removeListener('destroyed', onDestroy);
     if (senderId !== undefined && activeCloudControllers.get(senderId) === controller) {
       activeCloudControllers.delete(senderId);
     }
@@ -2443,7 +2492,7 @@ function createWindow() {
       const waitOnDev = loadWaitOn();
       if (waitOnDev) {
         try {
-          await waitOnDev({ resources: ['http://localhost:3000'], timeout: 20000, interval: 500 });
+          await waitOnDev({ resources: [process.env.TURAEN_ELECTRON_URL || 'http://localhost:3000'], timeout: 20000, interval: 500 });
         } catch (e) {
           console.warn('[electron] Next dev server not reachable after wait, proceeding anyway');
         }

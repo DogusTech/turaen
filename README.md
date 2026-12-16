@@ -56,7 +56,11 @@ The main workspace shows live activity for local and cloud tool runs. Numbered r
 
 The Electron workspace gives small local models a bounded path/symbol outline first, then plain, unnumbered slices. JavaScript and TypeScript outlines use the bundled Babel parser; other text formats support literal search and anchored reads. Edits must uniquely match whole lines within the last read slice. Two mismatches unlock replacement of that slice, not the whole file. A turn allows four corrections and never treats a model's assertion as a test result.
 
-Inference uses loopback Ollama, temperature 0.1, and up to 32,768 context tokens (lower for smaller model/configuration limits; 2,048 when unknown). App-launched daemons request f16 KV cache; already-running daemons keep their settings. Commands follow workspace approvals. In strict local-only mode the compact agent does not launch subprocesses because they are not network-isolated.
+For exploratory questions, the compact agent can search and read the workspace, but cannot edit files or run commands. It answers without opening an implementation plan. Failed reads are remembered for the current task: instead of reissuing the same call, the model gets a hint to check the workspace outline or search by filename. If a symbol or anchor is missing, the agent sees a bounded identifier match or the opening lines, labeled as a preview. It must read a confirmed slice before editing.
+
+Repeating a successful read reuses the task's snapshot, including when the model requests its exact 1-based line range. Writes still check the on-disk source before applying. If a read-only turn runs out of steps or corrections, it returns the workspace paths, search hits, and excerpts it actually observed and identifies what remains unverified.
+
+Compact inference uses loopback Ollama, temperature 0.1, and up to 8,192 context tokens (lower for smaller model/configuration limits; 2,048 when unknown). App-launched daemons request f16 KV cache; already-running daemons keep their settings. The desktop checks workspace folder grants and prompts for edits and commands in Manual Review. Existing profiles may need to reselect a folder once. In strict local-only mode the compact agent does not launch subprocesses because they are not network-isolated.
 
 Run the offline fixtures with `node --import tsx --test tests/minimal-local-agent.test.ts`. These validate the tool protocol and filesystem behavior, not model quality.
 

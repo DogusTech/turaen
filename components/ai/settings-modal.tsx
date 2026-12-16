@@ -14,7 +14,8 @@ import { PREFERRED_BROWSER_OPTIONS, readPreferredBrowser, savePreferredBrowser, 
 import { ByokSetup } from "./byok-setup"
 
 import { GPU_PRIVACY_BADGE } from "@/lib/gpu-metering"
-import { version } from "../../package.json"
+import packageInfo from "../../package.json"
+const { version } = packageInfo
 import type { ModelChoice } from "./provider-model-picker"
 import { WorkspaceSettingsPanel } from "./workspace-settings-panel"
 

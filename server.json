@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.turaen/mcp",
+  "title": "Turaen",
+  "description": "Assess local LLM fit, plan coding checks, and inspect Turaen's Windows coding agent capabilities.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/DogusTech/turaen",
+    "source": "github"
+  },
+  "websiteUrl": "https://turaen.com",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://turaen.com/mcp"
+    }
+  ]
+}

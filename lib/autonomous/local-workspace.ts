@@ -55,15 +55,27 @@ function blockMatches(source: string[], search: string) {
 
 export type LocalAction = {
   tool: string; path?: string; query?: string; symbol?: string; anchor?: string
+  range?: [number, number]
+  readOnly?: boolean
   search?: string; replace?: string; content?: string; command?: string
 }
 export type LocalChange = { path: string; before: string | null; after: string; additions: number; deletions: number }
-export type LocalToolResult = { success: boolean; content?: string; error?: string; change?: LocalChange; testCommand?: string; exitCode?: number; count?: number; files?: string[]; range?: [number, number] }
+export type LocalToolResult = { success: boolean; denied?: boolean; content?: string; error?: string; readHint?: string; cached?: boolean; change?: LocalChange; testCommand?: string; exitCode?: number; count?: number; files?: string[]; range?: [number, number] }
+
+type Slice = { file: string; source: string; start: number; end: number; failures: number }
 
 export class LocalWorkspace {
   private files: string[] = []
-  private slice?: { file: string; source: string; start: number; end: number; failures: number }
+  private slice?: Slice
+  private reads = new Map<string, { slice: Slice; result: LocalToolResult }>()
   constructor(private readonly root: string) {}
+
+  invalidateReads(file?: string) {
+    for (const [key, read] of this.reads) {
+      if (!file || read.slice.file === file) this.reads.delete(key)
+    }
+    if (!file || this.slice?.file === file) this.slice = undefined
+  }
 
   private async target(file: string) {
     const parts = slash(file).split("/")
@@ -81,7 +93,7 @@ export class LocalWorkspace {
   private async read(file: string) {
     const dest = await this.target(file)
     const stat = await fs.stat(dest)
-    needed(stat.isFile() && stat.size <= MAX_BYTES, "Not a bounded text file.")
+    needed(stat.isFile() && stat.nlink === 1 && stat.size <= MAX_BYTES, "Not a bounded, unlinked text file.")
     const source = await fs.readFile(dest, "utf8")
     needed(!/[\0\ufffd]/.test(source), "Not UTF-8 text.")
     return source
@@ -127,17 +139,32 @@ export class LocalWorkspace {
         try {
           const line = lines(await this.read(file)).find(s => s.includes(q!))
           if (line !== undefined) { files.push(file); hits.push(`${file}: ${line.trim().slice(0, 200)}`) }
+          else if (file.toLowerCase().includes(q!.toLowerCase())) { files.push(file); hits.push(file) }
         } catch { /* skip unreadable files */ }
         if (hits.length === 8) break
       }
       return { success: true, content: hits.join("\n") || "No hits in bounded search.", count: hits.length, files }
     }
     const file = slash(a.path || "")
+    const readKey = (symbol?: string, anchor?: string, range?: [number, number]) =>
+      JSON.stringify([file, symbol || "", anchor || "", range])
+    if (a.tool === "read_file") {
+      if (a.range !== undefined) {
+        needed(Array.isArray(a.range) && a.range.length === 2 && a.range.every(Number.isSafeInteger) &&
+          a.range[0] >= 1 && a.range[1] >= a.range[0] && !a.symbol && !a.anchor, "Use a 1-based inclusive range without a symbol or anchor.")
+      }
+      const cached = this.reads.get(readKey(a.symbol, a.anchor, a.range))
+      if (cached) {
+        this.slice = cached.slice
+        return { ...cached.result, cached: true }
+      }
+    }
     const dest = await this.target(file)
     if (a.tool === "write_file" && this.slice?.file !== file) {
       needed(typeof a.content === "string" && a.content.length <= 16000, "Provide bounded content.")
       await fs.mkdir(path.dirname(dest), { recursive: true })
       await fs.writeFile(dest, a.content!, { flag: "wx" })
+      this.invalidateReads(file)
       this.files.unshift(file)
       return { success: true, content: `Created ${file}`, change: { path: file, before: null, after: a.content!, ...lineCounts(null, a.content!) } }
     }
@@ -145,17 +172,34 @@ export class LocalWorkspace {
     const all = lines(source)
     if (a.tool === "read_file") {
       const span = a.symbol ? outline(file, source).find(s => s.name === a.symbol) : undefined
-      const hit = a.anchor ? all.findIndex(s => s.includes(a.anchor!)) : 0
-      needed((!a.symbol || span) && hit >= 0, "Symbol/anchor not found.")
-      const start = span?.start ?? Math.max(0, hit - 3)
-      let end = Math.min(all.length, start + 60, span?.end ?? start + 24)
+      let hit = a.anchor ? all.findIndex(s => s.includes(a.anchor!)) : -1
+      const missed = Boolean((a.symbol && !span) || (a.anchor && hit < 0))
+      let readHint: string | undefined
+      if (missed) {
+        if (hit < 0 && !span) {
+          const tokens = (a.symbol || a.anchor || "").match(/[A-Za-z_$][\w$]*/g) || []
+          const names = new Set(tokens.filter(token => !/^(?:async|await|class|const|def|export|function|let|return|var)$/.test(token)))
+          hit = all.findIndex(line => line.match(/[A-Za-z_$][\w$]*/g)?.some(name => names.has(name)))
+        }
+        readHint = `Selector unresolved; showing ${span || hit >= 0 ? "possible matching context" : "the opening lines"}, not a confirmed match. Use an exact anchor from this excerpt before editing.`
+      }
+      const start = a.range ? a.range[0] - 1 : span?.start ?? Math.max(0, hit - 3)
+      needed(start < all.length, `Range starts beyond the end of this ${all.length}-line file.`)
+      let end = Math.min(all.length, start + 60, a.range?.[1] ?? span?.end ?? start + 24)
       while (end > start && all.slice(start, end).join("\n").length > 5000) end--
       needed(end > start, "Slice exceeds text budget.")
       const old = this.slice
-      this.slice = { file, source, start, end, failures: old?.file === file && old.source === source && old.start === start && old.end === end ? old.failures : 0 }
-      return { success: true, content: all.slice(start, end).join("\n"), range: [start + 1, end] }
+      this.slice = missed ? undefined : { file, source, start, end, failures: old?.file === file && old.source === source && old.start === start && old.end === end ? old.failures : 0 }
+      const result: LocalToolResult = { success: true, content: all.slice(start, end).join("\n"), range: [start + 1, end], readHint }
+      if (this.slice) {
+        const cached = { slice: this.slice, result }
+        this.reads.set(readKey(a.symbol, a.anchor, a.range), cached)
+        this.reads.set(readKey(undefined, undefined, result.range), cached)
+      }
+      return result
     }
     const s = this.slice
+    if (s && s.file === file && s.source !== source) this.invalidateReads(file)
     if (!s || file !== s.file || s.source !== source) throw new Error("Read a fresh slice of this file before editing.")
     needed((await fs.stat(dest)).nlink === 1, "Refusing to edit a hard-linked file.")
     let at = s.start, count = s.end - s.start, replacement: string
@@ -185,7 +229,7 @@ export class LocalWorkspace {
     const after = raw.slice(0, at).join("") + added.join(eol) + (added.length && raw[at + count - 1]?.endsWith("\n") ? eol : "") + tail
     needed(after !== source, "No change.")
     await fs.writeFile(dest, after, "utf8")
-    this.slice = undefined
+    this.invalidateReads(file)
     return { success: true, content: `Updated ${file}`, change: { path: file, before: source, after, ...lineCounts(source, after) } }
   }
 }

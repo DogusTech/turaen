@@ -61,12 +61,6 @@ export class AgentBridge {
     return this.getIpcRenderer() !== null;
   }
 
-  static async readFile(filePath: string): Promise<AgentBridgeResponse<string>> {
-    const ipcRenderer = this.getIpcRenderer();
-    if (!ipcRenderer) return { success: false, error: 'Not running in Electron' };
-    return await ipcRenderer.invoke('read-file', filePath);
-  }
-
   static async readFileInWorkspace(rootPath: string, filePath: string, options?: { startLine?: number; endLine?: number; preview?: boolean; snapshot?: boolean }): Promise<AgentBridgeResponse<string>> {
     const ipcRenderer = this.getIpcRenderer();
     if (!ipcRenderer) return { success: false, error: 'Not running in Electron' };
@@ -126,16 +120,10 @@ export class AgentBridge {
     return ipcRenderer.on('ollama:token', listener)
   }
 
-  static async writeFile(filePath: string, content: string): Promise<AgentBridgeResponse> {
+  static async listDir(rootPath: string, relativePath: string): Promise<AgentBridgeResponse> {
     const ipcRenderer = this.getIpcRenderer();
     if (!ipcRenderer) return { success: false, error: 'Not running in Electron' };
-    return await ipcRenderer.invoke('write-file', filePath, content);
-  }
-
-  static async listDir(dirPath: string): Promise<AgentBridgeResponse> {
-    const ipcRenderer = this.getIpcRenderer();
-    if (!ipcRenderer) return { success: false, error: 'Not running in Electron' };
-    return await ipcRenderer.invoke('list-dir', dirPath);
+    return await ipcRenderer.invoke('list-dir', rootPath, relativePath);
   }
 
   static async inspectWorkspace(rootPath: string): Promise<AgentBridgeResponse<WorkspaceEntry[]>> {
@@ -175,12 +163,6 @@ export class AgentBridge {
     });
     try { return await ipcRenderer.invoke('run-command-in-workspace', rootPath, command, id); }
     finally { off?.(); }
-  }
-
-  static async runCommand(command: string, cwd: string): Promise<AgentBridgeResponse> {
-    const ipcRenderer = this.getIpcRenderer();
-    if (!ipcRenderer) return { success: false, error: 'Not running in Electron' };
-    return await ipcRenderer.invoke('run-command', command, cwd);
   }
 
   static async selectDirectory(): Promise<{success: boolean, path?: string}> {

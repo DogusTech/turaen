@@ -6,8 +6,8 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
 const invokeChannels = new Set([
   'workspace-settings:get', 'workspace-settings:set', 'updates:check',
   'local-workspace:step',
-  'read-file', 'read-file-in-workspace', 'ask-local-ai', 'abort-local-ai', 'ask-cloud-ai', 'abort-cloud-ai', 'write-file', 'list-dir',
-  'inspect-workspace', 'write-file-in-workspace', 'edit-file-in-workspace', 'delete-file-in-workspace', 'run-command-in-workspace', 'run-command',
+  'read-file-in-workspace', 'ask-local-ai', 'abort-local-ai', 'ask-cloud-ai', 'abort-cloud-ai', 'list-dir',
+  'inspect-workspace', 'write-file-in-workspace', 'edit-file-in-workspace', 'delete-file-in-workspace', 'run-command-in-workspace',
   'select-directory', 'terminal.start', 'terminal.close', 'workspace.get-git-branch', 'workspace:startup',
   'models:get-machine', 'models:get-runtime-status', 'ollama:list', 'ollama:pull', 'ollama:load', 'ollama:delete',
   'ollama:ensure-ready', 'ollama:get-binary', 'ollama:browse-binary', 'ollama:install',
