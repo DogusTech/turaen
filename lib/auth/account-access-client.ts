@@ -28,7 +28,7 @@ export class AccountRequestError extends Error {
   constructor(message: string, readonly retryAfter = 0) { super(message) }
 }
 
-type AuthReply = { id?: string; token?: string; verified?: boolean; cooldown?: number; error?: string }
+type AuthReply = { id?: string; token?: string; created?: boolean; verified?: boolean; cooldown?: number; error?: string }
 
 export async function postAccountCode(action: "send-code" | "verify-code", body: object): Promise<AuthReply> {
   const controller = new AbortController()

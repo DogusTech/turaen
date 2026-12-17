@@ -35,5 +35,10 @@ export function WorkspacePreview() {
         {PREVIEW_SCENARIOS.map(s => <button key={s.id} onClick={() => open(s, "Diff")}>{s.chip}</button>)}
       </section>
     </div>
+    <section className={styles.notice}>
+      <h2>Try this workflow in your own repository</h2>
+      <p>The sample stays here. Open a project folder in Turaen for Windows to review a real diff and run its checks.</p>
+      <a className={styles.download} href={STORE_URL}>Get Turaen from the Microsoft Store</a>
+    </section>
   </main>
 }

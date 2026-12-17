@@ -39,12 +39,12 @@ export async function sendAuthCode(request:Request) {
 
 async function accountForMailbox(email: string, password?: string) {
   const admin = getAdminAuth()
-  try { return await admin.getUserByEmail(email) }
+  try { return { user: await admin.getUserByEmail(email), created: false } }
   catch (error) { if ((error as { code?: string }).code !== "auth/user-not-found") throw error }
-  try { return await admin.createUser({ email, emailVerified: true, ...(password !== undefined && { password }) }) }
+  try { return { user: await admin.createUser({ email, emailVerified: true, ...(password !== undefined && { password }) }), created: true } }
   catch (error) {
     if ((error as { code?: string }).code !== "auth/email-already-exists") throw error
-    return admin.getUserByEmail(email)
+    return { user: await admin.getUserByEmail(email), created: false }
   }
 }
 async function issueCredential(email: string, purpose: ReturnType<typeof purposeOf>, owner: string | null, password: unknown) {
@@ -55,11 +55,11 @@ async function issueCredential(email: string, purpose: ReturnType<typeof purpose
       await admin.updateUser(owner,{emailVerified:true})
       return reply({verified:true})
     }
-    const user = await accountForMailbox(email, purpose === "password-signup" ? password as string : undefined)
+    const { user, created } = await accountForMailbox(email, purpose === "password-signup" ? password as string : undefined)
     if (user.disabled || user.multiFactor?.enrolledFactors?.length) throw new AuthFailure("Use your original sign-in method for this account.",403)
     // Proof applies to this session, not to any previously registered, unverified password.
     const token = await admin.createCustomToken(user.uid, { turaenOtpEmail: email })
-    return reply({token})
+    return reply({token, created})
 }
 
 export async function verifyAuthCode(request:Request) {

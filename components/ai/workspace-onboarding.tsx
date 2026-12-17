@@ -1,4 +1,6 @@
 "use client"
+
+import { CampaignLink } from "@/components/site/campaign-link"
 import { useState } from "react"
 import { ByokSetup } from "./byok-setup"
 import styles from "./workspace-onboarding.module.css"
@@ -8,7 +10,7 @@ export function RobotEmblem({large=false}:{large?:boolean}) {
 }
 export function WorkspaceOnboarding({onChoose, reason, localOnly=false}:{onChoose:(selection:string)=>void; reason?:string|null;localOnly?:boolean}) {
   const [screen,setScreen]=useState<"welcome"|"setup"|"personal"|"key">(reason?"setup":"welcome")
-  const cloudLinks=<div className="mt-5 flex items-center gap-5"><a className={`${styles.primary} rounded-lg px-5 py-2.5`} href="/signup?returnTo=%2Fmac-test">Sign up</a><a className={`${styles.secondary} underline underline-offset-4`} href="/signin?returnTo=%2Fmac-test">Sign in</a></div>
+  const cloudLinks=<div className="mt-5 flex items-center gap-5"><CampaignLink className={`${styles.primary} rounded-lg px-5 py-2.5`} href="/signup?returnTo=%2Fmac-test">Sign up</CampaignLink><a className={`${styles.secondary} underline underline-offset-4`} href="/signin?returnTo=%2Fmac-test">Sign in</a></div>
   const local=()=>onChoose("Local (Ollama)::auto")
   return <div className={`${styles.page} relative isolate h-full min-h-0 w-full overflow-y-auto`}>
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={{backgroundImage:"linear-gradient(90deg,#dadada 1px,transparent 1px),linear-gradient(#dadada 1px,transparent 1px)",backgroundSize:"54px 54px",maskImage:"radial-gradient(ellipse at 100% 100%, black, transparent 55%)",opacity:.42}}/>

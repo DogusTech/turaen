@@ -52,6 +52,10 @@ pnpm run dev
 
 ### Web preview and local Ollama workspace turns
 
+The public guides are `/docs/windows-quickstart` and `/docs/mcp`. `/changelog` records dated source changes, not Store publication dates. The canonical plan comparison is `/#plans`; `/pricing` permanently redirects there.
+
+For channel attribution, use campaign labels such as `?utm_source=glama&utm_medium=referral&utm_campaign=windows`. The latest tagged visit is retained in tab session storage. In the deployed project's Vercel Web Analytics Events view, inspect `signup_created` or `windows_store_click` by those three properties. Collection requires Web Analytics with custom events enabled and its script allowed in the browser. Events contain no email, UID or code. A Store click is not an install, and an anonymous signup event cannot be joined to an individual account.
+
 The homepage's **Explore Live UI** opens `/preview`, a public, interactive sample file tree, editor, diff and terminal transcript. It never starts inference, runs commands or accesses the visitor's files. **Download for Windows** opens the official Store listing.
 
 The main workspace shows live activity for local and cloud tool runs. Numbered rows report observed reads, searches, writes and commands, with file previews, changed-line counts and process exit codes when available. “Thinking” measures a model request; it does not reveal private reasoning. Activity stays in memory for the session, separate from model prompts and metrics. File-type artwork is served locally from Devicon v2.17.0 (MIT).

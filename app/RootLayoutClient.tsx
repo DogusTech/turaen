@@ -3,6 +3,9 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import LogoSplash, { splashAlreadyShown } from './components/LogoSplash';
 import { AuthProvider } from '@/lib/auth/context';
 import { Analytics } from '@vercel/analytics/next';
+import { track } from '@vercel/analytics';
+import { usePathname } from 'next/navigation';
+import { currentCampaign } from '@/lib/channel-attribution';
 
 /**
  * Root client shell.
@@ -23,6 +26,23 @@ export default function RootLayoutClient({ children }: { children: React.ReactNo
   // never flashes the overlay on a redirect back from Stripe.
   const [splashDone, setSplashDone] = useState(true);
   const isMountedRef = useRef(false);
+  const pathname = usePathname();
+  useEffect(() => {
+    currentCampaign();
+    function storeClick(event: MouseEvent) {
+      if (event.type === 'auxclick' && event.button !== 1) return;
+      const link = event.target instanceof Element ? event.target.closest('a') : null;
+      if (link?.origin === 'https://apps.microsoft.com' && /\/9p9sfwqgbsk7\/?$/i.test(link.pathname)) {
+        track('windows_store_click', Object.fromEntries(currentCampaign()));
+      }
+    }
+    document.addEventListener('click', storeClick, true);
+    document.addEventListener('auxclick', storeClick, true);
+    return () => {
+      document.removeEventListener('click', storeClick, true);
+      document.removeEventListener('auxclick', storeClick, true);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     isMountedRef.current = true;

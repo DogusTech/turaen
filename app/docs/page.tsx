@@ -4,7 +4,7 @@ import Script from "next/script"
 import { PageHero, PageShell } from "@/components/site/page-shell"
 
 export const metadata: Metadata = {
-  title: "Documentation â€” IdeaAI",
+  title: "Turaen documentation",
   description:
     "Learn how IdeaAI connects local Ollama models to Windows files, terminal commands, and autonomous engineering workflows.",
   alternates: { canonical: "https://turaen.com/docs" },
@@ -63,6 +63,11 @@ export default function DocsPage() {
       />
 
       <div className="mx-auto max-w-[1000px] px-5 py-16 lg:px-8 lg:py-20">
+        <nav aria-label="Developer guides" className="mb-8 flex flex-wrap gap-5 underline underline-offset-4">
+          <Link href="/docs/windows-quickstart">Windows quickstart</Link>
+          <Link href="/docs/mcp">MCP setup guide</Link>
+          <Link href="/changelog">Changelog</Link>
+        </nav>
         <div className="rounded-3xl border border-border/70 bg-brand-surface/40 p-6 text-foreground sm:p-8">
           <p className="text-sm font-semibold uppercase tracking-wide text-brand-blue">
             Product definition

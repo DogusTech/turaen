@@ -96,6 +96,7 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      { source: '/pricing', destination: '/#plans', permanent: true },
       {
         source: '/en',
         destination: '/',

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import { getRedirectResult, GithubAuthProvider, GoogleAuthProvider, OAuthProvider, linkWithCredential, signInWithCustomToken, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect, type OAuthCredential, type User } from "firebase/auth"
+import { getAdditionalUserInfo, getRedirectResult, GithubAuthProvider, GoogleAuthProvider, OAuthProvider, linkWithCredential, signInWithCustomToken, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect, type OAuthCredential, type User, type UserCredential } from "firebase/auth"
 import { type FirebaseError } from "firebase/app"
 import { auth, firebaseConfig } from "@/lib/firebase"
 import { buildSocialProvider, describeAuthError, preferRedirectSignIn, type SocialProviderId } from "@/lib/auth-providers"
@@ -13,6 +13,9 @@ import { DesktopAuthRedirect, desktopAuthCallbackForUser } from "./desktop-auth-
 import { RobotEmblem } from "../ai/workspace-onboarding"
 import { GitHubGlyph, GoogleGlyph } from "./ta-icons"
 import styles from "./verification.module.css"
+import { track } from "@vercel/analytics"
+import { currentCampaign } from "@/lib/channel-attribution"
+import { CampaignLink } from "@/components/site/campaign-link"
 
 function NightSky() {
   return <svg aria-hidden="true" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" className={`${styles.sky} h-full w-full`}>
@@ -100,6 +103,11 @@ export function AccountAccess({ signup, allowGuest = false }: { signup: boolean;
     else location.replace("/dashboard")
   }
 
+  function finishSocial(result: UserCredential) {
+    if (getAdditionalUserInfo(result)?.isNewUser) track("signup_created", Object.fromEntries(currentCampaign()))
+    return finish(result.user)
+  }
+
   useEffect(() => {
     setQuery(location.search)
     setNow(Date.now())
@@ -119,7 +127,7 @@ export function AccountAccess({ signup, allowGuest = false }: { signup: boolean;
     setPending("redirect")
     redirectResult.current ??= getRedirectResult(auth)
     void redirectResult.current.then(async result => {
-      if (active && result) await finish(result.user)
+      if (active && result) await finishSocial(result)
     }).catch(err => {
       if (active && !captureCollision(err)) setError(describeAuthError(err))
     }).finally(() => {
@@ -200,6 +208,7 @@ export function AccountAccess({ signup, allowGuest = false }: { signup: boolean;
         if (result.verified && owner) { await owner.reload(); await finish(owner) }
         else if (result.token) {
           pendingToken.current = result.token
+          if (result.created) track("signup_created", Object.fromEntries(currentCampaign()))
           const { user } = await signInWithCustomToken(auth, result.token)
           pendingToken.current = null
           await finish(user)
@@ -234,7 +243,7 @@ export function AccountAccess({ signup, allowGuest = false }: { signup: boolean;
         sessionStorage.setItem(redirectKey, location.pathname)
         try { await signInWithRedirect(auth, provider) }
         catch (error) { sessionStorage.removeItem(redirectKey); throw error }
-      } else await finish((await signInWithPopup(auth, provider)).user)
+      } else await finishSocial(await signInWithPopup(auth, provider))
     })
   }
 
@@ -302,7 +311,7 @@ export function AccountAccess({ signup, allowGuest = false }: { signup: boolean;
         </>}
         {(!challenge || sessionUser) && verificationError}
         {notice && <p className="mt-4" role="status">{notice}</p>}
-        <p className="mt-5">{signup ? "Already have an account?" : "Don't have an account?"} <a className="underline" href={(signup ? "/signin" : "/signup") + query}>{signup ? "Sign in" : "Sign up"}</a></p>
+        <p className="mt-5">{signup ? "Already have an account?" : "Don't have an account?"} <CampaignLink className="underline" href={(signup ? "/signin" : "/signup") + query}>{signup ? "Sign in" : "Sign up"}</CampaignLink></p>
         {allowGuest && <a className="mt-3 block underline" href="/mac-test?guest=1">Continue in local mode</a>}
       </div>}
       <p className="mt-5 text-xs text-[#575757]"><a href="/legal/terms">Terms of Service</a> and <a href="/privacy-policy">Privacy Policy</a></p>

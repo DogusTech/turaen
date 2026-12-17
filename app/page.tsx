@@ -1,5 +1,5 @@
-import type { Metadata } from "next"
-import desktop from "../store-screenshots-windows/nsp2.png"
+import { discoveryMetadata } from "@/lib/discovery-pages"
+import { CampaignLink } from "@/components/site/campaign-link"
 import { TuraenMark } from "@/components/turaen-landing/icons"
 import { ROUTES, STORE_URL } from "@/components/turaen-landing/data"
 import { ProductBands } from "@/components/turaen-landing/product-bands"
@@ -7,13 +7,7 @@ import { proPricing } from "@/lib/server/pro-pricing"
 import { FREE_FILE_LIMIT, FREE_MONTHLY_QUOTA_UNITS, FREE_NIGHT_SHIFT_TASK_LIMIT, HOSTED_OLLAMA_REQUESTS_PER_DAY, MANAGED_REQUESTS_PER_MINUTE, PLAN_HIERARCHY, PRO_MONTHLY_QUOTA_UNITS } from "@/lib/plan-entitlements"
 import "./home.css"
 
-const title = "Turaen: A local-first coding agent for Windows"
-const description = "Work on a real repository with Turaen by Aeternexus, Inc. Use local Ollama models, review code changes, and verify them in a Windows terminal."
-export const metadata: Metadata = {
-  title: { absolute: title }, description, alternates: { canonical: "/" },
-  openGraph: { title, description, url: "/", type: "website", images: [{ url: desktop.src, width: desktop.width, height: desktop.height, alt: "Turaen Windows desktop workspace" }] },
-  twitter: { card: "summary_large_image", title, description, images: [desktop.src] },
-}
+export const metadata = discoveryMetadata("home")
 
 const proPrice = proPricing().label
 const faq = [
@@ -37,11 +31,11 @@ const comparison = [
   ["Night Shift scheduling and remote worker", "Not included", "Included"],
   ["Workspace /pr and /test shortcuts", "Not included", "Included"],
 ] as const
-const nav = [["Product", "#product"], ["Capabilities", "#capabilities"], ["Plans", "#plans"], ["FAQ", "#faq"], ["Docs", ROUTES.docs]]
+const nav = [["Product", "#product"], ["Capabilities", "#capabilities"], ["Plans", "#plans"], ["FAQ", "#faq"], ["Docs", "/docs/windows-quickstart"]]
 const footer = [
   ["Product", [["Windows download", STORE_URL], ["Web preview", ROUTES.preview], ["Free and Pro", "#plans"]]],
   ["Workspace", [["Repository edits", "#repository"], ["Model selection", "#models"], ["Terminal review", "#execution"]]],
-  ["Resources", [["Documentation", ROUTES.docs], ["Support", ROUTES.support], ["Agent guide", "/AGENTS.md"], ["MCP endpoint", "/mcp"], ["MCP listing on Glama", "https://glama.ai/mcp/connectors/com.turaen/turaen"]]],
+  ["Resources", [["Documentation", ROUTES.docs], ["Windows quickstart", "/docs/windows-quickstart"], ["MCP setup", "/docs/mcp"], ["Changelog", "/changelog"], ["Support", ROUTES.support], ["Agent guide", "/AGENTS.md"], ["MCP endpoint", "/mcp"], ["MCP listing on Glama", "https://glama.ai/mcp/connectors/com.turaen/turaen"]]],
   ["Company", [["Aeternexus, Inc.", "/about"], ["GitHub", "https://github.com/DogusTech/turaen"], ["Security", ROUTES.security], ["Privacy", ROUTES.privacyPolicy], ["Terms", ROUTES.terms]]],
 ] as const
 export default function Page() {
@@ -53,7 +47,7 @@ export default function Page() {
     <a className="th-skip" href="#main">Skip to content</a>
     <header className="th-header"><div className="th-wrap">
       <a href="#top" className="th-brand"><TuraenMark aria-hidden="true" />Turaen</a>
-      <nav aria-label="Main navigation">{nav.map(([label, url]) => <a href={url} key={label}>{label}</a>)}</nav>
+      <nav aria-label="Main navigation">{nav.map(([label, url]) => url === "#plans" ? <CampaignLink href="/#plans" key={label}>{label}</CampaignLink> : <a href={url} key={label}>{label}</a>)}</nav>
       <a href={ROUTES.signIn} className="th-sign">Sign in</a><a className="th-btn solid" href={STORE_URL}>Get for Windows</a>
     </div></header>
     <main id="main">
@@ -84,7 +78,7 @@ export default function Page() {
       <section id="faq" className="th-section th-wrap th-faq"><div><p className="th-kicker">Field notes / FAQ</p><h2>Before you start.</h2></div>
         <div>{faq.map(([q,a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
     </main>
-    <footer className="th-footer"><div className="th-wrap"><nav aria-label="Footer">{footer.map(([label,links]) => <div key={label}><h2>{label}</h2>{links.map(([text,url])=><a key={text} href={url}>{text}</a>)}</div>)}</nav>
+    <footer className="th-footer"><div className="th-wrap"><nav aria-label="Footer">{footer.map(([label,links]) => <div key={label}><h2>{label}</h2>{links.map(([text,url])=>url === "#plans" ? <CampaignLink key={text} href="/#plans">{text}</CampaignLink> : <a key={text} href={url}>{text}</a>)}</div>)}</nav>
       <div className="th-colophon"><a href="#top" className="th-brand"><TuraenMark aria-hidden="true"/>Turaen</a><small>© 2026 Aeternexus, Inc.</small></div></div></footer>
   </div>
 }

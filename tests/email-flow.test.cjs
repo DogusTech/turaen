@@ -37,12 +37,12 @@ test("password registration requires delivered code, enforces cooldown, and cann
   const second=await issue()
   assert.equal((await post(verify,first)).status,409)
   assert.equal((await post(verify,{...second,purpose:"signin"})).status,409)
-  const done=await post(verify,second);assert.equal(done.status,200);assert.equal((await done.json()).token,`test:${users.get(email).uid}`)
+  const done=await post(verify,second);assert.equal(done.status,200);assert.deepEqual(await done.json(),{token:`test:${users.get(email).uid}`,created:true})
   assert.equal(users.get(email).emailVerified,true)
   assert.equal((await post(verify,second)).status,409)
   now+=61000
   const existing=await post(verify,{...await issue(),password:"changed password"})
-  assert.equal(existing.status,200);assert.equal((await existing.json()).token,`test:${users.get(email).uid}`)
+  assert.equal(existing.status,200);assert.deepEqual(await existing.json(),{token:`test:${users.get(email).uid}`,created:false})
   assert.equal(users.get(email).password,password)
 })
 test("in-flight verification is exclusive and a token-mint failure leaves password signup retryable",async t=>{

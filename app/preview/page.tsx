@@ -1,6 +1,7 @@
 import { WorkspacePreview } from "@/components/ai/workspace-preview"
+import { discoveryMetadata } from "@/lib/discovery-pages"
 
-export const metadata = { title: "Interactive UI & Workspace Preview | Turaen" }
+export const metadata = discoveryMetadata("preview")
 
 export default function PreviewPage() {
   return <WorkspacePreview />
