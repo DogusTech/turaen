@@ -16,7 +16,10 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           test -n "$CRON_SECRET"
-          status=$(curl --silent --show-error --fail --max-time 75 --output /dev/null --write-out '%{http_code}' \
+          response=$(curl --silent --show-error --max-time 75 --write-out $'\n%{http_code}' \
             --header "Authorization: Bearer $CRON_SECRET" \
             https://turaen.com/api/cron/azure-pulse)
+          status=${response##*$'\n'}
+          body=${response%$'\n'*}
+          printf 'Pulse response (HTTP %s):\n%s\n' "$status" "$body"
           test "$status" = 200
