@@ -36,6 +36,8 @@ export const FREE_NIGHT_SHIFT_TASK_LIMIT = 1
 export const FREE_MONTHLY_QUOTA_UNITS = 60
 /** Monthly quota units for the Pro tier (effectively generous for the UI meter). */
 export const PRO_MONTHLY_QUOTA_UNITS = 3000
+export const MANAGED_REQUESTS_PER_MINUTE = { free: 3, pro: 10 } as const
+export const HOSTED_OLLAMA_REQUESTS_PER_DAY = { free: 120, pro: 1000 } as const
 
 /**
  * Base quota units a single request consumes, before thinking-depth weighting.

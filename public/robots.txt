@@ -7,20 +7,11 @@ Disallow: /chat
 Disallow: /settings
 Disallow: /notifications
 Disallow: /api/
-
-# AI Agent Allowances
-User-agent: GPTBot
-Allow: /
-User-agent: OAI-SearchBot
-Allow: /
-User-agent: Google-Extended
-Allow: /
-User-agent: PerplexityBot
-Allow: /
-User-agent: ClaudeBot
-Allow: /
-User-agent: Applebot-Extended
-Allow: /
+Disallow: /login
+Disallow: /register
+Disallow: /signin
+Disallow: /signup
+Disallow: /__/auth/
 
 # Content Signals for AI (RFC Draft)
 # ai-train=no : Do not use our site content to train foundational AI models.

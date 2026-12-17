@@ -22,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }> = [
     { route: '', changeFrequency: 'weekly', priority: 1 },
     { route: '/get-started', changeFrequency: 'weekly', priority: 0.9 },
+    { route: '/preview', changeFrequency: 'weekly', priority: 0.8 },
     { route: '/docs', changeFrequency: 'weekly', priority: 0.8 },
     { route: '/security', changeFrequency: 'monthly', priority: 0.7 },
     { route: '/about', changeFrequency: 'monthly', priority: 0.7 },

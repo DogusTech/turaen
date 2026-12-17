@@ -3719,7 +3719,7 @@ ${truncated ? `(summary truncated to stay within ${maxWords} words for compact m
           {label:"View",items:[
             {label:"Toggle Left Sidebar",action:()=>setSidebarOpen(!sidebarOpen)},{label:"Toggle Implementation Plan",action:()=>setInspectorOpen(!inspectorOpen)},
             {label:"Light theme",action:()=>update({theme:"light"})},{label:"Ultra Dark theme",action:()=>update({theme:"dark"})},
-            {label:"Inter",action:()=>update({font:"Inter"})},{label:"Turaen Sans",action:()=>update({font:"Turaen Sans"})},
+            {label:"Geist Sans",action:()=>update({font:"Geist Sans"})},{label:"Turaen Sans",action:()=>update({font:"Turaen Sans"})},
             {label:"Zoom In",disabled:settings.zoom===130,action:()=>update({zoom:stepZoom(settings.zoom,1)})},{label:"Zoom Out",disabled:settings.zoom===100,action:()=>update({zoom:stepZoom(settings.zoom,-1)})}]},
           {label:"Agent",items:[{label:"New Session",action:startNewChat},{label:"Start Voice Conversation",action:voiceAction},
             {label:settings.idleEnabled?"Disable Idle Check-ins":"Enable Idle Check-ins",disabled:!voice.enabled,action:()=>update({idleEnabled:!settings.idleEnabled,idleMinutes:settings.idleMinutes||5})},

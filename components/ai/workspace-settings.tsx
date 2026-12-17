@@ -6,7 +6,7 @@ import { readStoredTheme, setThemePreference, subscribeToSystemTheme } from "@/l
 
 const schema = z.object({
   theme: z.enum(["light", "dark", "system"]).default("dark"),
-  font: z.enum(["Inter", "Turaen Sans"]).default("Inter"),
+  font: z.enum(["Geist Sans", "Turaen Sans"]).catch("Geist Sans"),
   zoom: z.union([z.literal(100), z.literal(110), z.literal(120), z.literal(130)]).default(110),
   accent: z.enum(["indigo", "cyan", "emerald"]).default("indigo"),
   density: z.enum(["compact", "comfortable"]).default("comfortable"),
@@ -84,13 +84,14 @@ export function WorkspaceSettingsProvider({children}: {children: ReactNode}) {
       void workspaceBridge()?.invoke("theme:set", resolved).catch(err => setError(err.message))
     }
     paint()
-    root.style.setProperty("--font-sans", `"${settings.font}", system-ui, sans-serif`)
+    root.style.setProperty("--font-sans", settings.font === "Turaen Sans" ? '"Turaen Sans", sans-serif' : 'var(--font-geist-sans), system-ui, sans-serif')
     root.style.setProperty("--workspace-accent", {indigo:"#6366F1",cyan:"#06B6D4",emerald:"#10B981"}[settings.accent])
     root.style.setProperty("--workspace-terminal-size", `${settings.terminalFontSize}px`)
     root.dataset.workspaceDensity = settings.density
     root.style.zoom = workspaceBridge() ? "" : String(settings.zoom / 100)
     void workspaceBridge()?.invoke("workspace-settings:zoom", settings.zoom).catch(err => setError(err.message))
-    return subscribeToSystemTheme(paint)
+    const unsubscribe = subscribeToSystemTheme(paint)
+    return () => { unsubscribe(); root.style.removeProperty("--font-sans") }
   }, [settings, ready])
   useEffect(() => {
     if (!ready) return

@@ -25,7 +25,7 @@
 
 /* --------------------------------------------------- Theme token definition */
 .turaen-auth {
-  --ta-font: 'Turaen Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --ta-font: var(--font-sans);
 
   /* ---- DARK MODE (default; from Reference Image 1) ---- */
   --ta-canvas: #1e1a29;
@@ -932,7 +932,7 @@
 
 .ta-mock__card--term {
   flex: 1;
-  font-family: 'SFMono-Regular', ui-monospace, 'Cascadia Code', Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   line-height: 1.55;
   color: rgba(233, 230, 247, 0.9);
@@ -955,7 +955,7 @@
   flex-direction: column;
   gap: 5px;
   margin-top: 7px;
-  font-family: 'SFMono-Regular', ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.5;
 }

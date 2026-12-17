@@ -5,7 +5,7 @@ import { dependency, inOperation, operation } from "./insights"
 import { actorKey, reserve } from "./store"
 import { paid } from "./workloads"
 import { isLocalDevRequest } from "@/lib/server/entitlement"
-import { FREE_MONTHLY_QUOTA_UNITS, PRO_MONTHLY_QUOTA_UNITS, requiresProForModel, requestQuotaCost } from "@/lib/plan-entitlements"
+import { FREE_MONTHLY_QUOTA_UNITS, PRO_MONTHLY_QUOTA_UNITS, MANAGED_REQUESTS_PER_MINUTE, requiresProForModel, requestQuotaCost } from "@/lib/plan-entitlements"
 import { ALLOWED_CLOUD_MODEL, AZURE_RESPONSES_MODEL } from "@/lib/model-capabilities"
 import { sessionsConfigured, createItem, findItem, recentItems, replaceItem } from "./session-store"
 import { CloudError } from "./transport"
@@ -70,7 +70,7 @@ export async function managedChat(request: Request, session: unknown, provider: 
         if (requiresProForModel("Cloud", model, { tier: pro ? "pro" : "free", devPreview: false }))
           throw new CloudError(402, "This managed model requires Pro. Upgrade or select the Flash model.", true)
         await reserve(pk, `quota-${new Date().toISOString().slice(0, 7)}`, pro ? PRO_MONTHLY_QUOTA_UNITS : FREE_MONTHLY_QUOTA_UNITS,
-          pro ? 10 : 3, requestQuotaCost(model, "Cloud", depth), !pro)
+          MANAGED_REQUESTS_PER_MINUTE[pro ? "pro" : "free"], requestQuotaCost(model, "Cloud", depth), !pro)
       }
       if (parsed?.success && sessionsConfigured()) save = await start(pk, parsed.data, provider, count)
       const response = await work(async (call, stream, signal) => {

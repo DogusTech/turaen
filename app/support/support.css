@@ -20,7 +20,7 @@
   width: 100%;
   background: var(--ts-bg);
   color: var(--ts-ink);
-  font-family: 'Turaen Sans', 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;

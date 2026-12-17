@@ -55,7 +55,7 @@ export default function RedeemPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 selection:bg-indigo-100 selection:text-indigo-900 flex flex-col" style={{ fontFamily: "'Turaen Sans'" }}>
+    <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 selection:bg-indigo-100 selection:text-indigo-900 flex flex-col" style={{ fontFamily: "var(--font-sans)" }}>
 
       {/* Navbar - Landing page ile ayn minimalist tasarm */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-[#FAFAFA]/80 backdrop-blur-2xl border-b border-zinc-200/50">

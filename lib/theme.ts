@@ -4,7 +4,7 @@
  *
  * Supports three preferences: "light", "dark" and "system". The resolved theme
  * is applied to <html> as both the `.dark` class (Tailwind custom variant) and
- * the `data-ideaai-theme` attribute (used by app/globals.css and app/inter.css).
+ * the `data-ideaai-theme` attribute (used by app/globals.css and app/interface.css).
  *
  * Persisted in localStorage under THEME_STORAGE_KEY so the choice survives
  * reloads. Safe to import from client components only.

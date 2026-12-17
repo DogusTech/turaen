@@ -112,7 +112,7 @@ export default function PrivacyPolicyPage() {
 
   return (
     <>
-      <div style={{ fontFamily: "'Turaen Sans'", backgroundColor: "#fafafa", minHeight: "100vh", color: "#111" }}>
+      <div style={{ fontFamily: "var(--font-sans)", backgroundColor: "#fafafa", minHeight: "100vh", color: "#111" }}>
         
         {/* Header */}
         <header style={{ 

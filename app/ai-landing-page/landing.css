@@ -130,7 +130,7 @@
     width: 100%;
     margin: 0;
     padding: 0;
-    font-family: 'Google Sans Flex', 'Google Sans', sans-serif;
+    font-family: var(--font-sans);
     font-weight: 400;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -432,7 +432,7 @@
     align-items: center;
     height: fit-content;
     padding: 10px 24px;
-    font-family: 'Google Sans Flex', sans-serif;
+    font-family: var(--font-sans);
     font-weight: 450;
     transition: all .15s ease-out;
     display: inline-flex
@@ -458,24 +458,6 @@
 .button-secondary:hover, .button-secondary:focus-visible {
     background: var(--theme-button-secondary-hover);
     outline: none
-}
-
-/* Font Faces */
-@font-face {
-  font-family: 'Google Sans Flex';
-  font-style: oblique 0deg 10deg;
-  font-weight: 400 500;
-  font-stretch: 25% 150%;
-  font-display: swap;
-  src: url(https://fonts.gstatic.com/s/googlesansflex/v22/t5tQIQcYNIWbFgDgAAzZ34auoVyXkJCOvp3SFWJbN5hF8Ju1x5tGKwN2l9sIKwhINJwGqXtYAZzz0vzhDYatsQ.woff2) format('woff2');
-}
-
-@font-face {
-  font-family: 'Google Sans Code';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(https://fonts.gstatic.com/s/googlesanscode/v17/pxihyogzv91QhV44Z_GQBHsGf5PuckJMZfIVTPZaiXEp_ht12EVEHsN1sCQNcmTltAki.woff2) format('woff2');
 }
 
 /* Header & Nav specific styles from the Antigravity JS */

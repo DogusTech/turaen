@@ -1,0 +1,842 @@
+
+/* ============================================================
+   Turaen interface typography + surfaces
+   Local variable UI faces
+   Light AND dark mode. Tokens flip via `.dark` / [data-ideaai-theme="dark"].
+   ============================================================ */
+
+@font-face {
+  font-family: 'Turaen Sans';
+  src:
+    url('/fonts/TuraenSans/Web-TT/TuraenSans.woff2') format('woff2'),
+    url('/fonts/TuraenSans/Web-TT/TuraenSans.woff') format('woff'),
+    url('/fonts/TuraenSans/OpenType-TT/TuraenSans.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-synthesis-weight: none;
+  font-display: swap;
+}
+
+/* ---------- Turaen interface tokens (Light) ---------- */
+:root {
+  --font-display-turaen: var(--font-sans);
+  --font-ui-turaen: var(--font-sans);
+  --font-google-sans-flex: var(--font-display-turaen);
+  --font-unnamed-regular: 'Turaen Sans';
+
+  /* Crisp light surfaces */
+  --turaen-canvas: #fafafa;
+  --turaen-surface: #ffffff;
+  --turaen-surface-muted: #f8f9fa;
+  --turaen-shell-tint: #fafafa;
+  --turaen-hairline: #e5e7eb;
+  --turaen-hairline-subtle: #eef0f3;
+  --turaen-ink: #111827;
+  --turaen-ink-muted: #525966;
+  --turaen-ink-subtle: #606976;
+  --turaen-hover: #f1f3f5;
+  --turaen-action: #111827;
+  --turaen-action-hover: #1f2937;
+  --turaen-action-ink: #ffffff;
+  --turaen-overlay: rgba(15, 23, 42, 0.14);
+  --turaen-composer-fill: #ffffff;
+  --turaen-composer-shadow: 0 2px 8px rgb(15 23 42 / 4%);
+  --turaen-danger-bg: #fdf5f5;
+  --turaen-danger-border: #f0c9c9;
+  --turaen-danger-ink: #a12626;
+  --turaen-danger-muted: #8a5a5a;
+  /* Sidebar surface tokens (light). Kept separate from the frame so the
+     titlebar can stay #fafafa while the sidebar matches it cleanly. */
+  --turaen-frame: #fafafa;
+  --turaen-sidebar: #fafafa;
+  --turaen-sidebar-hover: rgba(0, 0, 0, 0.05);
+  --turaen-sidebar-active: rgba(0, 0, 0, 0.06);
+  --turaen-sidebar-card: #f8f9fa;
+  --turaen-sidebar-card-border: rgba(0, 0, 0, 0.07);
+  /* Darker, higher-contrast sidebar typography (light). Primary labels,
+     project names, and session titles read at #18181b; secondary/muted copy
+     (section headers, timestamps, captions) reads at #4b5563 instead of a
+     faint washed-out gray. */
+  --turaen-sidebar-ink: #18181b;
+  --turaen-sidebar-ink-strong: #1f2328;
+  --turaen-sidebar-ink-muted: #4b5563;
+  --turaen-sidebar-ink-subtle: #525a65;
+}
+
+/* ---------- Turaen interface tokens (Dark) ---------- */
+.dark, :root[data-ideaai-theme="dark"] {
+  --turaen-canvas: #050507;
+  --turaen-surface: #1e1e1e;
+  --turaen-surface-muted: #242426;
+  --turaen-shell-tint: #050507;
+  --turaen-hairline: rgb(255 255 255 / 13%);
+  --turaen-hairline-subtle: rgb(255 255 255 / 8%);
+  --turaen-ink: #f3f4f6;
+  --turaen-ink-muted: #9ca3af;
+  --turaen-ink-subtle: #a0a0a8;
+  --turaen-hover: #303033;
+  --turaen-action: #f3f4f6;
+  --turaen-action-hover: #ffffff;
+  --turaen-action-ink: #0b0d10;
+  --turaen-overlay: rgba(0, 0, 0, 0.5);
+  --turaen-composer-fill: #1e1e1e;
+  --turaen-composer-shadow: 0 3px 12px rgb(0 0 0 / 20%);
+  --turaen-danger-bg: #2a1618;
+  --turaen-danger-border: #5c2a2e;
+  --turaen-danger-ink: #fca5a5;
+  --turaen-danger-muted: #d19a9a;
+  /* The sidebar/titlebar frame. Previously only set for light mode, so the
+     `.ideaai-sidebar` rule fell back to #fafafa in dark mode and produced a
+     white sidebar with unreadable light text. */
+  --turaen-frame: #1e1e1e;
+  --turaen-sidebar: #1e1e1e;
+  --turaen-sidebar-hover: rgba(255, 255, 255, 0.06);
+  --turaen-sidebar-active: rgba(255, 255, 255, 0.09);
+  --turaen-sidebar-card: #1e1e1e;
+  --turaen-sidebar-card-border: rgba(255, 255, 255, 0.08);
+  /* High-contrast sidebar typography (dark). Primary labels stay crisp at
+     #f4f4f5; secondary/muted copy clears the AA threshold at #a1a1aa. */
+  --turaen-sidebar-ink: #f4f4f5;
+  --turaen-sidebar-ink-strong: #fafafa;
+  --turaen-sidebar-ink-muted: #a1a1aa;
+  --turaen-sidebar-ink-subtle: #a1a1aa;
+}
+
+/* ---------- Turaen interface scope ---------- */
+.turaen-interface, .turaen-shell, .turaen-settings-dialog, .desktop-titlebar {
+  font-family: var(--font-sans);
+  color: var(--turaen-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv11', 'ss01', 'kern';
+  font-optical-sizing: auto;
+  letter-spacing: -0.012em;
+  font-synthesis-weight: none;
+}
+
+/* Soft outer frame: a calm tinted shell surrounds the canvas. The frame carries
+   the top breathing room so the sidebar/workspace sit cleanly inside it. */
+.turaen-shell {
+  background-color: var(--turaen-shell-tint);
+  color: var(--turaen-ink);
+}
+
+.turaen-shell .ideaai-canvas {
+  background-color: var(--turaen-canvas);
+  color: var(--turaen-ink);
+}
+
+.turaen-interface,
+.turaen-shell {
+  color-scheme: light;
+}
+
+.dark .turaen-interface,
+.dark .turaen-shell,
+[data-ideaai-theme="dark"] .turaen-interface,
+[data-ideaai-theme="dark"] .turaen-shell {
+  color-scheme: dark;
+}
+
+.turaen-interface h1,
+.turaen-interface h2,
+.turaen-interface h3,
+.turaen-interface h4,
+.turaen-interface .turaen-display {
+  font-family: var(--font-sans);
+  /* Section/heading weight: 600 (Semibold). Now that 'Turaen Sans' ships the
+     full 100-900 variable axis this renders at its native design weight with no
+     synthesized heavier stroke. */
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--turaen-ink);
+}
+
+.turaen-interface code,
+.turaen-interface pre,
+.turaen-interface kbd,
+.turaen-interface samp {
+  font-family: var(--font-mono);
+  letter-spacing: normal;
+}
+
+.turaen-interface .turaen-hairline { border-color: var(--turaen-hairline); }
+.turaen-interface .turaen-muted { color: var(--turaen-ink-muted); }
+
+.turaen-interface .ideaai-sidebar,
+.turaen-shell .ideaai-sidebar {
+  background-color: var(--turaen-sidebar, #fafafa);
+  color: var(--turaen-sidebar-ink);
+  border-color: var(--turaen-hairline-subtle);
+}
+
+/* ---------- Sidebar surfaces (theme-aware) ----------
+   These helper classes keep the sidebar readable in BOTH themes without
+   per-element `dark:` guessing. They are driven by the tokens above. */
+.turaen-sidebar-row {
+  color: var(--turaen-sidebar-ink-muted);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.turaen-sidebar-row:hover { background-color: var(--turaen-sidebar-hover); color: var(--turaen-sidebar-ink-strong); }
+.turaen-sidebar-row[data-active="true"] {
+  background-color: var(--turaen-sidebar-active);
+  color: var(--turaen-sidebar-ink-strong);
+}
+.turaen-sidebar-title { color: var(--turaen-sidebar-ink-strong); }
+.turaen-sidebar-section { color: var(--turaen-sidebar-ink-subtle); }
+.turaen-sidebar-badge {
+  border: 1px solid var(--turaen-hairline-subtle);
+  background-color: var(--turaen-sidebar-active);
+  color: var(--turaen-sidebar-ink-muted);
+}
+.turaen-sidebar-card {
+  background-color: var(--turaen-sidebar-card);
+  border: 1px solid var(--turaen-sidebar-card-border);
+  color: var(--turaen-sidebar-ink);
+}
+.turaen-sidebar-divider { border-color: var(--turaen-hairline-subtle); }
+.turaen-sidebar-hairline { border-color: transparent; }
+
+/* Higher-contrast sidebar text for rows rendered with literal utility colors
+   (project names, session titles, timestamps). These map the faint light grays
+   to the darker sidebar ink tokens and keep both themes effortlessly legible. */
+.turaen-interface .ideaai-sidebar .turaen-sidebar-row,
+.turaen-interface .ideaai-sidebar .turaen-sidebar-row * {
+  color: var(--turaen-sidebar-ink-muted);
+}
+.turaen-interface .ideaai-sidebar .turaen-sidebar-row .turaen-sidebar-title,
+.turaen-interface .ideaai-sidebar .turaen-sidebar-row .font-medium {
+  color: var(--turaen-sidebar-ink-strong);
+}
+.turaen-interface .ideaai-sidebar .turaen-sidebar-row:hover,
+.turaen-interface .ideaai-sidebar .turaen-sidebar-row:hover * {
+  color: var(--turaen-sidebar-ink-strong);
+}
+
+/* The sidebar and titlebar share one frame, and the canvas has a clean
+   top-left radius that lines up with the sidebar collapse button next to
+   "Turaen". `--turaen-canvas-inset` is the collapse button's right edge:
+   sidebar width (268px) − horizontal padding (16px) − header padding (8px) −
+   button width (28px) = 216px. */
+.turaen-interface,
+.turaen-shell {
+  --turaen-canvas-inset: 216px;
+}
+
+.turaen-interface .ideaai-workspace-frame,
+.turaen-shell .ideaai-workspace-frame {
+  background-color: var(--turaen-frame, #fafafa);
+}
+
+.turaen-interface main.ideaai-canvas,
+.turaen-shell main.ideaai-canvas {
+  background-color: var(--turaen-canvas);
+  border-top-left-radius: 14px;
+}
+
+/* ---------- Architectural hairlines ----------
+   A crisp 1px grid frames the workspace: a vertical divider on the sidebar's
+   right edge, a horizontal divider under the top navbar, and a vertical divider
+   on the inspector's left edge — all drawn from one token so the structure
+   reads identically in light and dark. */
+.turaen-interface .turaen-titlebar-divider {
+  width: 1px;
+  align-self: stretch;
+  background-color: var(--turaen-hairline);
+}
+
+.turaen-interface .turaen-prompt-header {
+  background-color: var(--turaen-surface);
+  border-color: var(--turaen-hairline);
+}
+
+/* ---------- Assistant reply prose ---------- */
+.turaen-interface .prose {
+  color: var(--turaen-ink);
+  line-height: 1.7;
+}
+.turaen-interface .prose p { margin-top: 0; margin-bottom: 0.85em; line-height: 1.7; }
+.turaen-interface .prose p:last-child { margin-bottom: 0; }
+.turaen-interface .prose ul,
+.turaen-interface .prose ol { margin-top: 0.5em; margin-bottom: 0.85em; padding-left: 1.35em; }
+.turaen-interface .prose ul { list-style-type: disc; }
+.turaen-interface .prose ol { list-style-type: decimal; }
+.turaen-interface .prose li { margin-top: 0.25em; margin-bottom: 0.25em; line-height: 1.65; }
+.turaen-interface .prose li > p { margin-top: 0; margin-bottom: 0.35em; }
+.turaen-interface .prose li::marker { color: var(--turaen-ink-muted); }
+.turaen-interface .prose h1,
+.turaen-interface .prose h2,
+.turaen-interface .prose h3,
+.turaen-interface .prose h4 { margin-top: 1.1em; margin-bottom: 0.5em; line-height: 1.3; }
+.turaen-interface .prose h1:first-child,
+.turaen-interface .prose h2:first-child,
+.turaen-interface .prose h3:first-child,
+.turaen-interface .prose h4:first-child { margin-top: 0; }
+.turaen-interface .prose blockquote {
+  margin-top: 0.75em; margin-bottom: 0.85em; padding-left: 0.9em;
+  border-left: 2px solid var(--turaen-hairline); color: var(--turaen-ink-muted);
+}
+.turaen-interface .prose hr { margin: 1.1em 0; border: 0; border-top: 1px solid var(--turaen-hairline); }
+.turaen-interface .prose pre { margin-top: 0.75em; margin-bottom: 0.85em; }
+.turaen-interface .prose > :first-child { margin-top: 0; }
+/* ============================================================
+   Minimalist polish — welcome, composer, settings, chrome
+   ============================================================ */
+
+@keyframes turaenWelcomeIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes turaenOverlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.turaen-sheen {
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.85) 45%,
+    rgba(17, 24, 39, 0.06) 52%,
+    transparent 78%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
+}
+.dark .turaen-sheen, [data-ideaai-theme="dark"] .turaen-sheen {
+  background-image: linear-gradient(
+    100deg, transparent 20%, rgba(255,255,255,0.12) 45%, rgba(255,255,255,0.04) 52%, transparent 78%
+  );
+}
+
+.turaen-welcome { animation: turaenWelcomeIn 180ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .turaen-arch-mark, .turaen-sheen, .turaen-welcome { animation: none; }
+}
+
+.turaen-context-bar {
+  background: transparent;
+}
+.turaen-composer-card {
+  background: var(--turaen-composer-fill);
+  border: 1px solid var(--turaen-hairline);
+  box-shadow: var(--turaen-composer-shadow);
+  border-radius: 16px;
+}
+.turaen-voice-pill {
+  display: inline-flex;
+  height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--turaen-hairline);
+  color: var(--turaen-ink-muted);
+}
+.turaen-voice-pill:hover { background: var(--turaen-hover); color: var(--turaen-ink); }
+.turaen-voice-level { display: inline-flex; height: 14px; gap: 2px; align-items: center; color: var(--workspace-accent); }
+.turaen-voice-level i { width: 2px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(.15); }
+@media (prefers-reduced-motion: no-preference) {
+  .turaen-voice-level i { transition: transform 70ms linear; }
+}
+
+.turaen-action-pill {
+  background-color: var(--turaen-action);
+  color: var(--turaen-action-ink);
+  border: 1px solid var(--turaen-action);
+}
+.turaen-action-pill:hover { background-color: var(--turaen-action-hover); }
+.turaen-hover-pill:hover { background-color: var(--turaen-hover); }
+
+.turaen-interface .turaen-nav-item:focus-visible,
+.turaen-interface .turaen-collapse:focus-visible,
+.turaen-interface .turaen-usage-block:focus-visible,
+.turaen-interface .turaen-segmented button:focus-visible,
+.desktop-command-pill:focus-visible {
+  outline: 2px solid var(--turaen-ink-muted);
+  outline-offset: 2px;
+}
+.turaen-interface .turaen-section-label,
+.turaen-interface .turaen-usage-block,
+.desktop-command-pill { font-family: var(--font-ui-turaen); }
+.workspace-titlebar { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+.desktop-command-pill {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 360px;
+  height: 32px;
+  padding-inline: 12px 8px;
+  border: 1px solid var(--turaen-hairline);
+  border-radius: 9999px;
+  background: var(--turaen-surface);
+  color: var(--turaen-ink-muted);
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.desktop-command-pill:hover { background: var(--turaen-hover); }
+.desktop-command-pill span { flex: 1; text-align: left; }
+.desktop-command-pill kbd { padding-inline: 6px; border-radius: 6px; background: var(--turaen-surface-muted); font: inherit; font-size: 11px; }
+@media (max-width: 960px) {
+  .workspace-titlebar { grid-template-columns: auto minmax(32px,1fr) auto; }
+  .desktop-command-pill { width: min(100%,360px); justify-self: center; }
+  .desktop-command-pill span { overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 640px) {
+  .desktop-command-pill { width: 32px; padding: 0; justify-content: center; }
+  .desktop-command-pill span, .desktop-command-pill kbd { display: none; }
+}
+
+/* Crisp, zero-blur modals */
+.turaen-modal-overlay {
+  background-color: var(--turaen-overlay);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: turaenOverlayIn 160ms ease both;
+}
+
+/* Command palette (⌘K / Ctrl K): sleeker, compact, zero-blur. */
+.turaen-command-palette {
+  background-color: var(--turaen-surface);
+  border: 1px solid var(--turaen-hairline);
+  box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.28);
+  color: var(--turaen-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.dark .turaen-command-palette, [data-ideaai-theme="dark"] .turaen-command-palette {
+  box-shadow: 0 28px 70px -16px rgba(0, 0, 0, 0.7);
+}
+.turaen-command-row {
+  color: var(--turaen-ink);
+  transition: background-color 130ms ease;
+}
+.turaen-command-row:hover { background-color: var(--turaen-hover); }
+.turaen-command-row:focus-visible {
+  outline: 2px solid var(--turaen-ink-muted);
+  outline-offset: -2px;
+}
+.turaen-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  padding: 1px 5px;
+  border: 1px solid var(--turaen-hairline-subtle);
+  border-radius: 5px;
+  background-color: var(--turaen-surface-muted);
+  color: var(--turaen-ink-subtle);
+  font-family: var(--font-ui-turaen);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+/* Theme-aware titlebar control hover (globals.css hardcoded #f0f0f0). */
+.turaen-interface .titlebar-control:hover,
+.turaen-shell .titlebar-control:hover {
+  background-color: var(--turaen-hover);
+  color: var(--turaen-ink);
+}
+.turaen-interface .titlebar-control:focus-visible {
+  outline: 2px solid var(--turaen-ink-muted);
+  outline-offset: 2px;
+}
+.turaen-settings-dialog {
+  background-color: var(--turaen-surface);
+  border: 1px solid var(--turaen-hairline);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--turaen-ink);
+}
+.dark .turaen-settings-dialog, [data-ideaai-theme="dark"] .turaen-settings-dialog {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+.turaen-settings-rail {
+  background-color: var(--turaen-surface-muted);
+  border-right: 1px solid var(--turaen-hairline);
+}
+.turaen-settings-nav-item { transition: background-color 140ms ease, color 140ms ease; }
+.turaen-settings-nav-item:hover { background-color: var(--turaen-hover); }
+.turaen-settings-nav-item[data-active="true"] {
+  background-color: var(--turaen-surface);
+  color: var(--turaen-ink);
+  box-shadow: inset 0 0 0 1px var(--turaen-hairline);
+}
+.turaen-settings-card {
+  background-color: var(--turaen-surface);
+  border: 1px solid var(--turaen-hairline);
+  border-radius: 14px;
+}
+.turaen-layout-card {
+  background-color: var(--turaen-surface);
+  border: 1px solid var(--turaen-hairline);
+  border-radius: 10px;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+.turaen-layout-card:hover {
+  border-color: var(--turaen-ink-subtle);
+}
+.turaen-layout-card[data-selected="true"] {
+  border-color: var(--turaen-action);
+  background-color: var(--turaen-surface-muted);
+}
+
+.turaen-billing-locked {
+  background-color: var(--turaen-danger-bg);
+  border-color: var(--turaen-danger-border);
+}
+/* Toggle pill */
+.turaen-toggle-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background-color: #d1d5db;
+  transition: background-color 160ms ease;
+  cursor: pointer;
+  border: 1px solid transparent;
+  flex: 0 0 auto;
+}
+/* OFF state (light): a clear muted track with a hairline border so it reads as
+   an interactive control rather than a flat grey blob. */
+.turaen-toggle-pill[data-on="false"] { background-color: #e5e7eb; border-color: #d1d5db; }
+/* OFF state (dark): a distinct, muted dark surface with a visible border. */
+.dark .turaen-toggle-pill[data-on="false"],
+[data-ideaai-theme="dark"] .turaen-toggle-pill[data-on="false"] { background-color: #33373f; border-color: #4a4f58; }
+/* ON state: a solid, high-contrast action track in both themes. */
+.turaen-toggle-pill[data-on="true"] { background-color: var(--turaen-action); border-color: var(--turaen-action); }
+.turaen-toggle-pill > span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease;
+}
+.turaen-toggle-pill[data-on="true"] > span { transform: translateX(16px); }
+/* Dark mode ON: the track turns light (#f4f5f7) and the thumb turns a crisp
+   near-black (#121417) so the enabled state is unmistakable — never a
+   white-on-white thumb with an invisible tick. */
+.dark .turaen-toggle-pill[data-on="true"],
+[data-ideaai-theme="dark"] .turaen-toggle-pill[data-on="true"] { background-color: #f4f5f7; border-color: #f4f5f7; }
+.dark .turaen-toggle-pill[data-on="true"] > span,
+[data-ideaai-theme="dark"] .turaen-toggle-pill[data-on="true"] > span { background-color: #121417; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+/* Visible checkmark inside the ON thumb so the state is clear at a glance. */
+.turaen-toggle-pill[data-on="true"] > span::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  width: 4px;
+  height: 7px;
+  border: solid var(--turaen-action-ink);
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+.dark .turaen-toggle-pill[data-on="true"] > span::after,
+[data-ideaai-theme="dark"] .turaen-toggle-pill[data-on="true"] > span::after { border-color: #f4f5f7; }
+
+/* Thinking-depth selector */
+.turaen-depth-chip {
+  background-color: var(--turaen-surface-muted);
+  border: 1px solid var(--turaen-hairline);
+  color: var(--turaen-ink-muted);
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.turaen-depth-chip:hover { background-color: var(--turaen-hover); color: var(--turaen-ink); }
+.turaen-depth-chip[data-active="true"] {
+  background-color: var(--turaen-action);
+  border-color: var(--turaen-action);
+  color: var(--turaen-action-ink);
+}
+.turaen-depth-menu {
+  background-color: var(--turaen-surface);
+  border: 1px solid var(--turaen-hairline);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+}
+.dark .turaen-depth-menu, [data-ideaai-theme="dark"] .turaen-depth-menu {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+/* Get Started / auth gate */
+.turaen-gate-card {
+  background-color: var(--turaen-surface);
+  border: 1px solid var(--turaen-hairline);
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.06);
+}
+.dark .turaen-gate-card, [data-ideaai-theme="dark"] .turaen-gate-card {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.turaen-gate-secondary {
+  background-color: var(--turaen-surface);
+  border: 1px solid var(--turaen-hairline);
+  color: var(--turaen-ink);
+  transition: background-color 140ms ease;
+}
+.turaen-gate-secondary:hover { background-color: var(--turaen-hover); }
+
+/* Text-input surfaces used inside the interface + gate */
+.turaen-field {
+  background-color: var(--turaen-surface);
+  border: 1px solid var(--turaen-hairline);
+  color: var(--turaen-ink);
+}
+.turaen-field::placeholder { color: var(--turaen-ink-subtle); }
+.turaen-field:focus { border-color: var(--turaen-action); outline: none; }
+
+/* ============================================================
+   Dark-mode remap of the interface's literal light palette.
+   The components use fixed light hex values for crispness; these rules flip
+   them to dark tokens *only* while `.dark` / [data-ideaai-theme="dark"] is
+   active, so no per-class `dark:` variants are needed in the JSX. Applies to
+   both the main interface and any `[data-research-lab]` modal roots.
+   ============================================================ */
+.dark .turaen-interface,
+[data-ideaai-theme="dark"] .turaen-interface {
+  color: var(--turaen-ink);
+}
+
+.dark .turaen-interface [class*="text-[#111827]"],
+.dark .turaen-interface [class*="text-[#000000]"],
+.dark [data-research-lab] [class*="text-[#111827]"],
+.dark [data-research-lab] [class*="text-[#000000]"],
+[data-ideaai-theme="dark"] .turaen-interface [class*="text-[#111827]"],
+[data-ideaai-theme="dark"] .turaen-interface [class*="text-[#000000]"],
+[data-ideaai-theme="dark"] [data-research-lab] [class*="text-[#111827]"],
+[data-ideaai-theme="dark"] [data-research-lab] [class*="text-[#000000]"] {
+  color: var(--turaen-ink) !important;
+}
+
+.dark .turaen-interface [class*="text-[#6b7280]"],
+.dark .turaen-interface [class*="text-[#4b5563]"],
+.dark .turaen-interface [class*="text-[#555555]"],
+.dark [data-research-lab] [class*="text-[#6b7280]"],
+.dark [data-research-lab] [class*="text-[#4b5563]"],
+.dark [data-research-lab] [class*="text-[#555555]"],
+[data-ideaai-theme="dark"] .turaen-interface [class*="text-[#6b7280]"],
+[data-ideaai-theme="dark"] .turaen-interface [class*="text-[#4b5563]"],
+[data-ideaai-theme="dark"] .turaen-interface [class*="text-[#555555]"],
+[data-ideaai-theme="dark"] [data-research-lab] [class*="text-[#6b7280]"],
+[data-ideaai-theme="dark"] [data-research-lab] [class*="text-[#4b5563]"],
+[data-ideaai-theme="dark"] [data-research-lab] [class*="text-[#555555]"] {
+  color: var(--turaen-ink-muted) !important;
+}
+
+.dark .turaen-interface [class*="text-[#9ca3af]"],
+.dark .turaen-interface [class*="text-[#8a8a8a]"],
+.dark [data-research-lab] [class*="text-[#9ca3af]"],
+.dark [data-research-lab] [class*="text-[#8a8a8a]"],
+[data-ideaai-theme="dark"] .turaen-interface [class*="text-[#9ca3af]"],
+[data-ideaai-theme="dark"] .turaen-interface [class*="text-[#8a8a8a]"],
+[data-ideaai-theme="dark"] [data-research-lab] [class*="text-[#9ca3af]"],
+[data-ideaai-theme="dark"] [data-research-lab] [class*="text-[#8a8a8a]"] {
+  color: var(--turaen-ink-subtle) !important;
+}
+
+/* Surfaces: white / near-white literals become dark surfaces. */
+:is(.dark, [data-ideaai-theme="dark"]) :is(.turaen-interface, [data-research-lab])
+  :is([class~="bg-[#ffffff]" i], .bg-white, [class~="bg-[#f8f9fa]" i],
+      [class~="bg-[#fafafa]" i], [class~="bg-[#f1f3f5]" i], [class~="bg-[#f5f5f5]" i]) {
+  background-color: var(--turaen-surface);
+}
+
+/* Hairline borders flip to the dark hairline token. */
+.dark .turaen-interface [class*="border-[#e5e7eb]"],
+.dark .turaen-interface [class*="border-[#ededed]"],
+.dark .turaen-interface [class*="border-[#e4e4e4]"],
+.dark .turaen-interface [class*="border-[#e0e0e0]"],
+.dark [data-research-lab] [class*="border-[#e5e7eb]"],
+.dark [data-research-lab] [class*="border-[#ededed]"],
+.dark [data-research-lab] [class*="border-[#e4e4e4]"],
+.dark [data-research-lab] [class*="border-[#e0e0e0]"],
+[data-ideaai-theme="dark"] .turaen-interface [class*="border-[#e5e7eb]"],
+[data-ideaai-theme="dark"] .turaen-interface [class*="border-[#ededed]"],
+[data-ideaai-theme="dark"] .turaen-interface [class*="border-[#e4e4e4]"],
+[data-ideaai-theme="dark"] .turaen-interface [class*="border-[#e0e0e0]"],
+[data-ideaai-theme="dark"] [data-research-lab] [class*="border-[#e5e7eb]"],
+[data-ideaai-theme="dark"] [data-research-lab] [class*="border-[#ededed]"],
+[data-ideaai-theme="dark"] [data-research-lab] [class*="border-[#e4e4e4]"],
+[data-ideaai-theme="dark"] [data-research-lab] [class*="border-[#e0e0e0]"] {
+  border-color: var(--turaen-hairline) !important;
+}
+.turaen-interface .prose > :last-child { margin-bottom: 0; }
+
+/* ============================================================
+   Frameless titlebar drag regions (Task 5)
+   With `frame: false`, the renderer's titlebar must declare a draggable
+   region so the frameless window can still be moved by its header. Every
+   interactive control inside opts out with `no-drag`.
+   ============================================================ */
+.desktop-titlebar {
+  -webkit-app-region: drag;
+}
+.desktop-titlebar button,
+.desktop-titlebar a,
+.desktop-titlebar input,
+.desktop-titlebar .desktop-command-pill,
+.desktop-titlebar .titlebar-window-controls {
+  -webkit-app-region: no-drag;
+}
+.titlebar-window-control {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--turaen-ink-muted);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.titlebar-window-control:hover {
+  background-color: var(--turaen-hover);
+  color: var(--turaen-ink);
+}
+.titlebar-window-control--close:hover {
+  background-color: #e5484d;
+  color: #ffffff;
+}
+
+/* ============================================================
+   Edge-to-edge desktop shell (Task 5)
+   The workspace fills the window frame with zero orphaned gaps at the top,
+   left, right, and bottom, so it reads as a complete native desktop product
+   rather than a card floating over empty space.
+   ============================================================ */
+.turaen-shell.turaen-shell--edge {
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+}
+.turaen-shell--edge .ideaai-workspace-frame {
+  height: 100%;
+  border-radius: 0;
+  border: 0;
+}
+.turaen-shell--edge .ideaai-sidebar {
+  border-radius: 0;
+}
+/* Keep the main canvas flush in edge mode, but restore the top-left radius
+   while the left sidebar is open so the workspace reads as a raised canvas
+   framed by the sidebar's right hairline (reference layout). */
+.turaen-shell--edge main.ideaai-canvas {
+  border-top-left-radius: 0;
+}
+.turaen-shell--edge .ideaai-workspace-frame:has(.ideaai-sidebar) main.ideaai-canvas {
+  border-top-left-radius: 14px;
+}
+
+/* ============================================================
+   Desktop typography, density and keyboard interaction
+   ============================================================ */
+:root {
+  --workspace-chat-size: 0.90625rem;
+  --workspace-control-size: 0.84375rem;
+  --workspace-row-height: 2.375rem;
+  --workspace-card-padding: 1rem;
+}
+[data-workspace-density="compact" i] {
+  --workspace-row-height: 1.875rem;
+  --workspace-card-padding: 0.625rem;
+}
+
+:is(.turaen-interface, .turaen-shell, [data-research-lab]) {
+  --workspace-canvas: var(--turaen-canvas);
+  --workspace-sidebar: var(--turaen-sidebar);
+  --workspace-rail: var(--turaen-sidebar);
+  --workspace-panel: var(--turaen-surface);
+  --workspace-panel-muted: var(--turaen-surface-muted);
+  --workspace-input: var(--turaen-composer-fill);
+  --workspace-border: var(--turaen-hairline);
+  --workspace-border-subtle: var(--turaen-hairline-subtle);
+  --workspace-text: var(--turaen-ink);
+  --workspace-text-muted: var(--turaen-ink-muted);
+  --workspace-text-subtle: var(--turaen-ink-subtle);
+  --workspace-control: var(--turaen-surface);
+  --workspace-control-hover: var(--turaen-hover);
+  --color-hairline: var(--turaen-hairline);
+  --font-mono: var(--font-geist-mono), monospace;
+  accent-color: var(--workspace-accent, var(--turaen-action));
+  font-size: var(--workspace-control-size);
+}
+.turaen-plan-card {
+  padding: var(--workspace-card-padding);
+  background: var(--turaen-surface);
+  border: 1px solid var(--turaen-hairline);
+  border-radius: 0.75rem;
+}
+.turaen-plan-card li { font-size: var(--workspace-control-size); }
+.turaen-interface pre, .turaen-interface pre code { font-size: var(--workspace-terminal-size, 14px); }
+.turaen-plan-card li > .break-words { color: var(--turaen-ink-muted); }
+.turaen-plan-card li > .font-medium { color: var(--turaen-ink); }
+.turaen-interface .ideaai-message-content,
+.turaen-interface .prose,
+.turaen-interface .turaen-composer-card textarea {
+  font-size: var(--workspace-chat-size);
+  line-height: 1.65;
+}
+.turaen-interface :is(.ideaai-sidebar .turaen-sidebar-row, .turaen-sidebar-row > button,
+  .turaen-settings-nav-item, .turaen-command-row, .turaen-context-bar, .turaen-composer-card button) {
+  font-size: var(--workspace-control-size);
+}
+.turaen-interface .ideaai-sidebar .turaen-sidebar-row:not(.grid) {
+  min-height: var(--workspace-row-height);
+  height: auto;
+}
+.turaen-interface .ideaai-sidebar .turaen-sidebar-row[data-active="true"] {
+  box-shadow: inset 2px 0 var(--workspace-accent, var(--turaen-sidebar-ink-muted));
+}
+.turaen-interface :is(.turaen-usage-block, .turaen-welcome-card) {
+  padding-block: var(--workspace-card-padding);
+}
+.turaen-interface .turaen-sidebar-section {
+  font-size: 0.6875rem;
+  letter-spacing: 0.07em;
+}
+.turaen-interface .turaen-usage-block [class~="text-[10px]"]:not(button),
+.turaen-interface .ideaai-sidebar .tabular-nums {
+  font-size: 0.71875rem;
+}
+.turaen-interface :is(.font-mono, code, pre, samp) {
+  font-family: var(--font-mono);
+  letter-spacing: normal;
+}
+:is(.turaen-interface, [data-research-lab], .desktop-titlebar)
+  :is(button, a, summary, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--workspace-accent, var(--turaen-ink-muted)) 72%, var(--turaen-ink));
+  outline-offset: 2px;
+}
+.turaen-composer-card:focus-within {
+  box-shadow: 0 0 0 1px rgb(99 102 241 / 70%), var(--turaen-composer-shadow);
+}
+.turaen-interface .turaen-composer-card textarea:focus-visible {
+  outline: none;
+}
+/* Welcome quick-start cards. */
+.turaen-interface .turaen-welcome-card {
+  cursor: pointer;
+}
+.turaen-interface .turaen-welcome-card:hover {
+  background-color: var(--turaen-hover);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.turaen-shell, [data-research-lab], .desktop-titlebar),
+  :is(.turaen-shell, [data-research-lab], .desktop-titlebar) *,
+  :is(.turaen-shell, [data-research-lab], .desktop-titlebar) *::before,
+  :is(.turaen-shell, [data-research-lab], .desktop-titlebar) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

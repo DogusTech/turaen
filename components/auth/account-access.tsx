@@ -6,6 +6,7 @@ import { type FirebaseError } from "firebase/app"
 import { auth, firebaseConfig } from "@/lib/firebase"
 import { buildSocialProvider, describeAuthError, preferRedirectSignIn, type SocialProviderId } from "@/lib/auth-providers"
 import { createSession } from "@/lib/api/auth"
+import { STORE_URL } from "@/components/turaen-landing/data"
 import { isRunningInDesktopApp, openExternalBrowser } from "@/lib/external-browser"
 import { AccountRequestError, otpDigits, postAccountCode, restoreChallenge, type EmailChallenge, type EmailMethod } from "@/lib/auth/account-access-client"
 import { DesktopAuthRedirect, desktopAuthCallbackForUser } from "./desktop-auth-redirect"
@@ -42,6 +43,7 @@ export function AccountAccess({ signup, allowGuest = false }: { signup: boolean;
   const [notice, setNotice] = useState("")
   const [query, setQuery] = useState("")
   const [desktopUrl, setDesktopUrl] = useState("")
+  const [browserSignupComplete, setBrowserSignupComplete] = useState(false)
   const [sessionUser, setSessionUser] = useState<User | null>(null)
   const emailInput = useRef<HTMLInputElement>(null)
   const codeInput = useRef<HTMLInputElement>(null)
@@ -93,9 +95,9 @@ export function AccountAccess({ signup, allowGuest = false }: { signup: boolean;
     remember(null)
     const url = await desktopAuthCallbackForUser(user)
     if (url) setDesktopUrl(url)
-    else {
-      location.replace(isRunningInDesktopApp() ? "/mac-test" : "/dashboard")
-    }
+    else if (isRunningInDesktopApp()) location.replace("/mac-test")
+    else if (signup) setBrowserSignupComplete(true)
+    else location.replace("/dashboard")
   }
 
   useEffect(() => {
@@ -242,12 +244,18 @@ export function AccountAccess({ signup, allowGuest = false }: { signup: boolean;
 
   const selectedProvider = new URLSearchParams(query).get("provider")
   const verificationError = error && <div role="alert" style={{color:"#991b1b", background:"#fef2f2", border:"1px solid #fca5a5"}} className="rounded-lg px-3 py-2 text-left font-medium">{error}</div>
-  return <main style={{ fontFamily: "var(--font-inter)", colorScheme: "light" }} className="grid w-full min-w-0 min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[7rem_1fr] bg-[#fafafa] text-[#111] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:grid-rows-1">
+  return <main style={{ fontFamily: "var(--font-sans)", colorScheme: "light" }} className="grid w-full min-w-0 min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[7rem_1fr] bg-[#fafafa] text-[#111] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:grid-rows-1">
     <aside aria-hidden="true" className="relative overflow-hidden"><div className="absolute inset-x-0 -bottom-1/3 h-[360%] md:inset-0 md:h-auto"><NightSky /></div></aside>
     <section className="m-auto w-full min-w-0 max-w-md px-5 py-10 text-center">
       <div className="flex justify-center"><RobotEmblem /></div>
-      <h1 className="mb-7 mt-4 text-3xl font-semibold">{desktopUrl ? "Open your workspace" : sessionUser ? "Continue to Turaen" : challenge ? "Check your email" : signup ? "Create your Turaen account" : "Welcome back to Turaen"}</h1>
-      {desktopUrl ? <DesktopAuthRedirect callbackUrl={desktopUrl} /> : <div className="rounded-2xl border border-[#ddd] bg-white p-5 text-sm sm:p-6">
+      <h1 className="mb-7 mt-4 text-3xl font-semibold">{browserSignupComplete ? "Your workspace is ready" : desktopUrl ? "Open your workspace" : sessionUser ? "Continue to Turaen" : challenge ? "Check your email" : signup ? "Create your Turaen account" : "Welcome back to Turaen"}</h1>
+      {browserSignupComplete ? <div className="rounded-2xl border border-[#ddd] bg-white p-5 text-sm sm:p-6">
+        <p role="status" className="text-[#575757]">You’re signed in. Install Turaen for local files and terminal access, or continue in your browser.</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <a href={STORE_URL} className="rounded-full bg-[#0a0a0a] px-4 py-3 font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2">Install for Windows</a>
+          <a href="/dashboard" className="rounded-full border border-[#ddd] bg-white px-4 py-3 font-medium hover:border-[#777] focus-visible:outline-2 focus-visible:outline-offset-2">Continue on web</a>
+        </div>
+      </div> : desktopUrl ? <DesktopAuthRedirect callbackUrl={desktopUrl} /> : <div className="rounded-2xl border border-[#ddd] bg-white p-5 text-sm sm:p-6">
         <form onSubmit={submit} className="grid gap-3" aria-busy={!!pending}>
           {sessionUser ? <>
             {linkProvider && <p>Link {linkProvider} to {sessionUser.email} for future sign-ins?</p>}

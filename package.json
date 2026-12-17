@@ -25,6 +25,7 @@
     "cli": "node bin/ideaai"
   },
   "dependencies": {
+    "nodemailer": "10.6.7",
     "@ai-sdk/google": "^4.0.72",
     "@ai-sdk/openai": "^4.0.67",
     "@ai-sdk/react": "^4.0.105",
@@ -46,6 +47,7 @@
     "firebase-admin": "^11.11.1",
     "framer-motion": "^12.42.0",
     "gsap": "^3.15.0",
+    "geist": "1.10.0",
     "jose": "^6.2.10",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.38.0",

@@ -28,7 +28,7 @@ export function IntegratedTerminalPanel({ cwd, workspaceRoot, shell = "PowerShel
       if (disposed || !host.isConnected) return
       const terminal = new Terminal({
         cursorBlink: true,
-        fontFamily: "'Turaen Sans'",
+        fontFamily: getComputedStyle(host).getPropertyValue("--font-geist-mono").trim() || "monospace",
         fontSize,
         lineHeight: 1.35,
         scrollback: 5000,

@@ -123,7 +123,7 @@ export default function AiAdminPage() {
   };
 
   return (
-    <div style={{ padding: "40px", fontFamily: "'Turaen Sans'", maxWidth: "900px", margin: "0 auto", color: "#1E293B" }}>
+    <div style={{ padding: "40px", fontFamily: "var(--font-sans)", maxWidth: "900px", margin: "0 auto", color: "#1E293B" }}>
       <h1 style={{ fontSize: "2rem", marginBottom: "10px" }}>Turaen Autonomous Console</h1>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
         <p style={{ color: "#64748B", margin: 0 }}>

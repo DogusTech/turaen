@@ -20,7 +20,7 @@
 
 ### Desktop workspace settings and voice
 
-In the main workspace (`/mac-test`), press **Ctrl+,** for Settings or **Ctrl+K** for commands. New profiles start in Ultra Dark with Inter at 110% zoom. Existing Light and System preferences are preserved. **Ctrl+=**, **Ctrl+-**, and **Ctrl+0** change or reset the scale. Desktop preferences are mirrored to the Electron profile; web preferences stay in the browser profile.
+In the main workspace (`/mac-test`), press **Ctrl+,** for Settings or **Ctrl+K** for commands. New profiles start in Ultra Dark with Geist Sans at 110% zoom. Existing Light and System preferences are preserved. **Ctrl+=**, **Ctrl+-**, and **Ctrl+0** change or reset the scale. Desktop preferences are mirrored to the Electron profile; web preferences stay in the browser profile.
 
 Open **Profile** below **Settings** to sign in, create an account, or return to Get Started as a guest. Members can open account settings or log out. Signing out clears session credentials, saved provider keys, and the cached subscription without removing local projects or workspace preferences.
 
@@ -65,6 +65,8 @@ Repeating a successful read reuses the task's snapshot, including when the model
 Compact inference uses loopback Ollama, temperature 0.1, and up to 8,192 context tokens (lower for smaller model/configuration limits; 2,048 when unknown). App-launched daemons request f16 KV cache; already-running daemons keep their settings. The desktop checks workspace folder grants and prompts for edits and commands in Manual Review. Existing profiles may need to reselect a folder once. In strict local-only mode the compact agent does not launch subprocesses because they are not network-isolated.
 
 Run the offline fixtures with `node --import tsx --test tests/minimal-local-agent.test.ts`. These validate the tool protocol and filesystem behavior, not model quality.
+
+[Founder feedback check-ins: rollout, dry run and unsubscribe handling](docs/feedback-checkin.md).
 
 ### Windows desktop retry demo
 

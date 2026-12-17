@@ -2,7 +2,7 @@ import "server-only"
 import { createHash } from "node:crypto"
 import { getAdminDb } from "@/lib/firebase-admin"
 import { isLocalDevRequest } from "@/lib/server/entitlement"
-import { FREE_MONTHLY_QUOTA_UNITS, PRO_MONTHLY_QUOTA_UNITS, requestQuotaCost, requiresProForModel } from "@/lib/plan-entitlements"
+import { FREE_MONTHLY_QUOTA_UNITS, PRO_MONTHLY_QUOTA_UNITS, MANAGED_REQUESTS_PER_MINUTE, HOSTED_OLLAMA_REQUESTS_PER_DAY, requestQuotaCost, requiresProForModel } from "@/lib/plan-entitlements"
 import { verifiedUid } from "./auth"
 import { encryptedSnapshot, hostedInput, sessionInput, snapshotInput, snapshotId } from "./policy"
 import { generate, ollamaConnection } from "./ollama"
@@ -54,11 +54,12 @@ async function run(request: Request, kind: "ollama" | "telemetry" | "snapshot") 
     if (requiresProForModel("Cloud", model, { tier: pro ? "pro" : "free", devPreview: false })) throw new CloudError(402, "This hosted model requires Pro.", true)
     const connection = await ollamaConnection()
     const id = `inference-${requestId}`
-    await reserve(pk, `inference-admission-${day}`, local ? Infinity : pro ? 1000 : 120, pro ? 10 : 3, 1, !pro)
+    const tier = pro ? "pro" : "free"
+    await reserve(pk, `inference-admission-${day}`, local ? Infinity : HOSTED_OLLAMA_REQUESTS_PER_DAY[tier], MANAGED_REQUESTS_PER_MINUTE[tier], 1, !pro)
     if (!await createItem({ pk, id, kind: "inference-attempt", at: now, model, ttl: 35 * 86400 }))
       throw new CloudError(409, "Request was already submitted; it will not be rerun.")
     await reserve(pk, `quota-${day.slice(0, 7)}`, local ? Infinity : pro ? PRO_MONTHLY_QUOTA_UNITS : FREE_MONTHLY_QUOTA_UNITS,
-      pro ? 10 : 3, requestQuotaCost(model, "Cloud", "medium"), !pro)
+      MANAGED_REQUESTS_PER_MINUTE[tier], requestQuotaCost(model, "Cloud", "medium"), !pro)
     const response = await dependency("hosted-model", () => generate(connection, model, prompt, request.signal), () => 200)
     return { response, model, requestId }
   }

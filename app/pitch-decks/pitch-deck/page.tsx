@@ -41,7 +41,7 @@ export default function BioPsychPitchDeck() {
     <main className="bio-page">
       <style>{`
         :root { --ink:#14251f; --muted:#60736b; --paper:#f5f8f2; --mint:#dcefe1; --green:#23744f; --lime:#c8f169; --line:rgba(20,37,31,.14); --orange:#f0a35b; }
-        .bio-page { min-height:100vh; color:var(--ink); background:var(--paper); font-family: 'Turaen Sans'; }
+        .bio-page { min-height:100vh; color:var(--ink); background:var(--paper); font-family: var(--font-sans); }
         .bio-shell { max-width:1240px; margin:0 auto; padding:24px clamp(20px,4vw,64px) 80px; }
         .bio-top { display:flex; justify-content:space-between; align-items:center; gap:20px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; }
         .bio-brand { display:flex; gap:12px; align-items:center; font-weight:700; letter-spacing:.02em; text-transform:none; font-size:17px; }

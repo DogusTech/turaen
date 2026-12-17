@@ -60,6 +60,8 @@ backend/serviceAccount*.json
 *.cert
 
 # Private data exports, leads & CRM dumps
+/.feedback-campaign/
+exclusions.txt*
 *.csv
 apollo_*.csv
 leads*.csv

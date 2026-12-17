@@ -45,7 +45,7 @@ export default function TechnicalResume() {
       <style>{`
         @page { size:A4; margin:13mm 15mm; }
         :root { --ink:#17231f; --muted:#607068; --green:#23744f; --line:#cbd6ce; --pale:#f1f6f1; }
-        .resume-page { min-height:100vh; padding:28px 14px 70px; color:var(--ink); background:#e9eeea; font-family:Arial, Helvetica, sans-serif; }
+        .resume-page { min-height:100vh; padding:28px 14px 70px; color:var(--ink); background:#e9eeea; font-family:var(--font-sans); }
         .resume-sheet { width:min(100%,794px); margin:auto; padding:38px 48px 40px; background:#fff; box-shadow:0 12px 40px rgba(23,35,31,.12); }
         .resume-top { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; padding-bottom:13px; border-bottom:2px solid var(--ink); }
         .resume-name { margin:0; font-size:clamp(32px,5vw,48px); line-height:.92; letter-spacing:-.07em; font-weight:800; }
@@ -65,7 +65,7 @@ export default function TechnicalResume() {
         .resume-job-date { color:var(--green); font-size:8px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; }
         .resume-job-meta { margin:3px 0 5px; color:var(--muted); font-size:9px; }
         .resume-job p { margin:0; font-family:Georgia,'Times New Roman',serif; font-size:10.5px; line-height:1.38; }
-        .resume-stack { margin-top:5px !important; color:var(--muted); font-family:Arial,Helvetica,sans-serif !important; font-size:8.5px !important; }
+        .resume-stack { margin-top:5px !important; color:var(--muted); font-family:var(--font-sans) !important; font-size:8.5px !important; }
         .resume-work-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:15px; }
         .resume-work-grid .resume-job { padding-top:8px; border-top:1px solid var(--line); }
         .resume-work-grid .resume-job h3 { font-size:11px; line-height:1.2; }

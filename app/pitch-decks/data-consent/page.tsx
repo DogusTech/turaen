@@ -37,24 +37,24 @@ export default function DataConsentDeclaration() {
         .consent-page { min-height:100vh; background:#e9eeea; color:var(--ink); font-family: Georgia, 'Times New Roman', serif; padding:32px 16px 70px; }
         .consent-sheet { width:min(100%, 794px); min-height:1123px; margin:0 auto; padding:70px 72px 64px; background:var(--paper); box-shadow:0 12px 40px rgba(23,35,31,.12); }
         .consent-head { display:flex; justify-content:space-between; align-items:flex-start; gap:30px; padding-bottom:22px; border-bottom:2px solid var(--ink); }
-        .consent-brand { font-family: Arial, sans-serif; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+        .consent-brand { font-family:var(--font-sans); font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
         .consent-brand span { display:block; margin-top:5px; color:var(--green); letter-spacing:.04em; text-transform:none; font-size:12px; }
-        .consent-meta { color:var(--muted); font-family:Arial,sans-serif; font-size:10px; line-height:1.55; text-align:right; }
+        .consent-meta { color:var(--muted); font-family:var(--font-sans); font-size:10px; line-height:1.55; text-align:right; }
         .consent-title { margin:54px 0 34px; }
-        .consent-title h1 { margin:0; font-family:Arial,sans-serif; font-size:28px; line-height:1.08; letter-spacing:.02em; text-transform:uppercase; font-weight:700; }
+        .consent-title h1 { margin:0; font-family:var(--font-sans); font-size:28px; line-height:1.08; letter-spacing:.02em; text-transform:uppercase; font-weight:700; }
         .consent-title p { max-width:620px; margin:15px 0 0; color:var(--muted); font-size:14px; line-height:1.55; }
         .consent-intro { margin:0 0 22px; font-size:15px; line-height:1.55; }
         .consent-list { counter-reset:item; margin:0; padding:0; list-style:none; }
         .consent-item { position:relative; padding:0 0 22px 42px; margin:0 0 22px; border-bottom:1px solid var(--line); break-inside:avoid; }
-        .consent-item:before { counter-increment:item; content:counter(item); position:absolute; left:0; top:0; display:grid; place-items:center; width:25px; height:25px; border-radius:50%; color:#fff; background:var(--green); font-family:Arial,sans-serif; font-size:12px; font-weight:700; }
-        .consent-item h2 { margin:0 0 7px; font-family:Arial,sans-serif; font-size:14px; line-height:1.3; letter-spacing:.02em; text-transform:uppercase; }
+        .consent-item:before { counter-increment:item; content:counter(item); position:absolute; left:0; top:0; display:grid; place-items:center; width:25px; height:25px; border-radius:50%; color:#fff; background:var(--green); font-family:var(--font-sans); font-size:12px; font-weight:700; }
+        .consent-item h2 { margin:0 0 7px; font-family:var(--font-sans); font-size:14px; line-height:1.3; letter-spacing:.02em; text-transform:uppercase; }
         .consent-item p { margin:0; font-size:13.5px; line-height:1.58; }
         .consent-footer { margin-top:42px; display:grid; grid-template-columns:1fr 1fr; gap:40px; }
         .consent-field { min-height:66px; padding-top:9px; border-top:1px solid var(--ink); }
-        .consent-field strong { display:block; font-family:Arial,sans-serif; font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+        .consent-field strong { display:block; font-family:var(--font-sans); font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
         .consent-field span { display:block; margin-top:8px; font-size:14px; }
         .consent-signature { grid-column:1 / -1; margin-top:14px; max-width:320px; }
-        .consent-note { margin-top:38px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-family:Arial,sans-serif; font-size:9.5px; line-height:1.5; }
+        .consent-note { margin-top:38px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-family:var(--font-sans); font-size:9.5px; line-height:1.5; }
         @media print { .consent-page { padding:0; background:#fff; } .consent-sheet { width:auto; min-height:0; padding:0; box-shadow:none; } }
         @media (max-width:650px) { .consent-sheet { padding:38px 28px; } .consent-head,.consent-footer { grid-template-columns:1fr; display:grid; } .consent-meta { text-align:left; } .consent-signature { grid-column:auto; } }
       `}</style>

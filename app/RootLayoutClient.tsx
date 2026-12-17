@@ -27,7 +27,8 @@ export default function RootLayoutClient({ children }: { children: React.ReactNo
   useEffect(() => {
     isMountedRef.current = true;
     // On first boot (no session flag yet) show the splash.
-    if (!splashAlreadyShown()) setSplashDone(false);
+    const productPage = ["/", "/turaen"].includes(window.location.pathname);
+    if (!productPage && !splashAlreadyShown()) setSplashDone(false);
     return () => {
       isMountedRef.current = false;
     };

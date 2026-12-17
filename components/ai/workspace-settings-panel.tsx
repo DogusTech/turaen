@@ -118,7 +118,7 @@ export function WorkspaceSettingsPanel({ tab, modelChoices = [], plan, manageMod
       </>}
       {tab === "appearance" && <>
         <Picker label="Theme" value={s.theme} choices={["light", "dark", "system"] as const} format={capitalize} onChange={(theme) => update({ theme })} />
-        <Picker label="Interface font" value={s.font} choices={["Inter", "Turaen Sans"] as const} onChange={(font) => update({ font })} />
+        <Picker label="Interface font" value={s.font} choices={["Geist Sans", "Turaen Sans"] as const} onChange={(font) => update({ font })} />
         <Picker label="Interface zoom" value={s.zoom} choices={[100, 110, 120, 130] as const} format={(n) => `${n}%`} onChange={(zoom) => update({ zoom })} />
         <Picker label="Accent color" value={s.accent} choices={["indigo", "cyan", "emerald"] as const} format={capitalize} onChange={(accent) => update({ accent })} />
         <Picker label="Layout density" value={s.density} choices={["compact", "comfortable"] as const} format={capitalize} onChange={(density) => update({ density })} />

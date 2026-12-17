@@ -2,11 +2,7 @@ import { NextResponse } from "next/server"
 import { resolveRequestEntitlement } from "@/lib/server/entitlement"
 import { verifiedUid } from "@/lib/server/azure/auth"
 
-const PRICE_BY_TIER = {
-  pro: process.env.STRIPE_PRO_PRICE_ID || process.env.STRIPE_PRICE_ID || "",
-} as const
-
-const PRO_MONTHLY_UNIT_AMOUNT_CENTS = Number(process.env.STRIPE_PRO_MONTHLY_AMOUNT_CENTS || "2000")
+import { proPricing } from "@/lib/server/pro-pricing"
 
 /**
  * Resolves the workspace path we return to after Checkout. Defaults to the
@@ -37,10 +33,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Stripe is not configured. Set STRIPE_SECRET_KEY (or STRIPE_API_KEY) on the server." }, { status: 503 })
   }
 
-  const body = await request.json().catch(() => ({})) as { tier?: keyof typeof PRICE_BY_TIER }
+  const body = await request.json().catch(() => ({})) as { tier?: "pro" }
   const tier = body.tier === "pro" ? "pro" : "pro"
-  const price = PRICE_BY_TIER[tier]
-  if (!Number.isInteger(PRO_MONTHLY_UNIT_AMOUNT_CENTS) || PRO_MONTHLY_UNIT_AMOUNT_CENTS <= 0) {
+  const { priceId: price, monthlyCents, validAmount } = proPricing()
+  if (!validAmount) {
     return NextResponse.json({ error: "STRIPE_PRO_MONTHLY_AMOUNT_CENTS must be a positive integer." }, { status: 500 })
   }
 
@@ -69,7 +65,7 @@ export async function POST(request: Request) {
     form.set("line_items[0][price]", price)
   } else {
     form.set("line_items[0][price_data][currency]", "usd")
-    form.set("line_items[0][price_data][unit_amount]", String(PRO_MONTHLY_UNIT_AMOUNT_CENTS))
+    form.set("line_items[0][price_data][unit_amount]", String(monthlyCents))
     form.set("line_items[0][price_data][recurring][interval]", "month")
     form.set("line_items[0][price_data][product_data][name]", "Turaen Pro")
   }

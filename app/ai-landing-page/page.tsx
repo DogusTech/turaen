@@ -169,7 +169,7 @@ const AIFastTyping = ({ text, className, delay = 0, style, as = "div" }: { text:
 
 export default function IdeaAILanding() {
   return (
-    <div className="min-h-screen bg-white text-zinc-900 selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden relative" style={{ fontFamily: "'Turaen Sans'" }}>
+    <div className="min-h-screen bg-white text-zinc-900 selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden relative" style={{ fontFamily: "var(--font-sans)" }}>
       
       {/* Antigravity tarzı dinamik parçacıklar - Fare etkileşimli */}
       <InteractiveParticles />

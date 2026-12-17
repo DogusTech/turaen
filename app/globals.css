@@ -5,7 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
 }
 
 @theme inline {
@@ -13,7 +14,7 @@
   /* Explicit brand type remains available on marketing surfaces. */
   --font-unnamed: 'Turaen Sans';
   --default-font-family: var(--font-sans);
-  --default-mono-font-family: 'Turaen Sans';
+  --default-mono-font-family: var(--font-mono);
   --color-obsidian: #000000;
   --color-graphite: #666666;
   --color-smoke: #8f8f8f;
@@ -25,7 +26,6 @@
      action buttons; the full 100-900 variable axis makes both native. */
   --font-weight-bold: 700;
   --font-heading: var(--font-display);
-  --font-mono: 'Turaen Sans';
   --color-brand-blue: var(--brand-blue);
   --color-brand-red: var(--brand-red);
   --color-brand-red-soft: var(--brand-red-soft);

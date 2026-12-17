@@ -32,7 +32,7 @@ type GateMode = "landing" | "login" | "signup"
  *
  * Theming: every surface, border, input and button resolves through the shared
  * Turaen theme tokens (`--turaen-*`), so Light and Dark Mode both render
- * cleanly via the `.dark` / `[data-ideaai-theme="dark"]` remaps in inter.css.
+ * cleanly via the `.dark` / `[data-ideaai-theme="dark"]` remaps in interface.css.
  */
 export function GetStartedGate({
   onAuthenticated,
