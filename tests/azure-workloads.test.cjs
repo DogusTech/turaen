@@ -22,7 +22,8 @@ Module._load = function (name, ...rest) {
 const { workload } = require("../lib/server/azure/workloads")
 const { reserve, actorKey } = require("../lib/server/azure/store")
 const { providerSecret } = require("../lib/server/azure/secrets")
-const { authorizedCron, pulse } = require("../lib/server/azure/pulse")
+const { authorizedCron, pulse, pulseDiagnostic, pulseSlot } = require("../lib/server/azure/pulse")
+const { GET: cronPulse } = require("../app/api/cron/azure-pulse/route")
 const { scheduleTrafficPulse } = require("../lib/server/azure/traffic-pulse")
 const { recordMcpTool } = require("../lib/server/azure/mcp")
 const { verifiedUid } = require("../lib/server/azure/auth")
@@ -198,6 +199,7 @@ test("pulse reports missing samples and archives only actual observations", asyn
   const next = await pulse(new Date("2026-12-02T00:00:00Z"))
   assert.equal(next.health.ingestion.accepted, false)
   assert.equal(next.health.ingestion.httpStatus, 403)
+  assert.deepEqual(next.diagnostic, { slot: next.slot, stage: "probe", service: "ingestion", httpStatus: 403, reason: "auth_error" })
   assert.equal(next.archive, "archived")
   const audit = JSON.parse(gunzipSync(blobs.get("/private/audit/2026-12-01.json.gz")))
   assert.equal(audit.pulses.length, 1)
@@ -208,4 +210,56 @@ test("vault fails closed and successful lookups are cached", async () => {
   assert.equal(await providerSecret("ELEVENLABS_API_KEY"), undefined)
   assert.equal(await providerSecret("AZURE_OLLAMA_TOKEN"), "test-gateway")
   assert.equal(secrets.get("azure-ollama-token"), 1)
+})
+
+test("claim conflict skips without claiming health or repeating probes", async () => {
+  const date = new Date("2027-01-01T00:15:00Z")
+  items.set("pulse-2027-01-01/claim-slot-00", { kind: "pulse-attempt" })
+  const before = [embeddings, ingests, versionReads]
+  assert.deepEqual(await pulse(date), { status: "already_claimed", slot: "2027-01-01/slot-00",
+    reason: "claim_conflict", stage: "cosmos_claim", service: "cosmos", httpStatus: 409 })
+  assert.deepEqual([embeddings, ingests, versionReads], before)
+})
+
+test("cron and traffic report only safe diagnostics, including status without upstream content", async t => {
+  t.mock.method(global, "fetch", async () => new Response("upstream-secret", { status: 403, headers: { "x-secret": "private" } }))
+  const messages = []
+  t.mock.method(console, "error", (...args) => messages.push(args))
+  // Expire any Entra token cached by an earlier test.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2099, 0, 1, 0, 45) })
+  const previous = process.env.VERCEL_ENV
+  t.after(() => { if (previous == null) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = previous })
+  process.env.VERCEL_ENV = "production"
+  const response = await cronPulse(new Request("https://turaen.test/cron", { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } }))
+  assert.equal(response.status, 503)
+  const { diagnostic, ...rest } = await response.json()
+  assert.deepEqual(rest, { error: "Pulse completion not confirmed." })
+  assert.deepEqual(diagnostic, { slot: "2099-01-01/slot-01", stage: "identity", service: "entra", httpStatus: 403, reason: "auth_error" })
+  scheduleTrafficPulse()
+  await background.pop()()
+  assert.deepEqual(messages, [["Azure traffic pulse completion not confirmed.", diagnostic]])
+})
+
+test("pulse attributes missing configuration, timeouts and archive ACL failures without exception text", async t => {
+  const date = new Date("2027-01-02T12:00:00Z")
+  const matches = (stage, service, reason, httpStatus) => err => {
+    assert.deepEqual(pulseDiagnostic(date, err), { slot: pulseSlot(date), stage, service, reason, httpStatus })
+    return true
+  }
+  const account = process.env.AZURE_COSMOS_DB
+  try {
+    delete process.env.AZURE_COSMOS_DB
+    await assert.rejects(pulse(date), matches("cosmos_read", "cosmos", "missing_env", null))
+  } finally { process.env.AZURE_COSMOS_DB = account }
+  const originalFetch = global.fetch
+  t.mock.method(global, "fetch", async (...args) => {
+    if (new URL(args[0]).hostname.endsWith(".documents.azure.com")) throw new DOMException("test-private-detail", "TimeoutError")
+    return originalFetch(...args)
+  })
+  await assert.rejects(pulse(date), matches("cosmos_read", "cosmos", "timeout", null))
+  t.mock.restoreAll()
+  items.set("pulse-2027-01-01/slot-02", { id: "slot-02", pk: "pulse-2027-01-01", kind: "pulse", health: {} })
+  publicBlob = true
+  try { await assert.rejects(pulse(date), matches("archive_blob", "blob", "container_not_private", 200)) }
+  finally { publicBlob = false }
 })

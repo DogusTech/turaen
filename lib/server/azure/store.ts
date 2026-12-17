@@ -1,6 +1,6 @@
 import "server-only"
 import { createHash } from "node:crypto"
-import { azureFetch, CloudError, readJson, setting } from "./transport"
+import { azureFetch, AzureFailure, azureJson, CloudError, httpFailure, readJson, setting } from "./transport"
 
 export const actorKey = (uid: string) => createHash("sha256").update(`turaen:azure:v1:${uid}`).digest("hex")
 type Item = { id: string; pk: string; [key: string]: unknown }
@@ -24,7 +24,7 @@ function cosmos(pk: string, id: string, init: RequestInit = {}) {
 export async function createItem(item: Item) {
   const res = await cosmos(item.pk, "", { method: "POST", body: JSON.stringify(item) })
   if (res.status === 409) return false
-  if (res.status !== 201) throw new CloudError(503, "Cosmos write unavailable.")
+  if (res.status !== 201) throw httpFailure(res.status)
   return true
 }
 
@@ -55,8 +55,8 @@ export async function recentItems(pk: string, kind: "conversation" | "night-job"
 export async function findItem(pk: string, id: string) {
   const res = await cosmos(pk, id)
   if (res.status === 404) return null
-  if (!res.ok) throw new CloudError(503, "Cosmos read unavailable.")
-  return await readJson(res, 131072)
+  if (!res.ok) throw httpFailure(res.status)
+  return await azureJson(res, 131072)
 }
 
 export async function reserve(pk: string, id: string, cap: number, perMinute: number, cost = 1, upgrade = false) {
@@ -83,21 +83,21 @@ export async function reserve(pk: string, id: string, cap: number, perMinute: nu
 export async function pulseRows(day: string) {
   let continuation: string | null = null
   const rows = []
-  for (let page = 0; page < 6; page++) {
+  for (let page = 1; ; page++) {
     const headers = new Headers({ "content-type": "application/query+json", "x-ms-documentdb-isquery": "true", "x-ms-max-item-count": "48" })
     if (continuation) headers.set("x-ms-continuation", continuation)
     const res = await cosmos(`pulse-${day}`, "", {
       method: "POST", headers,
       body: JSON.stringify({ query: "SELECT c.id, c.at, c.health FROM c WHERE c.kind = 'pulse'" }),
     })
-    if (!res.ok) break
-    const data = await readJson(res, 131072)
-    if (!Array.isArray(data.Documents) || rows.length + data.Documents.length > 48) break
+    if (!res.ok) throw httpFailure(res.status)
+    const data = await azureJson(res, 131072)
+    if (!Array.isArray(data?.Documents) || rows.length + data.Documents.length > 48) throw new AzureFailure("unavailable", res.status)
     rows.push(...data.Documents)
     continuation = res.headers.get("x-ms-continuation")
     if (!continuation) return rows
+    if (page >= 6) throw new AzureFailure("unavailable", res.status)
   }
-  throw new CloudError(503, "Complete daily pulse records unavailable.")
 }
 
 async function privateDestination(path: string) {
@@ -106,7 +106,8 @@ async function privateDestination(path: string) {
   const base = `https://${account}.blob.core.windows.net/${container}`
   const headers = { "x-ms-version": "2023-11-03", "x-ms-date": new Date().toUTCString() }
   const acl = await azureFetch("blob", `${base}?restype=container`, { method: "HEAD", headers })
-  if (!acl.ok || acl.headers.get("x-ms-blob-public-access")) throw new CloudError(503, "Private backup container required.")
+  if (!acl.ok) throw httpFailure(acl.status)
+  if (acl.headers.get("x-ms-blob-public-access")) throw new AzureFailure("container_not_private", acl.status)
   return { url: `${base}/${path.split("/").map(encodeURIComponent).join("/")}`, headers }
 }
 
@@ -126,6 +127,6 @@ export async function privateBlob(path: string, data: Uint8Array, zipped = false
   })
   const code = res.headers.get("x-ms-error-code")
   if ((res.status === 412 && code === "ConditionNotMet") || ([409, 412].includes(res.status) && code === "BlobAlreadyExists")) return false
-  if (res.status !== 201) throw new CloudError(503, "Private backup write unavailable.")
+  if (res.status !== 201) throw httpFailure(res.status)
   return true
 }

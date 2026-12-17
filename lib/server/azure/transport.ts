@@ -19,12 +19,37 @@ export const audiences = {
   ingestion: "https://monitor.azure.com", bus: "https://servicebus.azure.net",
 } as const
 type Service = keyof typeof audiences
+export type PulseService = Service | "entra" | "ollama"
+export type PulseStage = "identity" | "cosmos_read" | "cosmos_claim" | "receipt" | "archive_read" | "archive_blob" | "archive_marker" | "probe"
+export type PulseReason = "missing_env" | "auth_error" | "container_not_private" | "timeout" | "upstream_http" | "unavailable" | "no_data" | "degraded"
+
+export class AzureFailure extends CloudError {
+  constructor(readonly reason: PulseReason, readonly httpStatus?: number, readonly service?: PulseService, readonly stage?: PulseStage) {
+    super(503, `Azure operation failed: ${reason}.`)
+  }
+}
+
+export function httpFailure(status: number) {
+  return new AzureFailure(status === 401 || status === 403 ? "auth_error" : "upstream_http", status)
+}
+
+export async function azureJson(response: Response, limit: number) {
+  try { return await readJson(response, limit) } catch (err) {
+    throw new AzureFailure(err instanceof Error && err.name === "TimeoutError" ? "timeout" : "unavailable", response.status)
+  }
+}
+
+export function scopedFailure(err: unknown, service: PulseService, stage?: PulseStage) {
+  const known = err instanceof AzureFailure ? err : undefined
+  return new AzureFailure(known?.reason ?? (err instanceof Error && err.name === "TimeoutError" ? "timeout" : "unavailable"),
+    known?.httpStatus, known?.service ?? service, known?.stage ?? stage)
+}
 const cached = new Map<Service, { value: string; expires: number }>()
 const pending = new Map<Service, Promise<string>>()
 
 export function setting(name: string, pattern: RegExp) {
   const value = process.env[name]?.trim() || ""
-  if (!value || !pattern.test(value)) throw new CloudError(503, `Invalid or missing ${name}.`)
+  if (!value || !pattern.test(value)) throw new AzureFailure("missing_env")
   return value
 }
 
@@ -41,11 +66,11 @@ async function issueToken(service: Service) {
     form.set("client_assertion_type", "urn:ietf:params:oauth:client-assertion-type:jwt-bearer")
     form.set("client_assertion", assertion)
   } else if (process.env.AZURE_CLIENT_SECRET) form.set("client_secret", process.env.AZURE_CLIENT_SECRET)
-  else throw new CloudError(503, "Azure workload identity is not configured.")
+  else throw new AzureFailure("missing_env")
   const response = await boundedFetch(`https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`, { method: "POST", body: form })
-  if (!response.ok) throw new CloudError(503, "Azure workload identity was not authorized.")
-  const data = await readJson(response, 32768)
-  if (typeof data.access_token !== "string" || !Number.isFinite(Number(data.expires_in))) throw new CloudError(503, "Invalid identity response.")
+  if (!response.ok) throw httpFailure(response.status)
+  const data = await azureJson(response, 32768)
+  if (typeof data?.access_token !== "string" || !Number.isFinite(Number(data.expires_in))) throw new AzureFailure("unavailable", response.status)
   cached.set(service, { value: data.access_token, expires: Date.now() + (Number(data.expires_in) - 90) * 1000 })
   return data.access_token as string
 }
@@ -55,7 +80,7 @@ export async function token(service: Service) {
   if (hit && hit.expires > Date.now()) return hit.value
   const flight = pending.get(service)
   if (flight) return flight
-  const next = issueToken(service).finally(() => pending.delete(service))
+  const next = issueToken(service).catch(err => { throw scopedFailure(err, "entra", "identity") }).finally(() => pending.delete(service))
   pending.set(service, next)
   return next
 }

@@ -16,7 +16,16 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           test -n "$CRON_SECRET"
-          status=$(curl --silent --show-error --fail --max-time 75 --output /dev/null --write-out '%{http_code}' \
+          body="$RUNNER_TEMP/azure-pulse.json"
+          if status=$(curl --silent --show-error --fail-with-body --max-time 75 \
+            --output "$body" --write-out '%{http_code}' \
             --header "Authorization: Bearer $CRON_SECRET" \
-            https://turaen.com/api/cron/azure-pulse)
-          test "$status" = 200
+            https://turaen.com/api/cron/azure-pulse); then
+            test "$status" = 200
+          else
+            echo "Azure pulse HTTP $status"
+            if [ "$status" = 503 ]; then
+              jq -c 'select(.diagnostic | type == "object") | {diagnostic: (.diagnostic | {slot,stage,service,httpStatus,reason})}' "$body"
+            fi
+            exit 1
+          fi
