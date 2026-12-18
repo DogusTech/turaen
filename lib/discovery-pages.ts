@@ -1,9 +1,9 @@
 import type { Metadata } from "next"
 
 export const discoveryPages = {
-  home: ["/", "Turaen: A local-first coding agent for Windows", "Work on a real repository with Turaen by Aeternexus, Inc. Use local Ollama models, review code changes, and verify them in a Windows terminal."],
+  home: ["/", "Turaen: A local AI coding agent for Windows and Ollama", "Use a local Ollama model to edit a Windows repository. Inspect the diff in Manual Review and run a terminal check. Local use is free without an account."],
   preview: ["/preview", "Interactive workspace preview", "Inspect a sample source file, diff and terminal transcript without running code on your machine."],
-  windows: ["/docs/windows-quickstart", "Windows quickstart", "Open a repository, connect a local Ollama model, review a small edit and verify it in the terminal."],
+  windows: ["/docs/windows-quickstart", "Windows quickstart: Set up Ollama and review a diff", "Open a repository in Turaen for Windows and select an installed Ollama model. Review one edit and check the result with Git or your project's own tests."],
   mcp: ["/docs/mcp", "Connect to the Turaen MCP server", "Configure a remote MCP client, list the tools and plan a verification loop without an API key."],
   changelog: ["/changelog", "Turaen changelog", "Dated notes from the web and desktop source history, separate from Microsoft Store availability."],
 } as const

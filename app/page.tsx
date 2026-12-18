@@ -53,7 +53,7 @@ export default function Page() {
     <main id="main">
       <section className="th-wrap th-hero" aria-labelledby="home-title">
         <div><p className="th-kicker">Turaen / Windows desktop</p><h1 id="home-title"><span>Local agent.</span>{" "}<span>Real workspace.</span></h1>
-          <p className="th-deck">A coding agent for the repository on your machine. Work with Ollama, inspect the diff, and test the change.</p>
+          <p className="th-deck">Use a local Ollama model on the Windows repository you choose. Review the diff before approving an edit, then check the result in your terminal.</p>
           <div className="th-actions"><a className="th-btn solid" href={STORE_URL}>Get for Windows <span aria-hidden="true">↗</span></a><a className="th-btn" href="#product">See workflows</a></div>
           <p className="th-helper">Windows 10 or 11 · Free local Ollama inference</p>
         </div>

@@ -1,15 +1,24 @@
 ---
 title: "Ollama Coding on Windows"
 slug: "ollama-coding-windows-local-terminal"
+description: "Run Ollama in Windows PowerShell, list installed models and check the local API. Learn why starting a model does not let it read or edit your repository."
 coverImage: "/blog/ollama-coding-windows-local-terminal.svg"
 publishedAt: "2026-11-03T17:45:00.000Z"
 ---
 
-# How to Use Ollama for Coding on Windows: Local AI, File Access, and Terminal Automation
+# Run Ollama in Windows PowerShell and check a model
 
-Ollama makes it possible to run an AI model locally on Windows, but installing a model is only the first step. The real productivity gain comes when a coding agent can connect that model to a selected project, read the right files, run commands, and apply verified changes.
+Start the Ollama Windows app, open PowerShell and run the commands below to download and chat with a coding model. Starting a model gives you a prompt, not access to files in the terminal's current directory.
 
-This guide explains the practical setup and the limits you should understand before trusting a local AI coding workflow with a real repository.
+```powershell
+ollama list
+ollama pull qwen2.5-coder:3b
+ollama run qwen2.5-coder:3b
+```
+
+At the model prompt, ask it to explain a short function, then type `/bye` to return to PowerShell. The pull needs network access; skip it if that exact model is already installed. If PowerShell cannot find `ollama`, reopen the terminal after installing the [Windows app](https://docs.ollama.com/windows).
+
+To separate a service problem from a missing model, run `Invoke-RestMethod http://localhost:11434/api/tags` in PowerShell. A connection error means the local endpoint did not answer. A response without your model means the service is reachable: check its installed tags before changing your agent settings.
 
 ## What Ollama does for coding
 
@@ -48,23 +57,9 @@ The tree gives the model orientation without blindly placing every file on the c
 
 ## Can Ollama read and edit local files?
 
-Yes, but not by itself. Ollama returns text through its API. A local agent must interpret structured tool instructions and call native Windows operations.
+No. A model served by Ollama can request a tool, but the calling application decides whether to read a file or apply a change. Follow the [Windows folder setup](/docs/windows-quickstart) to grant a repository to the desktop workspace rather than pasting an absolute path into a prompt.
 
-A safe interaction looks like this:
-
-```xml
-<read_file path="src/lib/api.ts" />
-```
-
-The local bridge reads the file and returns its contents to the model. If the model decides to make a change, it can return:
-
-```xml
-<write_file path="src/lib/api.ts">
-complete file contents
-</write_file>
-```
-
-The bridge then validates the path, writes the file inside the selected workspace, and reports the result. The important rule is that the agent must not claim a file was changed unless the bridge confirms the write.
+For example, ask the agent to read a function in `src/lib/api.ts`. The compact local agent reads a slice inside the granted folder. An edit must match the current file; if you change it in another editor first, have the agent reread it. Review the path and changed lines before approving a write. The [IPC bridge guide](/blog/building-secure-ipc-electron-ai-agents) explains where these checks belong.
 
 ## Running terminal commands with a local AI agent
 

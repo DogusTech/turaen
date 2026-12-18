@@ -27,6 +27,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { route: '/docs/windows-quickstart', changeFrequency: 'monthly', priority: 0.8 },
     { route: '/docs/mcp', changeFrequency: 'monthly', priority: 0.8 },
     { route: '/changelog', changeFrequency: 'weekly', priority: 0.7 },
+    ...[
+      'ollama-coding-windows-local-terminal', 'local-ai-coding-agent-windows-offline',
+      'native-desktop-ai-vs-browser-llms', 'building-secure-ipc-electron-ai-agents', 'online-code-review-tools',
+    ].map(slug => ({ route: `/blog/${slug}`, changeFrequency: 'monthly' as const, priority: 0.7 })),
     { route: '/security', changeFrequency: 'monthly', priority: 0.7 },
     { route: '/about', changeFrequency: 'monthly', priority: 0.7 },
     { route: '/support', changeFrequency: 'monthly', priority: 0.6 },

@@ -21,6 +21,11 @@
 - [Get started](https://turaen.com/get-started)
 - [Windows download](https://apps.microsoft.com/store/detail/9P9SFWQGBSK7?cid=DevShareMCLPCS)
 - [Windows quickstart and troubleshooting](https://turaen.com/docs/windows-quickstart)
+- [Ollama in PowerShell](https://turaen.com/blog/ollama-coding-windows-local-terminal): How do I run a model and check the local service on Windows?
+- [Browser file tools](https://turaen.com/blog/native-desktop-ai-vs-browser-llms): What can a file picker, upload or download do without granting repository access?
+- [Electron IPC bridge](https://turaen.com/blog/building-secure-ipc-electron-ai-agents): Which process validates a model's request to read or change a file?
+- [Offline coding](https://turaen.com/blog/local-ai-coding-agent-windows-offline): What must already be on the machine to work without the internet?
+- [Reviewing agent edits](https://turaen.com/blog/online-code-review-tools): What do the diff, test output and exit status each establish?
 - [Remote MCP setup and tool examples](https://turaen.com/docs/mcp)
 - [Dated web and desktop source changes](https://turaen.com/changelog)
 - [Repository workflow](https://turaen.com/#repository)

@@ -1,17 +1,20 @@
 ---
 title: "Local AI Coding Agent for Windows"
 slug: "local-ai-coding-agent-windows-offline"
+description: "See what an offline coding agent needs on Windows: a local Ollama model, a granted folder and local test dependencies. Know what still needs a network."
 coverImage: "/blog/local-ai-coding-agent-windows-offline.svg"
 publishedAt: "2026-11-03T16:00:00.000Z"
 ---
 
-# Local AI Coding Agent for Windows: Run AI Coding Offline with Ollama
+# Offline coding on Windows: What a local agent needs
 
-Turaen is a **local AI coding agent for Windows** that can read and modify files, run terminal commands, and work with Ollama models even when the internet connection is unavailable. It is designed for developers who want an executable desktop workspace instead of a browser chatbot that only generates snippets.
+A coding agent can work offline if its model, repository and required tools are already on the machine. Ollama runs inference; the desktop agent supplies scoped file reads and proposed edits. Downloading models, fetching missing dependencies and using managed cloud tasks still require a connection.
 
-If you are searching for a local AI coding agent for Windows, you probably want more than autocomplete. You want an assistant that can understand a real project, inspect files, run terminal commands, and help you ship without uploading proprietary code to a third-party service.
+## Building an offline verification loop
 
-That is the gap between a browser chatbot and a desktop engineering workspace.
+Start with a fixture repository, a model installed locally and a test that needs no remote service. Give the agent a folder grant, let it read the target lines and require a diff before a write. Change the file separately between read and write: a stale edit should be rejected, not silently applied.
+
+Keep inference and execution separate. In [Turaen](/), strict local-only mode blocks subprocesses in the compact agent because they are not network-isolated. Keep that setting and run your test in PowerShell if necessary. Record the actual exit status, not the model's prediction. The [Windows quickstart](/docs/windows-quickstart) walks through a first folder grant and edit.
 
 ## What is a local AI coding agent?
 

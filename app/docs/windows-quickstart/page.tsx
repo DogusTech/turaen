@@ -12,10 +12,10 @@ export default function WindowsQuickstart() {
       url: `https://turaen.com${path}`, author: { "@id": "https://turaen.com/#organization" },
     }) }} />
     <section><h2>1. Install on Windows</h2><p>On Windows 10 or 11, <a href={STORE_URL}>get Turaen from the Microsoft Store</a>, install it and select Open. You can use local Ollama as a guest.</p>
-      <p>If you see a sample file tree in the <a href="/preview">browser preview</a>, open the installed app instead. The preview cannot access your files.</p></section>
+      <p>If you see a sample file tree in the <a href="/preview">browser preview</a>, open the installed <a href="/">Windows coding workspace</a> instead. The preview cannot access your files.</p></section>
     <section><h2>2. Open a repository folder</h2><p>Use the desktop folder picker to open a small Git repository you know. Ask the agent to find a file by name and describe it before requesting changes.</p>
       <p>If an existing project opens but access is denied, select the folder again. The desktop checks the folder grant before allowing workspace tools to use it.</p></section>
-    <section><h2>3. Connect local Ollama</h2><p>Start Ollama on Windows. In PowerShell, run <code>ollama list</code>. If you need a coding model, run <code>ollama pull qwen2.5-coder:3b</code>, then select that installed model under Local (Ollama) in Turaen.</p>
+    <section><h2>3. Connect local Ollama</h2><p>Start Ollama on Windows. In PowerShell, run <code>ollama list</code>. If you need a coding model, run <code>ollama pull qwen2.5-coder:3b</code>, then select that installed model under Local (Ollama) in Turaen. To check inference before connecting a folder, follow the <a href="/blog/ollama-coding-windows-local-terminal">PowerShell terminal walkthrough</a>.</p>
       <p>If the model is missing, check that the pull finished and the local service is reachable at <code>127.0.0.1:11434</code>. Azure Ollama is a separate hosted option, not a connection to your machine.</p></section>
     <section><h2>4. Make one reviewable edit</h2><p>Select Manual Review. Try: “Read README.md and correct one typo. Show the diff.” Substitute a file with a known typo. Check the path and changed lines before approving the write.</p>
       <p>If an edit does not match, ask the agent to reread the relevant lines. The compact local agent checks edits against the last read slice and the current file. A read-only question cannot apply an edit.</p></section>

@@ -37,7 +37,7 @@ function extractHeadings(markdown: string) {
 
 // Markdown'dan asÄ±l baÅŸlÄ±k ve Ã¶zeti Ã§Ä±karan fonksiyon
 function extractMetadata(markdown: string) {
-  const paragraphs = markdown.split('\n\n');
+  const paragraphs = markdown.split(/\r?\n\s*\r?\n/);
   let realTitle = '';
   let excerpt = '';
   
@@ -53,7 +53,6 @@ function extractMetadata(markdown: string) {
       realTitle = cleanText;
     } else if (!excerpt) {
       excerpt = cleanText;
-      if (excerpt.length > 250) excerpt = excerpt.substring(0, 250) + '...';
       break;
     }
   }
@@ -63,7 +62,6 @@ function extractMetadata(markdown: string) {
 
 import BlogNavbar from '@/components/blog/BlogNavbar';
 import type { Metadata } from 'next';
-import Script from 'next/script';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -74,7 +72,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     return { title: 'Post Not Found' };
   }
 
-  const fileContent = fs.readFileSync(filePath, 'utf-8');
+  const fileContent = fs.readFileSync(filePath, 'utf-8').replace(/\r\n/g, '\n');
   const contentParts = fileContent.split('---');
   let markdownContent = fileContent;
   let frontmatter: Record<string, string> = {};
@@ -93,12 +91,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const { realTitle, excerpt } = extractMetadata(markdownContent);
   
+  const title = frontmatter.searchTitle || realTitle;
+  const description = frontmatter.description || excerpt || 'Read the latest from the Turaen engineering and product team.';
+  const url = `/blog/${slug}`;
   return {
-    title: `${realTitle} - Turaen Blog`,
-    description: excerpt || 'Read the latest from the Turaen engineering and product team.',
+    title, description, alternates: { canonical: url },
+    twitter: { card: 'summary_large_image', title, description, images: frontmatter.coverImage ? [frontmatter.coverImage] : undefined },
     openGraph: {
-      title: realTitle,
-      description: excerpt,
+      title, description, url,
       images: frontmatter.coverImage ? [frontmatter.coverImage] : undefined,
       type: 'article',
     }
@@ -114,7 +114,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
     return notFound();
   }
 
-  const fileContent = fs.readFileSync(filePath, 'utf-8');
+  const fileContent = fs.readFileSync(filePath, 'utf-8').replace(/\r\n/g, '\n');
   
   const contentParts = fileContent.split('---');
   let markdownContent = fileContent;
@@ -145,16 +145,15 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
     "@type": "TechArticle",
     "@id": `https://turaen.com/blog/${slug}#article`,
     headline: realTitle,
-    description: excerpt,
+    description: frontmatter.description || excerpt,
     url: `https://turaen.com/blog/${slug}`,
     datePublished: frontmatter.publishedAt || undefined,
-    dateModified: frontmatter.publishedAt || undefined,
     image: frontmatter.coverImage
-      ? `https://turaen.com${frontmatter.coverImage}`
+      ? new URL(frontmatter.coverImage, 'https://turaen.com').href
       : undefined,
     author: {
       "@type": "Person",
-      name: "DoÄŸuÅŸ YÄ±lmaz",
+      name: "Doğuş Yılmaz",
       url: "https://turaen.com/founder",
     },
     publisher: {
@@ -164,7 +163,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
     },
     isPartOf: {
       "@type": "Blog",
-      name: "IdeaAI Blog",
+      name: "Turaen Blog",
       url: "https://turaen.com/blog",
     },
   };
@@ -197,10 +196,10 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
 
   return (
     <div className="bg-white min-h-screen text-[#1f1f1f] font-sans">
-      <Script
+      <script
         id={`article-schema-${slug}`}
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema).replace(/</g, '\\u003c') }}
       />
       
       {/* GOOGLE-STYLE MEGA MENU NAVBAR */}
@@ -241,7 +240,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
                 <div>
                   <a href="/founder" className="text-[16px] font-semibold text-[#1f1f1f] hover:underline hover:text-[#1a73e8] transition-colors">Doğuş Yılmaz</a>
                   <div className="text-[14px] text-[#444746] flex items-center space-x-2 mt-0.5">
-                     <span>CEO at IdeaAI</span>
+                     <span>Founder, Aeternexus, Inc.</span>
                      <span className="text-gray-300">â€¢</span>
                      <span>
                       {frontmatter.publishedAt ? new Date(frontmatter.publishedAt).toLocaleDateString('en-US', {
@@ -315,21 +314,13 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
             <summary className="flex items-center justify-between p-5 cursor-pointer hover:bg-gray-100 transition-colors list-none">
               <div className="flex items-center space-x-3">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="text-[#1a73e8]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M12 7v6"></path><path d="M12 17h.01"></path></svg>
-                <span className="font-medium text-[#1f1f1f] text-[16px]">Read AI-generated summary</span>
+                <span className="font-medium text-[#1f1f1f] text-[16px]">Article summary</span>
               </div>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-500 transform transition-transform group-open:rotate-180"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
             
             <div className="p-6 pt-2 border-t border-gray-200 bg-white shadow-[inset_0_4px_12px_rgba(0,0,0,0.03)] text-[15px] text-[#444746] leading-relaxed">
-              <ul className="list-disc pl-5 space-y-3">
-                <li>IdeaAI autonomous agent brings advanced reasoning to complex, long-horizon software engineering tasks.</li>
-                <li>The system functions directly in the terminal, bypassing standard IDE limitations.</li>
-                <li>It excels at deployment management, systemd configuration, and autonomous vulnerability patching.</li>
-                <li>Unlike standard tools, IdeaAI continues working in the cloud even when you sleep.</li>
-              </ul>
-              <div className="mt-6 text-[12px] text-gray-400 italic">
-                Summaries were generated by IdeaAI. Generative AI is experimental.
-              </div>
+              <p>{frontmatter.description || excerpt}</p>
             </div>
           </details>
 
@@ -490,9 +481,9 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
             className="mt-12 bg-[#F8F9FA] text-[#1f1f1f] rounded-[32px] p-12 lg:p-16 text-center flex flex-col items-center shadow-sm"
             style={{ fontFamily: "var(--font-sans)" }}
           >
-            <h2 className="text-[32px] md:text-[36px] font-normal mb-6 leading-tight text-[#1f1f1f]">Try IdeaAI Today</h2>
+            <h2 className="text-[32px] md:text-[36px] font-normal mb-6 leading-tight text-[#1f1f1f]">Try a local edit on Windows</h2>
             <p className="text-[18px] text-[#444746] max-w-[600px] mb-10 leading-relaxed font-normal">
-              If you want an autonomous agent that does the heavy lifting but still mentors you like a Senior Developer, download it today.
+              Explore the <a href="/" className="underline">Turaen desktop workspace</a> or follow the <a href="/docs/windows-quickstart" className="underline">Windows quickstart</a> to connect Ollama and check your first diff.
             </p>
             <a 
               href="https://apps.microsoft.com/detail/9p9sfwqgbsk7?hl=en-US&gl=US" 
