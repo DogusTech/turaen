@@ -116,16 +116,16 @@ The same command can produce different results depending on its working director
 
 The local Ollama endpoint and a remote Azure-hosted Ollama endpoint are different execution paths. A remote model can reason about local files only when the desktop application sends the relevant context and executes approved actions locally.
 
-## Using IdeaAI with Ollama on Windows
+## Using Turaen with Ollama on Windows
 
-IdeaAI turns a local Ollama model into a desktop engineering workflow. You select a project folder, and the local agent can inspect its tree, request files, run commands, and apply structured changes through the Windows desktop bridge.
+Turaen turns a local Ollama model into a desktop engineering workflow. You select a project folder, and the local agent can inspect its tree, request files, run commands, and apply structured changes through the Windows desktop bridge.
 
-IdeaAI also supports a hybrid workflow: local execution during the day and cloud-controlled engineering tasks when longer-running work is more appropriate. The result is a clearer separation between:
+Turaen also supports a hybrid workflow: local execution during the day and cloud-controlled engineering tasks when longer-running work is more appropriate. The result is a clearer separation between:
 
 - **Local work:** private files, fast feedback, and direct terminal access
 - **Cloud work:** background investigation, CI/CD, and overnight progress
 
-The product is designed to show what was actually read, changed, and executed—not just generate a plausible-looking answer.
+Inspect the file diff and command output to verify what changed.
 
 ## Final checklist
 
@@ -141,12 +141,12 @@ Before using any local AI coding agent on a production repository, confirm that 
 
 ## Continue learning
 
-- [Run an AI coding agent locally on Windows](https://ideaai.togetlink.com/blog/local-ai-coding-agent-windows-offline)
-- [How IdeaAI protects workspace file access](https://ideaai.togetlink.com/security)
-- [Read the IdeaAI documentation](https://ideaai.togetlink.com/docs)
+- [Run an AI coding agent locally on Windows](https://turaen.com/blog/local-ai-coding-agent-windows-offline)
+- [How Turaen protects workspace file access](https://turaen.com/security)
+- [Read the Turaen documentation](https://turaen.com/docs)
 
-## Download IdeaAI for Windows
+## Download Turaen for Windows
 
-If you want to connect local Ollama coding to a Windows engineering workspace, download IdeaAI from the Microsoft Store:
+If you want to connect local Ollama coding to a Windows engineering workspace, download Turaen from the Microsoft Store:
 
-[Download IdeaAI from Microsoft Store](https://apps.microsoft.com/detail/9p9sfwqgbsk7)
+[Download Turaen from Microsoft Store](https://apps.microsoft.com/detail/9p9sfwqgbsk7)

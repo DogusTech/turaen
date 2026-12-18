@@ -37,18 +37,13 @@
   ],
   "exclude": [
     "node_modules",
-    "_legacy-projects",
     "mobile app",
     ".next/dev/types/**/*.ts",
     "app/ai-landing-page.tsx",
     "app/ai-landing-page/firebaseConfig.ts",
     "app/ai-landing-page/firebaseConfig.tsx",
-    "app/ai-login/**/*",
-    "app/api/[id].ts",
-    "app/api/main.ts",
     "app/app/firebaseConfig.ts",
     "app/components/**/*",
-    "app/pages/**/*",
     "app/user/**/*",
     "components/Header.tsx",
     "components/MenuItemLink*.tsx",
@@ -60,11 +55,6 @@
     "components/ui/Login.tsx",
     "components/ui/Typography.tsx",
     "ui-main",
-    ".next/types/**/*.ts",
-    "app/api/ai.tsx",
-    "app/api/ai.test.tsx",
-    "app/api/createDocument.ts",
-    "app/api/createDocument.tsx",
-    "pages/_app.tsx"
+    ".next/types/**/*.ts"
   ]
 }

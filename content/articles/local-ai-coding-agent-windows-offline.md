@@ -7,7 +7,7 @@ publishedAt: "2026-11-03T16:00:00.000Z"
 
 # Local AI Coding Agent for Windows: Run AI Coding Offline with Ollama
 
-IdeaAI is a **local AI coding agent for Windows** that can read and modify files, run terminal commands, and work with Ollama models even when the internet connection is unavailable. It is designed for developers who want an executable desktop workspace instead of a browser chatbot that only generates snippets.
+Turaen is a **local AI coding agent for Windows** that can read and modify files, run terminal commands, and work with Ollama models even when the internet connection is unavailable. It is designed for developers who want an executable desktop workspace instead of a browser chatbot that only generates snippets.
 
 If you are searching for a local AI coding agent for Windows, you probably want more than autocomplete. You want an assistant that can understand a real project, inspect files, run terminal commands, and help you ship without uploading proprietary code to a third-party service.
 
@@ -30,7 +30,7 @@ The important distinction is **execution**. A model can describe a file edit, bu
 
 The best local AI coding agent depends on the developer's operating system, hardware, model, and required level of workspace access. For Windows users, a practical setup combines **Ollama** with a desktop agent that can access a selected project, execute terminal commands, and show verifiable file changes.
 
-IdeaAI is built for this workflow. Its local engine keeps day-to-day work on the device, while its optional cloud control plane can continue longer engineering tasks through controlled GitHub and CI/CD workflows.
+Turaen is built for this workflow. Its local engine keeps day-to-day work on the device, while its optional cloud control plane can continue longer engineering tasks through controlled GitHub and CI/CD workflows.
 
 ## Best local AI coding agents for Windows
 
@@ -38,7 +38,7 @@ The following comparison focuses on capabilities developers should verify before
 
 | Tool type | Local model support | File access | Terminal access | Offline use |
 |---|---:|---:|---:|---:|
-| IdeaAI | Yes, with Ollama | Yes, selected workspace | Yes | Yes, with a local model |
+| Turaen | Yes, with Ollama | Yes, selected workspace | Yes | Yes, with a local model |
 | Continue | Yes, with a supported local provider | Through the IDE | Through the IDE | Yes, with a local model |
 | OpenCode | Depends on the configured provider | Yes, project-scoped | Yes | Depends on the model |
 | Cloud-only coding assistants | Usually no | Limited or remote | Limited or remote | No |
@@ -100,11 +100,11 @@ You do not have to choose one engine for every task.
 
 The most useful setup is hybrid: local execution during the day, cloud execution for background engineering work at night.
 
-## How IdeaAI combines local and overnight coding
+## How Turaen combines local and overnight coding
 
-IdeaAI is designed as a **Windows desktop engineering workspace**, not only a chat interface. Its Local Engine can connect Ollama to a selected project, inspect files, run commands, and apply structured file changes through the desktop bridge.
+Turaen is designed as a **Windows desktop engineering workspace**, not only a chat interface. Its Local Engine can connect Ollama to a selected project, inspect files, run commands, and apply structured file changes through the desktop bridge.
 
-When a task benefits from a larger remote model or continued execution after you leave your desk, IdeaAI can use its cloud control plane. That creates a practical day-and-night workflow:
+When a task benefits from a larger remote model or continued execution after you leave your desk, Turaen can use its cloud control plane. That creates a practical day-and-night workflow:
 
 - **Day:** work locally with low latency and keep sensitive context on the device.
 - **Night:** let the cloud workflow run tests, investigate issues, and prepare engineering changes while your laptop is closed.
@@ -161,14 +161,14 @@ A local model generates responses on the device. A local agent adds controlled t
 
 ## Continue learning
 
-- [How to use Ollama for coding on Windows](https://ideaai.togetlink.com/blog/ollama-coding-windows-local-terminal)
-- [Read the IdeaAI security model](https://ideaai.togetlink.com/security)
-- [Explore the IdeaAI documentation](https://ideaai.togetlink.com/docs)
+- [How to use Ollama for coding on Windows](https://turaen.com/blog/ollama-coding-windows-local-terminal)
+- [Read the Turaen security model](https://turaen.com/security)
+- [Explore the Turaen documentation](https://turaen.com/docs)
 
-## Download IdeaAI for Windows
+## Download Turaen for Windows
 
-If you want to try a local AI coding agent with a Windows desktop workspace, download IdeaAI from the Microsoft Store:
+If you want to try a local AI coding agent with a Windows desktop workspace, download Turaen from the Microsoft Store:
 
-[Download IdeaAI from Microsoft Store](https://apps.microsoft.com/detail/9p9sfwqgbsk7)
+[Download Turaen from Microsoft Store](https://apps.microsoft.com/detail/9p9sfwqgbsk7)
 
-IdeaAI can accompany you during working hours locally—and keep engineering work moving through its cloud control plane when you sleep.
+Local tasks stop when the machine is off. Only tasks configured for a cloud worker can continue without it.

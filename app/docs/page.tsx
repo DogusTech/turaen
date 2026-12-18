@@ -6,35 +6,35 @@ import { PageHero, PageShell } from "@/components/site/page-shell"
 export const metadata: Metadata = {
   title: "Turaen documentation",
   description:
-    "Learn how IdeaAI connects local Ollama models to Windows files, terminal commands, and autonomous engineering workflows.",
+    "Learn how Turaen connects local Ollama models to Windows files, terminal commands, and autonomous engineering workflows.",
   alternates: { canonical: "https://turaen.com/docs" },
 }
 
 const faqs = [
   {
-    question: "What is IdeaAI?",
+    question: "What is Turaen?",
     answer:
-      "IdeaAI is a Windows desktop autonomous AI coding agent developed by Aeternexus, Inc. It connects local Ollama models to a selected project workspace, terminal commands, and file operations.",
+      "Turaen is a Windows desktop autonomous AI coding agent developed by Aeternexus, Inc. It connects local Ollama models to a selected project workspace, terminal commands, and file operations.",
   },
   {
-    question: "Can IdeaAI work offline?",
+    question: "Can Turaen work offline?",
     answer:
       "The local workflow can operate with a locally installed Ollama model when the model and project are available on the device. Cloud-controlled workflows require network access.",
   },
   {
-    question: "Can IdeaAI modify files?",
+    question: "Can Turaen modify files?",
     answer:
       "The desktop application can read and write files inside the user-selected workspace through its Electron IPC bridge. The browser-only web console does not receive unrestricted access to the computer filesystem.",
   },
   {
-    question: "Can IdeaAI run terminal commands?",
+    question: "Can Turaen run terminal commands?",
     answer:
       "Yes. In the desktop workflow, commands run with the selected workspace as the working directory and their stdout and stderr are returned to the agent.",
   },
   {
     question: "What happens when the computer is turned off?",
     answer:
-      "Local execution stops when the computer is off. Suitable background tasks can continue through IdeaAI's cloud control plane when that workflow is configured.",
+      "Local execution stops when the computer is off. Suitable background tasks can continue through Turaen's cloud control plane when that workflow is configured.",
   },
 ]
 
@@ -52,14 +52,14 @@ export default function DocsPage() {
   return (
     <PageShell>
       <Script
-        id="ideaai-docs-faq-schema"
+        id="turaen-docs-faq-schema"
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
       />
       <PageHero
-        eyebrow="IdeaAI Docs"
+        eyebrow="Turaen Docs"
         title="A clear mental model for local-first AI engineering."
-        description="Understand what runs on your Windows machine, what the cloud control plane does, and how IdeaAI reports real file and terminal activity."
+        description="Understand what runs on your Windows machine, what the cloud control plane does, and how Turaen reports real file and terminal activity."
       />
 
       <div className="mx-auto max-w-[1000px] px-5 py-16 lg:px-8 lg:py-20">
@@ -73,7 +73,7 @@ export default function DocsPage() {
             Product definition
           </p>
           <p className="mt-3 text-lg leading-relaxed">
-            IdeaAI is a Windows desktop autonomous AI coding agent developed by
+            Turaen is a Windows desktop autonomous AI coding agent developed by
             Aeternexus, Inc. It is designed to connect local Ollama models to
             terminal, filesystem, and engineering workflows through a controlled
             Electron IPC bridge.
@@ -96,7 +96,7 @@ export default function DocsPage() {
 
         <section id="faq" className="mt-16">
           <h2 className="text-3xl font-semibold tracking-tight text-foreground">
-            What IdeaAI can and cannot access
+            What Turaen can and cannot access
           </h2>
           <div className="mt-6 space-y-4 text-muted-foreground">
             <p>

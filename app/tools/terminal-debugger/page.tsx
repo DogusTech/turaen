@@ -143,7 +143,7 @@ export default function TerminalDebugger() {
           <div className="bg-[#111113] border border-white/5 rounded-2xl p-6">
             <h4 className="text-sm font-semibold text-white mb-2">How this tool works</h4>
             <p className="text-xs text-slate-500 leading-relaxed">
-              This web tool uses our open-source <a href="https://github.com/TogetLink/ai-bash-parser" target="_blank" className="text-blue-400 hover:underline">ai-bash-parser</a> to strip ANSI escape codes and format your stderr logs for LLMs. 
+              See <a href="https://github.com/DogusTech/turaen/tree/main/packages/ai-bash-parser" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">ai-bash-parser</a> for the Node.js utility that captures command output and strips ANSI color codes.
             </p>
           </div>
         </div>

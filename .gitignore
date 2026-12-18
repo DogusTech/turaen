@@ -62,6 +62,7 @@ backend/serviceAccount*.json
 # Private data exports, leads & CRM dumps
 /.feedback-campaign/
 exclusions.txt*
+pulse-sample.json.txt
 *.csv
 apollo_*.csv
 leads*.csv
@@ -106,3 +107,4 @@ sent_emails.txt
 /h -u origin main --force
 
 .env*
+!.env.example

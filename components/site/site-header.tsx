@@ -27,10 +27,10 @@ export function SiteHeader() {
       <nav className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 lg:px-8">
         <Link href="/" className="flex items-center gap-2">
           <span className="flex size-8 items-center justify-center bg-[#0543B8] text-white font-black text-xl leading-none">
-            TL
+            T
           </span>
           <span className="text-xl font-bold tracking-tight text-foreground">
-            TogetLink
+            Turaen
           </span>
         </Link>
 
