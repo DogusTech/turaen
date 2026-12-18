@@ -8,7 +8,9 @@ publishedAt: "2026-11-03T17:45:00.000Z"
 
 # Run Ollama in Windows PowerShell and check a model
 
-Start the Ollama Windows app, open PowerShell and run the commands below to download and chat with a coding model. Starting a model gives you a prompt, not access to files in the terminal's current directory.
+Start Ollama on Windows and open PowerShell. Run ollama list to see installed models, then ollama run followed by a model name to start a chat. The prompt cannot read files just because PowerShell is open in your repository.
+
+If `ollama list` already shows `qwen2.5-coder:3b`, skip the pull. If it shows another coding model, use that exact name with `ollama run`.
 
 ```powershell
 ollama list

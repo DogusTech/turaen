@@ -483,7 +483,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
           >
             <h2 className="text-[32px] md:text-[36px] font-normal mb-6 leading-tight text-[#1f1f1f]">Try a local edit on Windows</h2>
             <p className="text-[18px] text-[#444746] max-w-[600px] mb-10 leading-relaxed font-normal">
-              Explore the <a href="/" className="underline">Turaen desktop workspace</a> or follow the <a href="/docs/windows-quickstart" className="underline">Windows quickstart</a> to connect Ollama and check your first diff.
+              In the <a href="/" className="underline">Turaen desktop workspace</a>, you can <a href="/get-started" className="underline">choose a model</a> or follow the <a href="/docs/windows-quickstart" className="underline">Windows quickstart</a> to connect Ollama and check your first diff.
             </p>
             <a 
               href="https://apps.microsoft.com/detail/9p9sfwqgbsk7?hl=en-US&gl=US" 

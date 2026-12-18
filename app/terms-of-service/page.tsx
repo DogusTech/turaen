@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { LegalLayout, type LegalContentSection } from "@/components/legal/legal-layout"
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/terms-of-service" },
   title: "Terms of Service — togetlink",
   description:
     "The terms that govern your use of TogetLink, a product of Aeternexus Inc.",

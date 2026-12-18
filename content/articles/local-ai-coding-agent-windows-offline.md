@@ -8,7 +8,13 @@ publishedAt: "2026-11-03T16:00:00.000Z"
 
 # Offline coding on Windows: What a local agent needs
 
-A coding agent can work offline if its model, repository and required tools are already on the machine. Ollama runs inference; the desktop agent supplies scoped file reads and proposed edits. Downloading models, fetching missing dependencies and using managed cloud tasks still require a connection.
+To code offline on Windows, download an Ollama model, open a local repository and install its test dependencies before disconnecting. Ollama generates text; the desktop agent reads files in the folder you select and proposes edits for review. Managed cloud tasks still need a connection.
+
+| Before disconnecting | How to check on Windows |
+| --- | --- |
+| Model is installed | In PowerShell, run `ollama list`, then `ollama run` followed by an installed model name. |
+| Repository is available | Open the folder in the desktop app and ask to read a known file before proposing an edit. |
+| Tests can run locally | From that folder in PowerShell, run the project's test command without the network and inspect `$LASTEXITCODE` immediately afterward. |
 
 ## Building an offline verification loop
 

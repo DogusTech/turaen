@@ -3,10 +3,12 @@ import Link from "next/link"
 import { SupportRequestForm } from "./support-request-form"
 import "./support.css"
 
+const title = "Get support for Ollama setup, sign-in and billing"
+const description = "Find Windows and MCP setup guides, recover your Turaen account or ask about cloud billing. Contact support with the step that failed and its error."
 export const metadata: Metadata = {
-  title: "Support — Turaen",
-  description:
-    "Get help with Turaen accounts, sign-in and OAuth, local Ollama models, overnight cloud continuity and billing. Contact support@turaen.com or send us a message.",
+  title, description,
+  alternates: { canonical: "/support" },
+  openGraph: { title, description, url: "/support" },
   robots: { index: true, follow: true },
 }
 
@@ -47,10 +49,11 @@ const SECTIONS = [
   {
     id: "local",
     title: "Local Ollama Models",
-    body: "Run private, zero-egress sessions against a locally installed Ollama model — qwen2.5-coder, llama3.3 and more.",
+    body: "Install the Windows app, connect a local model or configure a remote MCP client.",
     links: [
-      { label: "Download the app", href: "https://apps.microsoft.com/store/detail/9P9SFWQGBSK7" },
-      { label: "Ollama setup", href: "https://ollama.com/download" },
+      { label: "Download and onboarding", href: "/get-started" },
+      { label: "Windows and Ollama setup", href: "/docs/windows-quickstart" },
+      { label: "Connect an MCP client", href: "/docs/mcp" },
     ],
   },
   {
@@ -67,7 +70,7 @@ const SECTIONS = [
     title: "General & Billing",
     body: "Plan questions, invoices, receipts, redemption codes and everything else about your subscription.",
     links: [
-      { label: "Pricing", href: "/pricing" },
+      { label: "Pricing", href: "/#plans" },
       { label: "Redeem a code", href: "/redeem" },
     ],
   },

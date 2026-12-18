@@ -5,7 +5,8 @@ import fs from "fs"
 import path from "path"
 
 export const metadata: Metadata = {
-  title: "Blog — Turaen",
+  title: "Engineering blog",
+  alternates: { canonical: "/blog" },
   description:
     "Stories, product updates, and field notes from the Turaen team.",
 }

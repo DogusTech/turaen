@@ -44,7 +44,7 @@ export function useWorkspaceSettings() {
   if (!value) throw new Error("Workspace settings provider is missing.")
   return value
 }
-export function WorkspaceSettingsProvider({children}: {children: ReactNode}) {
+export function WorkspaceSettingsProvider({children, fallback = null}: {children: ReactNode; fallback?: ReactNode}) {
   const [settings, set] = useState(() => schema.parse({}))
   const current = useRef(settings)
   const [ready, setReady] = useState(false)
@@ -102,5 +102,5 @@ export function WorkspaceSettingsProvider({children}: {children: ReactNode}) {
     window.addEventListener("keydown", shortcut)
     return () => window.removeEventListener("keydown", shortcut)
   }, [ready, update])
-  return <Context.Provider value={{settings, update, ready}}>{error && <div role="alert">{error}</div>}{ready && children}</Context.Provider>
+  return <Context.Provider value={{settings, update, ready}}>{error && <div role="alert">{error}</div>}{ready ? children : fallback}</Context.Provider>
 }

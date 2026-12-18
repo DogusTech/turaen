@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { PageShell } from "@/components/site/page-shell"
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/blog/the-ai-coding-paradox" },
   title: "The AI Coding Paradox: Are Autonomous Agents Making Developers Lazy? | IdeaAI Blog",
   description: "AI coding assistants save time, but there's a dark side: developers are losing their architectural skills. Here is how we fixed it with IdeaAI.",
 }

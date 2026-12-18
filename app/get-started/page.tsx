@@ -1,10 +1,12 @@
 import type { Metadata } from "next"
 import { GetStartedClient } from "@/components/auth/get-started-client"
 
+const title = "Get started: Download Turaen or choose a model"
+const description = "Download Turaen for Windows or choose a model in the workspace setup. Use local Ollama without an account, or sign in for cloud models and Night Shift."
 export const metadata: Metadata = {
-  title: "Get started — Turaen",
-  description:
-    "Create a free Turaen account for Overnight Cloud and sync, log in to an existing account, or continue as a guest in Local Mode with zero login required.",
+  title, description,
+  alternates: { canonical: "/get-started" },
+  openGraph: { title, description, url: "/get-started" },
   robots: { index: true, follow: true },
 }
 

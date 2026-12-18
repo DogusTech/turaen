@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { LegalLayout, type LegalContentSection } from "@/components/legal/legal-layout"
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/privacy-policy" },
   title: "Privacy Policy — togetlink",
   description:
     "How TogetLink, a product of Aeternexus Inc., collects, uses, and protects your information.",

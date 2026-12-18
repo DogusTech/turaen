@@ -11,7 +11,7 @@ export default function WindowsQuickstart() {
       "@context": "https://schema.org", "@type": "TechArticle", headline, description,
       url: `https://turaen.com${path}`, author: { "@id": "https://turaen.com/#organization" },
     }) }} />
-    <section><h2>1. Install on Windows</h2><p>On Windows 10 or 11, <a href={STORE_URL}>get Turaen from the Microsoft Store</a>, install it and select Open. You can use local Ollama as a guest.</p>
+    <section><h2>1. Install on Windows</h2><p>On Windows 10 or 11, <a href={STORE_URL}>get Turaen from the Microsoft Store</a>, install it and select Open. You can use local Ollama as a guest. For other model options, see <a href="/get-started">Turaen onboarding</a>.</p>
       <p>If you see a sample file tree in the <a href="/preview">browser preview</a>, open the installed <a href="/">Windows coding workspace</a> instead. The preview cannot access your files.</p></section>
     <section><h2>2. Open a repository folder</h2><p>Use the desktop folder picker to open a small Git repository you know. Ask the agent to find a file by name and describe it before requesting changes.</p>
       <p>If an existing project opens but access is denied, select the folder again. The desktop checks the folder grant before allowing workspace tools to use it.</p></section>

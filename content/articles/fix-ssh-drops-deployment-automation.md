@@ -1,6 +1,8 @@
 ---
 title: "DevOps Automation"
 slug: "fix-ssh-drops-deployment-automation"
+searchTitle: "SSH disconnects: Check a deploy before retrying"
+description: "Recover from a dropped SSH session without repeating a deploy. Check the service, inspect its logs and identify the last completed step before retrying."
 coverImage: "/cover-cicd.jpg"
 publishedAt: "2026-10-06T12:11:54.728Z"
 ---
@@ -8,6 +10,8 @@ publishedAt: "2026-10-06T12:11:54.728Z"
 **SSH Drops and Manual Configuration: The 45-Minute Deployment Cycle**
 
 Every developer has been there: a new project, a fresh virtual environment, and suddenly the SSH connection drops. You're left staring at a blank terminal, trying to remember the last command you ran, and the configuration files that should have been generated automatically.
+
+Reconnect before retrying: a lost SSH session does not tell you whether a deployment finished. On a systemd host, inspect `systemctl status <unit>` and `journalctl -u <unit>` using your actual service name. Compare the deployed revision with the intended one before repeating a build or migration.
 
 The problem is not just the SSH connection; it's the entire deployment cycle. You manually create a new virtual environment, install dependencies, copy assets, and configure the reverse proxy. Each step takes 5-10 minutes, and you're already running behind schedule.
 

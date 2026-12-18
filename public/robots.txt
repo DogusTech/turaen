@@ -12,6 +12,21 @@ Disallow: /register
 Disallow: /signin
 Disallow: /signup
 Disallow: /__/auth/
+Disallow: /__/firebase/
+Disallow: /forgot-password
+Disallow: /logout
+Disallow: /redeem
+Disallow: /app$
+Disallow: /app/
+Disallow: /ai$
+Disallow: /ai/
+Disallow: /ai-admin
+Disallow: /ai-landing-page
+Disallow: /mac-test
+Disallow: /company/create
+Disallow: /pitch-deck
+Disallow: /pitch-desk
+Disallow: /dogus-yilmaz-cv
 
 # Content Signals for AI (RFC Draft)
 # ai-train=no : Do not use our site content to train foundational AI models.
